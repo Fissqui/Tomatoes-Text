@@ -98,6 +98,9 @@ nom. Le détail de chaque version publiée figure sur la
 - Tableau à côté du texte (déplacement libre) : sa poignée l'élargit jusque dans l'autre marge ; lâché dans la
   marge, il y reste là où il est visé ; un tableau plus haut qu'une page se déplace sans être remonté. Un tableau
   passé par une page en paysage n'est plus décalé sur les pages en portrait.
+- Clic droit sur une faute d'orthographe ou de grammaire : « Corriger partout dans le document » fait la
+  correction choisie à chaque occurrence, en une seule fois (Ctrl+Z la défait). Orthographe : même mot, casse
+  conservée ; grammaire : seulement là où le correcteur fait la même remarque.
 
 ## 2.4 « Corbarino » — novembre 2026
 

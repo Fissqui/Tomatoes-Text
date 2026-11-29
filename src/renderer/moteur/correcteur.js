@@ -103,6 +103,9 @@
     return out;
   }
 
+  // Passage trop court pour la grammaire (il n'est pas relu).
+  const tooShort = (lang, part) => (lang === 'zh' ? (part.match(/\p{Script=Han}/gu) || []).length < 6 : part.trim().length < 12 || part.trim().split(/\s+/).length < 3);
+
   const segsFor = (b) => segsOf.get(b.node) || [{ start: 0, end: info(b.node).text.length, lang: b.fixed || principal() }];
 
   // ----- Vérification (tout le document, seulement les blocs pas encore vus) -----
@@ -321,8 +324,7 @@
       for (let segIndex = 0; segIndex < segs.length; segIndex++) {
         const seg = segs[segIndex];
         const part = text.slice(seg.start, seg.end);
-        const short = seg.lang === 'zh' ? (part.match(/\p{Script=Han}/gu) || []).length < 6 : part.trim().length < 12 || part.trim().split(/\s+/).length < 3;
-        if (short) continue;
+        if (tooShort(seg.lang, part)) continue;
         const key = seg.lang + '\u0000' + part;
         texts.add(key);
         const found = grammarCache.get(key);
@@ -463,6 +465,147 @@
     view.focus();
   }
 
+  // ----- Corriger partout dans le document -----
+
+  // Remplace plusieurs passages [{ from, to, text }] en une seule modification (une seule annulation).
+  // Le curseur reste après le passage cliqué.
+  function replaceMany(list, clicked) {
+    const sorted = list.slice().sort((a, b) => b.from - a.from);
+    let tr = view.state.tr;
+    for (const r of sorted) tr = tr.insertText(r.text, r.from, r.to);
+    tr = PM.history.closeHistory(tr);
+    const own = list.find((r) => r.from === clicked);
+    if (own) {
+      const end = tr.mapping.map(own.to, -1);
+      tr.setSelection(TextSelection.create(tr.doc, Math.min(end, tr.doc.content.size)));
+    }
+    view.dispatch(tr);
+    M.closeHistory();
+    view.focus();
+    // Positions des passages remplacés, dans le nouveau texte.
+    const done = [];
+    let shift = 0;
+    for (const r of list.slice().sort((a, b) => a.from - b.from)) {
+      done.push({ from: r.from + shift, to: r.from + shift + r.text.length });
+      shift += r.text.length - (r.to - r.from);
+    }
+    return done;
+  }
+
+  const said = (n) => { if (window.FTApp && window.FTApp.flash) window.FTApp.flash(n > 1 ? n + ' occurrences corrigées' : '1 occurrence corrigée'); };
+
+  // Casse d'une occurrence reportée sur la correction : « Teh » → « The », « TEH » → « THE ».
+  function fitCase(occ, model, s) {
+    if (occ === model) return s;
+    const up = (t) => t.charAt(0).toLocaleUpperCase() + t.slice(1);
+    const low = (t) => t.charAt(0).toLocaleLowerCase() + t.slice(1);
+    const caps = (t) => t.length > 1 && t === t.toLocaleUpperCase() && t !== t.toLocaleLowerCase();
+    if (caps(occ)) return s.toLocaleUpperCase();
+    if (occ.charAt(0) !== occ.charAt(0).toLocaleLowerCase()) return up(s);
+    if (model.charAt(0) !== model.charAt(0).toLocaleLowerCase()) return low(s);
+    return s;
+  }
+
+  // Mot mal écrit : ses occurrences soulignées dans tout le document (même mot, casse indifférente).
+  function spellOccurrences(spot) {
+    const target = spot.word.toLocaleLowerCase();
+    const out = [];
+    for (const b of textblocks(view.state.doc, 0, null, [])) {
+      const segs = segsFor(b);
+      for (const w of info(b.node).words) {
+        if (w.word.toLocaleLowerCase() !== target) continue;
+        if (!isWrong(w.word, langIn(segs, w.start), b.fixed)) continue;
+        out.push({ from: b.pos + 1 + w.start, to: b.pos + 1 + w.end, word: w.word });
+      }
+    }
+    return out;
+  }
+
+  function correctSpellEverywhere(spot, s) {
+    const at = span(spot.range);
+    const list = spellOccurrences(spot).map((o) => ({ from: o.from, to: o.to, text: fitCase(o.word, spot.word, s) }));
+    if (at && !list.some((r) => r.from === at.from)) list.push({ from: at.from, to: at.to, text: s });
+    if (!list.length) return;
+    replaceMany(list, at ? at.from : -1);
+    said(list.length);
+  }
+
+  // Remarque de grammaire : passages de même langue qui contiennent le même texte (pas au milieu d'un mot).
+  const LETTER = /[\p{L}\p{M}\p{N}]/u;
+  function grammarPassages(lang, needle) {
+    const out = [];
+    for (const b of textblocks(view.state.doc, 0, null, [])) {
+      const { text } = info(b.node);
+      if (!text.includes(needle)) continue;
+      for (const seg of segsFor(b)) {
+        if (seg.lang !== lang) continue;
+        const part = text.slice(seg.start, seg.end);
+        if (tooShort(lang, part)) continue;
+        const at = [];
+        for (let i = part.indexOf(needle); i >= 0; i = part.indexOf(needle, i + 1)) {
+          const edgeA = LETTER.test(needle.charAt(0)) && LETTER.test(part.charAt(i - 1) || '');
+          const edgeB = LETTER.test(needle.charAt(needle.length - 1)) && LETTER.test(part.charAt(i + needle.length) || '');
+          if (!edgeA && !edgeB) at.push(i);
+        }
+        if (at.length) out.push({ base: b.pos + 1 + seg.start, part, key: lang + '\u0000' + part, at });
+      }
+    }
+    return out;
+  }
+
+  // La même correction n'est faite que là où le correcteur fait la même remarque : chaque passage qui
+  // contient le texte est relu (s'il ne l'a pas déjà été), puis seuls les endroits signalés avec cette
+  // correction sont remplacés.
+  let everywhereBusy = false;
+  async function correctGrammarEverywhere(spot, c) {
+    if (everywhereBusy) return;
+    const needle = spot.range.toString();
+    const lang = spot.lang;
+    if (!needle) return;
+    everywhereBusy = true;
+    try {
+      const todo = grammarPassages(lang, needle).filter((p) => !grammarCache.has(p.key));
+      for (let i = 0; i < todo.length; i++) {
+        if (grammarCache.has(todo[i].key)) continue;
+        if (todo.length > 3 && window.FTApp && window.FTApp.flash) window.FTApp.flash(`Vérification du document… ${i + 1}/${todo.length}`);
+        let answer = null;
+        for (let k = 0; k < 3; k++) {
+          try { answer = await api.grammarCheck(todo[i].part, lang); } catch { answer = { errors: [] }; }
+          if (!(answer && answer.retry)) break;
+        }
+        if (answer && answer.unavailable) break;
+        if (answer && !answer.retry) grammarCache.set(todo[i].key, answer.errors || []);
+      }
+      // Le texte a pu changer pendant la relecture : les positions sont reprises dans le texte actuel.
+      const at = span(spot.range);
+      const list = [];
+      for (const p of grammarPassages(lang, needle)) {
+        const errors = grammarCache.get(p.key);
+        if (!errors) continue;
+        const hushed = quietIn(lang, p.part);
+        for (const g of errors) {
+          if (!p.at.includes(g.start) || g.end - g.start !== needle.length) continue;
+          if (g.correction !== c && !(g.autres || []).includes(c)) continue;
+          if (hushed.some(([s, e]) => g.start < e && g.end > s)) continue;
+          list.push({ from: p.base + g.start, to: p.base + g.end, text: c });
+        }
+      }
+      if (at && at.to > at.from && view.state.doc.textBetween(at.from, at.to, '\n', '￼') === needle && !list.some((r) => r.from === at.from)) {
+        list.push({ from: at.from, to: at.to, text: c });
+      }
+      if (!list.length) { if (window.FTApp && window.FTApp.flash) window.FTApp.flash(''); return; }
+      const done = replaceMany(list, at ? at.from : -1);
+      for (const d of done) if (d.to > d.from) hush(d.from, d.to, lang);
+      said(list.length);
+    } finally {
+      everywhereBusy = false;
+      paint();
+    }
+  }
+
+  // Nombre de fois que le texte d'une remarque de grammaire figure dans le document (passages relus).
+  const grammarCount = (spot) => grammarPassages(spot.lang, spot.range.toString()).reduce((n, p) => n + p.at.length, 0);
+
   // ----- Langue d'un endroit du texte -----
 
   function langAtPos(pos) {
@@ -584,6 +727,15 @@
             if (done) hush(done.from, done.to, spot.lang);
           }
         })),
+        ...(grammarCount(spot) > 1
+          ? [{
+              text: 'Corriger partout dans le document',
+              submenu: () => choices.map((c) => ({
+                text: c ? `Remplacer par « ${c} »` : `Supprimer « ${spot.range.toString()} »`,
+                action: () => correctGrammarEverywhere(spot, c)
+              }))
+            }]
+          : []),
         ...(spot.explication ? [{ explain: spot.explication }] : []),
         '-',
         {
@@ -598,10 +750,17 @@
       return;
     }
     const suggestions = await suggestionsFor(spot);
+    const many = suggestions.length ? spellOccurrences(spot).length : 0;
     show([
       ...(suggestions.length
         ? suggestions.map((s) => ({ text: s, strong: true, action: () => replace(spot, s) }))
         : [{ label: 'Aucune proposition' }]),
+      ...(suggestions.length && many > 1
+        ? [{
+            text: `Corriger partout dans le document (${many})`,
+            submenu: () => suggestions.map((s) => ({ text: s, action: () => correctSpellEverywhere(spot, s) }))
+          }]
+        : []),
       '-',
       {
         text: `Ajouter « ${spot.word} » au dictionnaire`,
