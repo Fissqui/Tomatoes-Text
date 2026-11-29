@@ -17,7 +17,10 @@ function doc(n) {
       p += `Appel<sup class="ft-fn-ref" data-fn="n${k}" contenteditable="false">${k}</sup> suite. `;
       notes += `<li data-fn="n${k}">Note ${k}. ${'Explication de la note. '.repeat(i % 2 ? 12 : 4)}</li>`;
     }
-    body += i % 10 === 0 ? `<h2>Partie ${i / 10 + 1}</h2><p>${p}</p>` : `<p>${p}</p>`;
+    // (Titres longs, sur deux lignes avec les grandes polices ; une image légendée de temps en temps.)
+    if (i % 10 === 0) body += `<h2>Partie ${i / 10 + 1} : vers une théorie classique du niveau des prix dans le système monétaire moderne</h2>`;
+    if (i % 10 === 6) body += '<p><span class="ft-image" contenteditable="false" data-caption="bas" style="width: 60%; --mx: 20%;"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="aspect-ratio: 5/3" alt=""><span class="ft-caption">Figure ' + i + '. Indices des prix de gros américains de l’once d’or et du prix de l’or en dollars américains</span></span></p>';
+    body += `<p>${p}</p>`;
   }
   return body + `<div class="ft-footnotes"><ol>${notes}</ol></div>`;
 }
