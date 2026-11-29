@@ -86,6 +86,8 @@ nom. Le détail de chaque version publiée figure sur la
   haut de page, ce bloc reste à sa suite s'il y tient, au lieu de passer seul à la page suivante.
 - Équations : plus larges que leur place (case de tableau, ligne de texte), elles passent à la ligne après un
   signe de relation ou d'opération (=, +, −, ×, ≤…), comme dans Word et LaTeX.
+- Thème du document changé : les pages sont refaites avec la police, la taille et l'interligne du nouveau thème
+  (le texte du bas d'une page ne passe plus sur les notes, la marge du bas ou le pied de page).
 
 ## 2.4 « Corbarino » — novembre 2026
 

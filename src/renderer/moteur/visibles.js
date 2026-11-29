@@ -1804,6 +1804,7 @@
     requestAnimationFrame(() => { lastKey = ''; update(); });
   });
 
+  let restyleFrame = 0;
   window.FTVisibles = {
     update: () => { lastKey = ''; update(); },
     // Tout remesurer (retour du mode lecture : blocs et notes ont pu y être mesurés avec ses styles).
@@ -1816,6 +1817,18 @@
       update(true);
     },
     active: () => virtual,
+    // Thème du document changé (police, taille, interligne, styles des titres…) : toutes les mesures sont
+    // à refaire, sinon les pages seraient coupées avec les hauteurs de l'ancien thème et le texte passerait
+    // sous les notes. Refait une fois le thème posé (marges comprises : une mise en page refaite entre-temps
+    // remesure tout elle-même).
+    restyled() {
+      gen++;
+      if (paged) needAll = true;
+      nat = null;
+      lay = null;
+      lastKey = '';
+      if (!restyleFrame) restyleFrame = requestAnimationFrame(() => { restyleFrame = 0; if (!lastKey) update(); });
+    },
     // Mode avancé (pages.js) : pages.js donne les zones de texte des pages et reçoit le nombre de pages.
     usePages(api) { pagesApi = api; },
     // Réglages des pages changés, passage en mode avancé ou retour en mode note : tout est refait.

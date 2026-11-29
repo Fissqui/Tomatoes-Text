@@ -249,6 +249,11 @@
   }
 
   let shownAlign = 'left';
+  // Thème changé sur le document affiché : les pages sont refaites avec ses mesures.
+  function refit() {
+    if (window.FTVisibles && window.FTVisibles.restyled) window.FTVisibles.restyled();
+  }
+
   function show(t) {
     styleTag.textContent = css(t);
     shownAlign = t.text.align === 'justify' ? 'justify' : 'left';
@@ -277,6 +282,7 @@
     current = normalize(clone(t));
     current.modified = false;
     show(current);
+    refit();
     if (restyle) restyleText(current);
     if (current.margins) window.FTPages.setMargins(current.margins);
     onChange();
@@ -288,6 +294,7 @@
     fn(current);
     current.modified = true;
     show(current);
+    refit();
     onChange();
     render();
   }
@@ -593,6 +600,7 @@
       PARTS[kind][1](current, clone(value));
       current.modified = true;
       show(current);
+      refit();
       onChange();
       render();
     },
