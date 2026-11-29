@@ -2,7 +2,8 @@
 // - dist/Tomatoes-Text-Installation-<version>.exe : programme d'installation (Windows 10 et 11).
 // - dist/Tomatoes-Text-<version>-fichiers.tar.gz : fichiers du logiciel (src/ et package.json), utilisés par
 //   la mise à jour intégrée quand ni Electron ni les composants ne changent.
-// Ni src/prive.json (réglages locaux de développement) ni src/edition.json ne sont livrés ; la fabrication
+// Ni src/prive.json (réglages locaux de développement), ni src/edition.json, ni l'extension personnelle
+// src/perso/ ne sont livrés ; la fabrication
 // s'arrête si un fichier livré contient un chemin local.
 // - dist/installation (sauf avec --publication) : version de développement, en morceaux + Installer-Tomatoes-Text.bat.
 // Utilisation : npm run build:win (makensis doit être installé : paquet nsis).
@@ -40,7 +41,7 @@ async function main() {
   fs.mkdirSync(appDir, { recursive: true });
   const { devDependencies, scripts, ...appPkg } = pkg;
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify(appPkg, null, 2));
-  const PRIVATE = ['prive.json', 'edition.json'].map((f) => path.join(root, 'src', f));
+  const PRIVATE = ['prive.json', 'edition.json', 'perso'].map((f) => path.join(root, 'src', f));
   fs.cpSync(path.join(root, 'src'), path.join(appDir, 'src'), { recursive: true, filter: (f) => !PRIVATE.includes(f) });
   // Bibliothèques nécessaires au fonctionnement (sans les outils de développement).
   const prodModules = execFileSync('npm', ['ls', '--omit=dev', '--all', '--parseable'], { cwd: root, encoding: 'utf8' })

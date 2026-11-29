@@ -121,6 +121,7 @@
   const RESERVED = { 'Ctrl+C': 'copier', 'Ctrl+V': 'coller', 'Ctrl+X': 'couper', 'Ctrl+A': 'tout sélectionner', 'Ctrl+Shift+V': 'coller sans mise en forme', 'F11': 'plein écran', 'Ctrl+Shift+I': 'outils de développement' };
 
   let custom = {};
+  let saved0 = {}; // réglages lus au départ (raccourcis des commandes ajoutées plus tard)
   let onSave = () => {};
 
   const binding = (c) => (Object.prototype.hasOwnProperty.call(custom, c.id) ? custom[c.id] : c.def);
@@ -382,6 +383,7 @@
   window.FTShortcuts = {
     init(saved, saveFn) {
       custom = {};
+      saved0 = saved && typeof saved === 'object' ? saved : {};
       if (saved && typeof saved === 'object') {
         for (const [id, combo] of Object.entries(saved)) if (byId.has(id) && typeof combo === 'string') custom[id] = combo;
       }
@@ -390,6 +392,17 @@
     },
     open,
     display,
+    // Commandes d'une extension : [groupe, id, nom, raccourci d'origine, sorte ('action' ou 'menu'), fonction].
+    add(list) {
+      for (const [group, id, label, def, kind, fn] of list || []) {
+        if (!id || byId.has(id)) continue;
+        const c = { group, id, label, def: def || '', kind: kind === 'menu' ? 'menu' : 'action', aliases: [], run: typeof fn === 'function' ? fn : null, target: null };
+        COMMANDS.push(c);
+        byId.set(id, c);
+        if (typeof saved0[id] === 'string') custom[id] = saved0[id];
+      }
+      applyTitles();
+    },
     // Pour la palette de commandes (palette.js).
     commands: () => COMMANDS.map(({ group, id, label, kind, target }) => ({ group, id, label, kind, target })),
     run: (id) => { if (byId.has(id)) run(byId.get(id)); },

@@ -1468,6 +1468,24 @@
       await newDoc(null);
       return !!current && current !== before;
     },
+    // Nouveau document au nom donné, avec un texte, rangé dans la même section que le document ouvert,
+    // avec son thème, puis ouvert. Vrai s'il a été créé.
+    async newDocumentWith(name, html) {
+      name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Sans titre';
+      await flushSave();
+      const section = current ? lib.placement[current.doc.id] : null;
+      const created = await api.createDoc(name);
+      const doc = created.doc;
+      const safe = name.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      doc.content = { ...doc.content, html: `<h1 class="ft-title">${safe}</h1>` + (html || '<p><br></p>') };
+      doc.settings = { ...doc.settings, titleInText: true, theme: current ? collectSettings().theme : window.FTTheme.forNewDoc(), languages: window.FTLang.forNewDoc() };
+      const { fileName } = await api.saveDoc(created.fileName, doc);
+      if (section) lib.placement[doc.id] = section;
+      await saveIndex();
+      await reloadLibrary();
+      await openDoc(fileName);
+      return true;
+    },
     // Nom du document ouvert (gestion des projets), distinct du titre écrit dans le texte.
     docName,
     setName,
@@ -1623,6 +1641,11 @@
       if (READING_IGNORES.has(action)) return;
       window.FTReading.set(false);
     }
+    // Entrées du menu ajoutées par l'extension personnelle (src/perso/), id « perso-… ».
+    if (/^perso-/.test(action)) {
+      document.dispatchEvent(new CustomEvent('ft-menu', { detail: action }));
+      return;
+    }
     switch (action) {
       case 'new': return newDoc(null);
       case 'home': return showWelcome();
@@ -1710,6 +1733,24 @@
     }
   }
   api.onMenu(menuAction);
+  // Extension personnelle : feuilles de style et scripts de src/perso/renderer/, s'il existe.
+  if (api.perso) {
+    api.perso.files().then((files) => {
+      for (const src of files || []) {
+        if (/\.css$/.test(src)) {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = src;
+          document.head.append(link);
+        } else {
+          const script = document.createElement('script');
+          script.src = src;
+          script.async = false;
+          document.body.append(script);
+        }
+      }
+    }).catch(() => {});
+  }
   if (api.onLanguageToolProgress) api.onLanguageToolProgress(showLanguageToolProgress);
   window.FTApp.menu = menuAction;
 

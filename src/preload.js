@@ -108,5 +108,11 @@ contextBridge.exposeInMainWorld('frameText', {
   readyToClose: () => ipcRenderer.send('ready-to-close'),
   closeCancelled: () => ipcRenderer.send('close-cancelled'),
   resumed: () => ipcRenderer.invoke('window:resumed'),
+  // Extension personnelle (src/perso/, jamais publiée) : canaux « perso:… » seulement.
+  perso: {
+    files: () => ipcRenderer.invoke('perso:fichiers'),
+    invoke: (channel, ...args) => (/^perso:/.test(channel) ? ipcRenderer.invoke(channel, ...args) : Promise.reject(new Error('canal refusé'))),
+    on: (channel, callback) => { if (/^perso:/.test(channel)) ipcRenderer.on(channel, (_e, data) => callback(data)); }
+  },
   journal: (text) => ipcRenderer.send('journal', String(text).slice(0, 4000))
 });

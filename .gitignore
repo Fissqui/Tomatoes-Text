@@ -7,3 +7,6 @@ prototype-moteur/
 # Réglages locaux de développement (jamais publiés)
 src/prive.json
 src/edition.json
+
+# Extension personnelle (jamais publiée)
+src/perso/

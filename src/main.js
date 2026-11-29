@@ -61,6 +61,15 @@ const { readJson, writeJson, fichiers } = require('./json-files');
 const { registerSourcesEnLigne } = require('./sources-en-ligne');
 const journal = require('./journal');
 
+// Extension personnelle : dossier src/perso/ (jamais publié, absent du dépôt). S'il existe, perso/main.js
+// ajoute ses canaux (« perso:… »), ses entrées du menu Édition, et la page charge les fichiers de
+// perso/renderer/ (.css, .js).
+const PERSO_DIR = path.join(__dirname, 'perso');
+const perso = (() => {
+  if (!fsSync.existsSync(path.join(PERSO_DIR, 'main.js'))) return null;
+  try { return require('./perso/main.js'); } catch (err) { console.error('Extension personnelle :', err); return null; }
+})();
+
 // Erreur inattendue du processus principal : notée dans le journal, le logiciel continue (le document
 // ouvert reste enregistré automatiquement). Avant l'ouverture de la fenêtre, elle est aussi affichée :
 // sans cela, un démarrage manqué ne montrerait rien. (Pas au banc d'essai, qui doit voir ses échecs.)
@@ -1496,6 +1505,7 @@ function buildMenu(settings) {
         { label: 'Signets…', accelerator: acc('bookmarks', 'CmdOrCtrl+Shift+G'), click: () => send('bookmarks') },
         { type: 'separator' },
         { label: 'Langues du document…', accelerator: acc('languages', ''), click: () => send('languages') },
+        ...(perso && perso.menu ? perso.menu({ acc, send }) : []),
         {
           label: 'Vérifier la grammaire',
           type: 'checkbox',
@@ -1743,6 +1753,15 @@ app.whenReady().then(async () => {
   registerAssistant();
   registerSummary(libraryDir);
   registerCoherence();
+  if (perso && perso.register) {
+    try { perso.register({ getWindow: () => mainWindow }); } catch (err) { console.error('Extension personnelle :', err); }
+  }
+  ipcMain.handle('perso:fichiers', () => {
+    const dir = path.join(PERSO_DIR, 'renderer');
+    let list = [];
+    try { list = fsSync.readdirSync(dir).filter((f) => /\.(css|js)$/.test(f)).sort(); } catch { /* aucune extension */ }
+    return perso ? list.map((f) => '../perso/renderer/' + f) : [];
+  });
   registerUpdater({ getWindow: () => mainWindow });
   registerLivre({ getWindow: () => mainWindow, safeFileName });
   registerOfficeFonts();

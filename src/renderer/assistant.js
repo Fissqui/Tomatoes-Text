@@ -56,10 +56,11 @@
   }
 
   function showTab(name) {
-    tab = name === 'lisibilite' ? 'lisibilite' : 'redaction';
+    // Onglets présents et visibles (une extension peut en ajouter : bouton data-tab + #assist-pane-<nom>).
+    const tabs = [...panel.querySelectorAll('.assist-tabs [data-tab]')].filter((b) => !b.hidden).map((b) => b.dataset.tab);
+    tab = tabs.includes(name) && $('assist-pane-' + name) ? name : 'redaction';
     for (const b of panel.querySelectorAll('.assist-tabs [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-    $('assist-pane-redaction').hidden = tab !== 'redaction';
-    $('assist-pane-lisibilite').hidden = tab !== 'lisibilite';
+    for (const pane of panel.querySelectorAll('.assist-pane')) pane.hidden = pane.id !== 'assist-pane-' + tab;
     if (tab === 'redaction') {
       if (open) startRedaction();
     } else {
@@ -368,7 +369,11 @@
   $('assist-style').addEventListener('change', () => { savePrefs(); request(false); });
   $('assist-intensity').addEventListener('change', () => { savePrefs(); request(false); });
 
-  for (const b of panel.querySelectorAll('.assist-tabs [data-tab]')) b.addEventListener('click', () => showTab(b.dataset.tab));
+  // (Délégué : les onglets ajoutés plus tard par une extension répondent aussi.)
+  panel.querySelector('.assist-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (b) showTab(b.dataset.tab);
+  });
 
   window.FTAssistant = {
     toggle,
