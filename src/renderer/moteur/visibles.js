@@ -1366,6 +1366,14 @@
   // plus) ; s'il raccourcit, la page garde son début. Une page qui vient de se former parce que le texte d'au-dessus a débordé
   // (« flowing ») suit le texte, sinon chaque touche ajouterait une page.
   const KEEP = 'data-pg-start';
+  // Pages gardées d'elles-mêmes après chaque modification (versions 1.1.5 à 2.5.26) : retirées à la demande de
+  // l'auteur (2.5.27), elles laissaient des blancs quand le texte d'avant raccourcissait. Leurs marques sont
+  // ôtées à l'ouverture ; celles d'un modèle de mise en page (sommaire sur sa page : « m… ») restent.
+  const AUTO_KEEP = false;
+  const wantedKeep = (id) => /^m[0-9a-z]{8,}$/.test(id || '');
+  window.FTSchema.onPrepare((box) => {
+    for (const el of box.querySelectorAll('[' + KEEP + ']')) if (!wantedKeep(el.getAttribute(KEEP))) el.removeAttribute(KEEP);
+  });
   const keepKey = new PluginKey('ft-keep');
   const flowing = new WeakSet();
   let keepSeq = Date.now() % 100000;
@@ -1508,7 +1516,9 @@
         }
       }
       // Les pages d'après la modification gardent leur début (découpage du texte d'avant).
-      if (paged && lay && lay.opens && layDoc === a && pagesApi.keep() && nodes.length === a.childCount) {
+      // (Depuis la 2.5.27, plus aucune page n'est gardée d'elle-même : tout suit le texte. Seuls les débuts de
+      // page voulus, posés par un modèle de mise en page, restent.)
+      if (AUTO_KEEP && paged && lay && lay.opens && layDoc === a && pagesApi.keep() && nodes.length === a.childCount) {
         // (Fin de la modification faite au clavier d'après ses étapes : entre des lignes vides identiques,
         // la comparaison des deux textes la place trop tôt, et des pages d'avant la modification restaient
         // en place. Les modifications ajoutées ensuite, numéros des notes…, ne comptent pas.)

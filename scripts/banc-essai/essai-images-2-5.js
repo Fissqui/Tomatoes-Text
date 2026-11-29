@@ -401,7 +401,7 @@ module.exports = async ({ page }) => {
   // Libre, pages : image en haut d'une page gardée (data-pg-start), la page d'avant finit par un tableau et un
   // bas de page blanc. Glissée dans ce blanc, elle y reste (avant la 2.5.10 : renvoyée à la page suivante).
   await reset(para(4) + para(3) + '<table class="ft-table"><tbody><tr><td>Figure 1. Légende en tableau</td></tr></tbody></table>'
-    + '<p data-pg-start="essai1">' + LOREM.repeat(8) + '</p>' + para(4), { mode: 'avance' });
+    + '<p data-pg-start="messaipage1">' + LOREM.repeat(8) + '</p>' + para(4), { mode: 'avance' });
   await frames(4);
   await page.evaluate(() => document.querySelector('#editor > p[data-pg-start]').scrollIntoView({ block: 'center' }));
   await frames(4);
@@ -683,4 +683,51 @@ module.exports = async ({ page }) => {
   await page.waitForTimeout(400);
   assert(!/ligne-image/.test(await saved()), 'texte déjà sous l\'image : pas de ligne');
   ok('insertion : ligne vide sous l\'image si rien ne suit ; supprimée avec l\'image, sauf si on y a écrit');
+
+  // Texte modifié avant une image à côté du texte (2.5.27) : quand elle ne tient plus en bas de sa page, elle
+  // passe seule en haut de la suivante et le texte remplit la page (avant, sa ligne et le texte à côté d'elle
+  // partaient avec elle et la page finissait en blanc).
+  const TALL = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 640; const g = c.getContext('2d'); g.fillStyle = '#7fa7c9'; g.fillRect(0, 0, 400, 640); return c.toDataURL('image/png'); });
+  await reset(para(3) + para(4) + para(3) + para(4) + '<p><span class="ft-image" contenteditable="false" data-wrap="gauche" style="width: 45%;"><img src="' + TALL + '" alt=""></span>' + LOREM.repeat(5) + '</p>' + para(4) + para(3) + para(4), { mode: 'avance', pages: { keep: false } });
+  await page.waitForTimeout(800);
+  // Bas de la page d'avant laissé blanc au-dessus de l'image (px), ou null si l'image est sur la page du texte qui la précède.
+  const blankAbove = () => page.evaluate(() => {
+    const F = window.FTImages._.frameAt;
+    const im = document.querySelector('#editor .ft-image');
+    const r = im.getBoundingClientRect();
+    const f = F(r.top - parseFloat(getComputedStyle(im).marginTop) + 1);
+    if (f.page < 1) return { pg: f.page, straddle: r.bottom > f.cb + 4, blank: null };
+    // Bas du texte de la page d'avant.
+    let bottom = -Infinity;
+    let cb = null;
+    for (const p of document.querySelectorAll('#editor > p')) {
+      const rg = document.createRange();
+      rg.selectNodeContents(p);
+      for (const x of rg.getClientRects()) {
+        if (!x.height) continue;
+        const fx = F(x.top + 1);
+        if (fx.page === f.page - 1 && x.bottom > bottom) { bottom = x.bottom; cb = fx.cb; }
+      }
+    }
+    return { pg: f.page, straddle: r.bottom > f.cb + 4, blank: cb === null ? null : cb - bottom };
+  });
+  const lineH = 25.6;
+  await caretEnd('#editor > p:nth-child(2)');
+  let moved = false;
+  for (let n = 1; n <= 10; n++) {
+    await page.keyboard.type(' Ajout de texte qui allonge le paragraphe et pousse la suite vers le bas.');
+    await page.waitForTimeout(500);
+    const b = await blankAbove();
+    assert(!b.straddle, 'image à cheval sur deux pages (' + n + ')');
+    if (b.blank !== null) { moved = true; assert(b.blank < 3 * lineH, 'blanc de ' + Math.round(b.blank) + ' px en bas de page (' + n + ')'); }
+  }
+  assert(moved, 'l\'image est passée à la page suivante');
+  for (let n = 1; n <= 10; n++) {
+    for (let j = 0; j < 72; j++) await page.keyboard.press('Backspace');
+    await page.waitForTimeout(500);
+    const b = await blankAbove();
+    assert(!b.straddle, 'image à cheval sur deux pages (retour ' + n + ')');
+    if (b.blank !== null) assert(b.blank < 3 * lineH, 'blanc de ' + Math.round(b.blank) + ' px en bas de page (retour ' + n + ')');
+  }
+  ok('texte modifié avant une image : elle passe seule à la page suivante, sans blanc en bas de page');
 };

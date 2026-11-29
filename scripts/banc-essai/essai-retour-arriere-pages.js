@@ -47,7 +47,7 @@ module.exports = async ({ page }) => {
 
   // 1. Texte A, cinq lignes vides, puis B gardé en haut de la page 3 (la page 2 finit en blanc).
   const empties = '<p></p>'.repeat(5);
-  await load(para(9) + 'X'.repeat(0) + empties + para(4, ' data-pg-start="t1"').replace('Lorem', 'Texte B Lorem') + para(12) + para(12));
+  await load(para(9) + 'X'.repeat(0) + empties + para(4, ' data-pg-start="messaibloc1"').replace('Lorem', 'Texte B Lorem') + para(12) + para(12));
   let b = await infoB();
   assert(b.kept, 'B gardé');
   const startPage = b.page;
@@ -66,7 +66,7 @@ module.exports = async ({ page }) => {
   ok('lignes vides avant un texte gardé en haut de page : chaque Retour arrière le fait remonter');
 
   // 2. Les pages gardées d'après B suivent aussi ; Ctrl+Z remet B et la suite en place.
-  await load(para(9) + para(4, ' data-pg-start="t1"').replace('Lorem', 'Texte B Lorem') + para(14) + para(3) + para(6, ' data-pg-start="t2"') + para(10));
+  await load(para(9) + para(4, ' data-pg-start="messaibloc1"').replace('Lorem', 'Texte B Lorem') + para(14) + para(3) + para(6, ' data-pg-start="messaibloc2"') + para(10));
   b = await infoB();
   const keptAfter = () => page.evaluate(() => window.FTVisibles.keptCount());
   assert.strictEqual(await keptAfter(), 2, 'deux pages gardées');
@@ -82,7 +82,7 @@ module.exports = async ({ page }) => {
   ok('pages gardées après B : remises à la suite avec lui, Ctrl+Z les remet');
 
   // 3. Image en fin du texte A, puis B gardé en haut de la page suivante.
-  await load(para(3) + '<p>Fin du texte A.</p>' + para(4, ' data-pg-start="t1"').replace('Lorem', 'Texte B Lorem') + para(12));
+  await load(para(3) + '<p>Fin du texte A.</p>' + para(4, ' data-pg-start="messaibloc1"').replace('Lorem', 'Texte B Lorem') + para(12));
   await page.evaluate(() => {
     const v = window.FTMoteur.view;
     let pos = 0;
@@ -117,7 +117,7 @@ module.exports = async ({ page }) => {
   await page.evaluate((p) => {
     const v = window.FTMoteur.view;
     const node = v.state.doc.nodeAt(p);
-    v.dispatch(v.state.tr.setNodeMarkup(p, null, { ...node.attrs, a: { ...node.attrs.a, 'data-pg-start': 'z1' } }).setMeta('addToHistory', false));
+    v.dispatch(v.state.tr.setNodeMarkup(p, null, { ...node.attrs, a: { ...node.attrs.a, 'data-pg-start': 'messaibloc3' } }).setMeta('addToHistory', false));
   }, b.pos);
   await frames(4);
   b = await infoB();
@@ -128,7 +128,7 @@ module.exports = async ({ page }) => {
 
   // 5. Texte d'avant qui grandit et déborde sur la page de B gardé : B reste à sa suite sur cette page
   // (il ne passe pas seul à la page d'après en y laissant la ligne débordée).
-  await load(para(6) + '<p></p>'.repeat(n - 1) + '<p>Fin du texte A.</p>' + '<p data-pg-start="z2">Texte B, une ligne.</p>' + para(10));
+  await load(para(6) + '<p></p>'.repeat(n - 1) + '<p>Fin du texte A.</p>' + '<p data-pg-start="messaibloc4">Texte B, une ligne.</p>' + para(10));
   b = await infoB();
   assert(b.kept, 'B gardé : ' + JSON.stringify(b));
   const pageB = b.page;

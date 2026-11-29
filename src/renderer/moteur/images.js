@@ -2152,6 +2152,128 @@
       }
     }
   }
+  // ----- Image à côté du texte qui ne tient plus en bas de sa page -----
+  // Le découpage reportait sa ligne, et tout le texte à côté d'elle, à la page suivante : la page d'avant
+  // finissait en blanc (texte modifié plus haut). L'image passe seule en haut de la page suivante, accrochée
+  // à la ligne qui l'ouvrira ; le texte remplit la page d'avant. Elle suit ainsi le texte, vers le bas comme
+  // vers le haut, sans laisser de blanc. (Image seule sur sa ligne : un bloc, elle reste avec sa ligne.)
+  let flowTimer = 0;
+  const flowTries = new Map(); // image → { n, t } (pas de va-et-vient sans fin)
+  function scheduleFlow() {
+    if (flowTimer) return;
+    flowTimer = setTimeout(() => { flowTimer = 0; flowAll(); }, 150);
+  }
+  function flowAll() {
+    if (gesture || !active || fixing || !paged() || mount.offsetParent === null || view.composing) return;
+    if (window.FTObjets && window.FTObjets.busy()) { scheduleFlow(); return; }
+    for (const dom of mount.querySelectorAll(':scope > p > .ft-image[data-wrap="gauche"], :scope > p > .ft-image[data-wrap="droite"]')) {
+      if (flowPending && flowKey(dom) === flowPending.key && Date.now() - flowPending.t < 3000) {
+        flowPending = null;
+        if (flowTop(dom)) return;
+      }
+      if (flowOne(dom)) { scheduleFlow(); return; }
+    }
+  }
+  let flowPending = null; // image tout juste passée à la page suivante : { key, t }
+  function flowKey(dom) {
+    const n = dom.pmViewDesc && dom.pmViewDesc.node;
+    return n ? (n.attrs.inner || '').length + ':' + (bagOf(n).style || '') : '';
+  }
+  // L'image passée à la page suivante, mais quelques lignes sous son haut (le texte s'est réparti un peu
+  // autrement sans elle) : accrochée à la première ligne de la page.
+  function flowTop(dom) {
+    if (isFar(dom) || !dom.pmViewDesc) return false;
+    const pos = dom.pmViewDesc.posBefore;
+    const node = view.state.doc.nodeAt(pos);
+    if (!isFloat(node)) return false;
+    const r = dom.getBoundingClientRect();
+    const k = zoom();
+    const lineTop = r.top - (parseFloat(getComputedStyle(dom).marginTop) || 0) * k;
+    const fr = frameAt(lineTop + 1);
+    const lh = lineHeight(dom.parentElement);
+    if (lineTop - fr.ct < lh * 0.75 || lineTop - fr.ct > lh * 6) return false;
+    const col = textColumn();
+    const spot = withHidden(dom, () => aimFree(col.left + 1, fr.ct + 2, col.left + 1, fr.ct + 2, null));
+    if (!spot || spot.kind !== 'line' || spot.pos >= pos || Math.abs(spot.top - fr.ct) > lh * 0.75) return false;
+    const sel = view.state.selection;
+    const wasSelected = sel instanceof NodeSelection && sel.from === pos;
+    const tr = view.state.tr;
+    tr.delete(pos, pos + node.nodeSize);
+    const at = tr.mapping.map(spot.pos, -1);
+    tr.insert(at, inlineNode(withStyle(bagOf(node), '--dy', null), node.attrs.inner));
+    if (wasSelected) tr.setSelection(NodeSelection.create(tr.doc, at));
+    view.dispatch(tr.setMeta('addToHistory', false).setMeta(FIX, true));
+    if (wasSelected) placeTools();
+    return true;
+  }
+  function flowOne(dom) {
+    if (isFar(dom) || !dom.pmViewDesc) return false;
+    const pos = dom.pmViewDesc.posBefore;
+    const doc = view.state.doc;
+    const node = doc.nodeAt(pos);
+    if (!isFloat(node)) return false;
+    const a = bagOf(node);
+    if (isFixed(a) || layerOf(a) !== 'niveau') return false;
+    const $p = doc.resolve(pos);
+    const par = $p.parent;
+    if ($p.depth !== 1 || onlyFloats(par) || bagOf(par)[AUTO] !== undefined) return false;
+    const tb = dom.parentElement;
+    const r = dom.getBoundingClientRect();
+    if (!r.height || !tb || isFar(tb)) return false;
+    const k = zoom();
+    const lh = lineHeight(tb);
+    const lineTop = r.top - (parseFloat(getComputedStyle(dom).marginTop) || 0) * k;
+    const fr = frameAt(lineTop + 1);
+    if (fr.page < 1 || lineTop - fr.ct > lh * 0.75) return false;
+    // Ce qui précède la ligne de l'image, en bas de la page d'avant.
+    const lines = D().linesOf(tb);
+    let i = 0;
+    while (i + 1 < lines.length && lines[i + 1].top <= lineTop + lh / 2) i++;
+    let prevBottom = null;
+    if (i > 0 && lines[i].top > lineTop - lh / 2) prevBottom = lines[i - 1].bottom;
+    else {
+      // (Bloc envoyé en haut de page exprès : il y reste.)
+      if (bagOf(par)['data-pg-start'] !== undefined) return false;
+      let prev = tb.previousElementSibling;
+      while (prev && (!prev.pmViewDesc || !prev.getBoundingClientRect().height)) prev = prev.previousElementSibling;
+      if (!prev || isFar(prev)) return false;
+      prevBottom = prev.getBoundingClientRect().bottom;
+    }
+    const before = frameAt(prevBottom - 1);
+    if (before.page !== fr.page - 1) return false;
+    const blank = before.cb - prevBottom;
+    if (blank < 2 * lh) return false;
+    const H = boxHeight(dom, r.height, true);
+    if (H > fr.cb - fr.ct) return false;
+    const key = flowKey(dom);
+    const t = Date.now();
+    const seen = flowTries.get(key);
+    if (seen && t - seen.t < 3000 && seen.n >= 3) return false;
+    // La ligne qui ouvrira la page suivante quand le texte remplira le blanc (mesurée sans l'image).
+    const col = textColumn();
+    const spot = withHidden(dom, () => {
+      let s = aimFree(col.left + 1, lineTop + blank - 2, col.left + 1, lineTop + blank - 2, null);
+      if (s && s.kind === 'line' && s.top + lh <= lineTop + blank + 1) {
+        const y = s.top + lh * 1.2;
+        s = aimFree(col.left + 1, y, col.left + 1, y, null);
+      }
+      return s;
+    });
+    if (!spot || spot.kind !== 'line' || spot.pos <= pos + node.nodeSize) return false;
+    flowTries.set(key, { n: (seen && t - seen.t < 3000 ? seen.n : 0) + 1, t });
+    const sel = view.state.selection;
+    const wasSelected = sel instanceof NodeSelection && sel.from === pos;
+    const tr = view.state.tr;
+    tr.delete(pos, pos + node.nodeSize);
+    const at = tr.mapping.map(spot.pos, -1);
+    tr.insert(at, inlineNode(withStyle(a, '--dy', null), node.attrs.inner));
+    if (wasSelected) tr.setSelection(NodeSelection.create(tr.doc, at));
+    view.dispatch(tr.setMeta('addToHistory', false).setMeta(FIX, true));
+    flowPending = { key: flowKey(view.nodeDOM(at) || dom), t: Date.now() };
+    if (wasSelected) placeTools();
+    return true;
+  }
+
   // Image « fixée sur la page » des versions d'avant (placée par rapport au haut du texte) : sa page et sa place
   // dans la page sont relevées, puis elle reste à la même place à l'écran.
   function convertLegacy({ node }) {
@@ -2580,11 +2702,11 @@
     openFraming: (at) => openPop(at || { x: 200, y: 200 }),
     closeFraming: () => closePop(true),
     // Pour le banc d'essai.
-    _: { state: () => ({ gesture: gesture && gesture.kind, fixing, list: fixedImages().length }), setMove, setAnchor, setAlign, setLayer, setWidth, setCaption, popChange, moveOf, layerOf, alignOf, isFixed, fixAll, aimFree, aimLine, bare },
+    _: { flowAll, frameAt, state: () => ({ gesture: gesture && gesture.kind, fixing, list: fixedImages().length }), setMove, setAnchor, setAlign, setLayer, setWidth, setCaption, popChange, moveOf, layerOf, alignOf, isFixed, fixAll, aimFree, aimLine, bare },
     start() {
       active = true;
       // Ancrage fixe : vérifié après chaque nouvel affichage du texte (ouverture, découpage en pages).
-      if (V() && V().onSettled) V().onSettled(scheduleFix);
+      if (V() && V().onSettled) { V().onSettled(scheduleFix); V().onSettled(scheduleFlow); }
     }
   };
 })();

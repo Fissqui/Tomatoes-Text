@@ -127,7 +127,7 @@ module.exports = async ({ page }) => {
   // 4. Bas de page blanc (la suite est gardée en haut de la page 2) : le tableau y reste, par ligne et libre ;
   //    libre, le paragraphe de la page 2 n'est pas coupé trop tôt (mesuré sans être habillé par le tableau).
   for (const wrap of ['', ' data-wrap="gauche" style="width: 45%"']) {
-    await reset(para(4) + para(3) + '<table class="ft-table"><tbody><tr><td>Autre tableau</td></tr></tbody></table>' + TABLE(wrap) + '<p data-pg-start="e1">' + LOREM.repeat(40) + '</p>' + para(4), { mode: 'avance' });
+    await reset(para(4) + para(3) + '<table class="ft-table"><tbody><tr><td>Autre tableau</td></tr></tbody></table>' + TABLE(wrap) + '<p data-pg-start="messaipage2">' + LOREM.repeat(40) + '</p>' + para(4), { mode: 'avance' });
     await page.evaluate(() => window.FTZoom.set(60));
     await frames(8);
     const breakOf = () => page.evaluate(() => {
@@ -149,7 +149,7 @@ module.exports = async ({ page }) => {
     b = await tbox();
     html = await saved();
     assert(b.page === 0 && b.pageEnd === 0, (wrap ? 'libre' : 'par ligne') + ' : resté dans le blanc de la page 1 : ' + JSON.stringify(b) + html);
-    assert(/<\/table><table class="ft-table" id="mv"[^>]*>…<\/table><p data-pg-start="e1">/.test(html), 'après l\'autre tableau : ' + html);
+    assert(/<\/table><table class="ft-table" id="mv"[^>]*>…<\/table><p data-pg-start="messaipage2">/.test(html), 'après l\'autre tableau : ' + html);
     assert.strictEqual(await undoDepth(), d0 + 1, 'un geste = une étape');
     const brk = await breakOf();
     const pb2 = await pageBottom(1);

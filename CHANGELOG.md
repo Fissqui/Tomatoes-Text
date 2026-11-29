@@ -88,6 +88,13 @@ nom. Le détail de chaque version publiée figure sur la
   signe de relation ou d'opération (=, +, −, ×, ≤…), comme dans Word et LaTeX.
 - Thème du document changé : les pages sont refaites avec la police, la taille et l'interligne du nouveau thème
   (le texte du bas d'une page ne passe plus sur les notes, la marge du bas ou le pied de page).
+- Image seule sur sa ligne : Entrée à côté d'elle mène à une ligne en dessous ; une ligne vide est créée sous
+  une image insérée quand rien ne la suit, et retirée avec l'image si rien n'y est écrit.
+- Mode avancé, tout suit le texte : les pages ne gardent plus leur début d'elles-mêmes après une modification
+  (texte, images, tableaux et encadrés remontent quand le texte d'avant raccourcit, sans laisser de blanc).
+  Seuls les débuts de page voulus restent (« Nouvelle page avant » les chapitres, sommaire sur sa page).
+- Image à côté du texte qui ne tient plus en bas de sa page : elle passe seule en haut de la suivante et le
+  texte remplit la page, au lieu d'emporter sa ligne et de laisser un blanc.
 
 ## 2.4 « Corbarino » — novembre 2026
 

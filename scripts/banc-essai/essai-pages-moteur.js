@@ -283,35 +283,21 @@ module.exports = async ({ page }) => {
   assert(cut, 'paragraphe de la page 2');
   await page.keyboard.press('Backspace');
   await frames(3);
-  const s1 = await startsOf();
-  const kept = await page.evaluate(() => window.FTVisibles.keptCount());
-  // (Les blocs d'après le paragraphe retiré gardent leur page.)
-  // (Une page peut s'ajouter avant elles : un titre remonté qui ne tient plus avec ses lignes en bas de page.)
-  const keptStarts = Object.keys(s0).filter((k) => +k >= 2).map((k) => s0[k]);
-  const got = Object.keys(s1).sort((x, y) => x - y).map((k) => s1[k]);
-  assert.deepStrictEqual(got.slice(got.indexOf(keptStarts[0])), keptStarts, `débuts des pages gardés : ${JSON.stringify({ s0, s1 })}`);
-  assert.strictEqual(kept, Object.keys(s0).filter((k) => +k >= 2).length, 'pages gardées');
-  assert(/data-pg-start/.test(await page.evaluate(() => window.FTEditor.getHtml())), 'marques enregistrées');
-  assert.deepStrictEqual(await misplaced(), [], 'lignes hors des pages (pages gardées)');
-  await page.keyboard.press('Control+z');
-  await frames(3);
-  assert.strictEqual(await page.evaluate(() => window.FTVisibles.keptCount()), 0, 'Ctrl+Z : marques retirées');
-  assert.deepStrictEqual(await startsOf(), s0, 'Ctrl+Z : pages d’origine');
-  await page.keyboard.press('Control+y');
-  await frames(3);
-  await page.evaluate(() => window.FTVisibles.releaseAll());
-  await frames(3);
-  assert.strictEqual(await page.evaluate(() => window.FTVisibles.keptCount()), 0, 'libérées');
-  // (Texte remis à la suite : mêmes pages que le même document rouvert, sans marques.)
-  const freed = await page.evaluate(() => window.FTEditor.getHtml());
-  assert(!/data-pg-start/.test(freed), 'marques retirées du texte');
-  // (La page de chaque bloc : une page qui commence par un titre après un objet n'est pas toujours
-  // relevée par pageStarts juste après la libération.)
+  // (Depuis la 2.5.27, tout suit le texte : aucune page n'est gardée, la suite remonte comme dans le même
+  // document rouvert.)
+  assert.strictEqual(await page.evaluate(() => window.FTVisibles.keptCount()), 0, 'aucune page gardée');
+  const apres = await page.evaluate(() => window.FTEditor.getHtml());
+  assert(!/data-pg-start/.test(apres), 'aucune marque enregistrée');
+  assert.deepStrictEqual(await misplaced(), [], 'lignes hors des pages (texte remonté)');
   const pagesOf = () => page.evaluate(() => { const n = window.FTMoteur.view.state.doc.childCount; return Array.from({ length: n }, (_, i) => window.FTVisibles.pageOfBlock(i)); });
-  const freedPages = await pagesOf();
-  await load(freed);
-  assert.deepStrictEqual(freedPages, await pagesOf(), 'texte remis à la suite');
-  ok(`pages qui restent en place : ${kept} débuts gardés après un paragraphe retiré, retirés par Ctrl+Z et « Libérer »`);
+  const flowed = await pagesOf();
+  await load(apres);
+  assert.deepStrictEqual(flowed, await pagesOf(), 'la suite remonte comme dans le document rouvert');
+  // (Anciennes marques des versions d'avant : retirées à l'ouverture ; celles d'un modèle restent.)
+  await load(html.replace('<h2', '<h2 data-pg-start="1z3"').replace(/<p>/, '<p data-pg-start="mkw3x9a1b2">'));
+  const marks = await page.evaluate(() => window.FTEditor.getHtml().match(/data-pg-start="[^"]*"/g) || []);
+  assert.deepStrictEqual(marks, ['data-pg-start="mkw3x9a1b2"'], 'marques à l\'ouverture : ' + marks);
+  ok('texte retiré en page 2 : la suite remonte, aucune page gardée ; anciennes marques retirées à l\'ouverture');
 
   // 11. Très long document : 300 pages, passage en mode avancé, frappe.
   await load(html.repeat(21), 'note');

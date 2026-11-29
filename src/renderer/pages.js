@@ -112,7 +112,8 @@
       header: hf(s.header),
       footer: hf(s.footer),
       firstDifferent: !!s.firstDifferent,
-      keep: s.keep !== false,
+      // (Débuts de page voulus, posés par un modèle : toujours respectés.)
+      keep: true,
       chapters: [1, 2].includes(Number(s.chapters)) ? Number(s.chapters) : 0,
       tagsAfterCover: s.tagsAfterCover !== false,
       custom: !!s.custom
@@ -666,7 +667,6 @@
 
   // Seules les pages déjà là sont gardées : une page qui vient de se former parce que le texte
   // d'au-dessus a débordé (« flowing ») suit le texte, sinon chaque touche ajouterait une page.
-  let keepSeq = Date.now() % 100000;
   let flowing = new WeakSet();
   // Les blocs du haut qui ouvrent une page (intercalaire de page juste avant eux).
   function pageStarts() {
@@ -678,13 +678,9 @@
     return out;
   }
   // Avant de refaire les pages après une modification : les pages qui suivent gardent leur début.
-  function keepStartsAfter(after, starts) {
-    if (!cfg.keep || !after) return;
-    for (const b of starts) {
-      if (b.dataset.pgStart || flowing.has(b) || !before(after, b)) continue;
-      b.dataset.pgStart = (++keepSeq).toString(36);
-    }
-  }
+  // (Depuis la 2.5.27, aucune page n'est gardée d'elle-même : tout suit le texte. Seuls les débuts de page
+  // posés par un modèle de mise en page restent.)
+  function keepStartsAfter() {}
   // Après : les nouveaux débuts de page sous la modification viennent du débordement.
   function noteFlowing(after, old) {
     const now = pageStarts();
@@ -1547,7 +1543,6 @@
     field('pg-turned-list').textContent = turned.length
       ? (turned.length > 1 ? 'Pages tournées une à une : ' : 'Page tournée à part : ') + turned.join(', ')
       : '';
-    field('pg-keep').checked = cfg.keep;
     field('pg-chapters').value = String(cfg.chapters);
     const kept = keptCount();
     field('pg-kept').hidden = !kept;
@@ -1648,7 +1643,6 @@
     if (p) turn(p - 1);
     fillDialog();
   });
-  field('pg-keep').addEventListener('change', (e) => update(() => { cfg.keep = e.target.checked; }));
   field('pg-chapters').addEventListener('change', (e) => update(() => { cfg.chapters = Number(e.target.value) || 0; }));
   field('pg-release').addEventListener('click', () => { releaseAll(); fillDialog(); });
   for (const side of ['top', 'bottom', 'left', 'right']) {
