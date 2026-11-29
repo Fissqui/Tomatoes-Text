@@ -9,7 +9,9 @@
 
   // Attributs d'un élément, dans leur ordre d'origine.
   // Marques d'affichage posées par le moteur sur les blocs à l'écran (jamais lues ni enregistrées).
-  const SCREEN = new Set(['data-pm-far', 'data-pm-sp', 'data-pm-spf', 'data-pm-sb', 'data-pm-sbf', 'data-pm-cs']);
+  // (data-pm-alt : bloc à la largeur d'une page tournée ; lu avec le bloc, il le gardait décalé sur les
+  // autres pages.)
+  const SCREEN = new Set(['data-pm-far', 'data-pm-sp', 'data-pm-spf', 'data-pm-sb', 'data-pm-sbf', 'data-pm-cs', 'data-pm-brk', 'data-pm-alt']);
   // HTML d'un objet fermé, sans les marques d'affichage.
   function outer(d) {
     // Équation en cours de modification (moteur/formules.js) : son HTML d'après son code, sans la zone d'écriture.

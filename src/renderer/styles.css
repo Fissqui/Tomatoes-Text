@@ -3672,16 +3672,17 @@ body.tb-moving, body.tb-moving * { cursor: grabbing !important; user-select: non
 }
 
 /* Tableau à côté du texte (déplacement libre) : son bord extérieur avance dans la marge (--dg à gauche, --dd à
-   droite) ; sa largeur (width) compte cette avancée. */
+   droite), ou s'écarte du bord (--mx) ; sa largeur (width) compte cette avancée, et peut aller au-delà du texte
+   d'à côté, dans l'autre marge. */
 #editor > .ft-table[data-deborde][data-wrap="gauche"] {
   --dg-x: min(var(--dg, 0cm), max(0cm, var(--pg-ml, 1.9cm) - 0.5cm));
   max-width: none;
-  margin-left: calc(-1 * var(--dg-x)) !important;
+  margin-left: calc(var(--mx, 0px) - var(--dg-x)) !important;
 }
 #editor > .ft-table[data-deborde][data-wrap="droite"] {
   --dd-x: min(var(--dd, 0cm), max(0cm, var(--pg-mr, 1.9cm) - 0.5cm));
   max-width: none;
-  margin-right: calc(-1 * var(--dd-x)) !important;
+  margin-right: calc(var(--mx, 0px) - var(--dd-x)) !important;
 }
 /* (Écart avec le texte d'à côté : le même que pour les images, 2.5.11.) */
 #editor > :is(.ft-table, .ft-callout, pre.ft-code)[data-wrap="gauche"] { margin-right: 1.6em; }

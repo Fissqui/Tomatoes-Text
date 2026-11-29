@@ -233,6 +233,41 @@ module.exports = async ({ page }) => {
   }
   ok('libre : débord sur la marge de son côté, par le bouton et par la poignée (bord intérieur fixe)');
 
+  // 7b. Libre (2.5.30) : bord intérieur tiré au-delà du texte, dans l'autre marge ; tableau lâché dans la marge
+  //     de son côté : il y reste, là où il est visé ; marque des pages tournées jamais lue avec le tableau.
+  await reset(para(2) + '<table class="ft-table" data-wrap="gauche" data-pm-alt="" style="width: 80%; --mx: 20%"><tbody>' + '<tr><td>a</td><td>b</td></tr>'.repeat(3) + '</tbody></table>' + para(4), { mode: 'avance' });
+  await page.evaluate(() => window.FTZoom.set(100));
+  await frames(6);
+  assert(!/data-pm-alt/.test(await saved()), 'marque data-pm-alt non lue avec le tableau');
+  const geoL = () => page.evaluate(() => {
+    const r = document.querySelector('#editor > table').getBoundingClientRect();
+    const q = document.querySelector('#editor > p').getBoundingClientRect();
+    return { tl: r.left, tr: r.right, pl: q.left, pr: q.right, cm: (96 / 2.54) * (document.getElementById('editor').currentCSSZoom || 1) };
+  });
+  const l0 = await geoL();
+  assert(Math.abs(l0.tr - l0.pr) < 2, 'bord droit au bord du texte : ' + JSON.stringify(l0));
+  const cellL = await page.locator('#editor > table td').first().boundingBox();
+  await page.mouse.click(cellL.x + cellL.width / 2, cellL.y + cellL.height / 2);
+  await frames(4);
+  const gE = await page.locator('#page > .ft-rz-e:not(.ft-img-rz)').boundingBox();
+  await page.mouse.move(gE.x + gE.width / 2, gE.y + gE.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++) { await page.mouse.move(gE.x + gE.width / 2 + (1.5 * l0.cm * i) / 5, gE.y + gE.height / 2); await page.waitForTimeout(30); }
+  await page.mouse.up();
+  await frames(6);
+  const l1 = await geoL();
+  assert(Math.abs(l1.tr - l1.pr - 1.5 * l1.cm) < 4 && Math.abs(l1.tl - l0.tl) < 2, 'bord droit 1,5 cm dans la marge de droite, bord gauche fixe : ' + JSON.stringify([l0, l1]));
+  await page.evaluate(() => window.FTZoom.set(60));
+  await frames(8);
+  const l2 = await geoL();
+  hb = await grab('#editor > table');
+  const aimL = l2.pl - 1 * l2.cm;
+  await drag(hb, hb.x + 5 + (aimL - l2.tl), hb.y + 5);
+  const l3 = await geoL();
+  html = await saved();
+  assert(Math.abs(l3.tl - aimL) < 3 && /data-wrap="gauche"/.test(html) && /--dg: 1cm/.test(html), 'lâché 1 cm dans la marge de gauche : ' + JSON.stringify([l2, l3]) + html);
+  ok('libre : bord intérieur tiré dans l\'autre marge ; lâché dans la marge de son côté, il y reste ; marque des pages tournées ignorée');
+
   // 8. Pages en paysage : largeur de la page tournée (pleine, en %, avec débord), aussi sur plusieurs pages.
   const rows = '<tr><td>a</td><td>b</td><td>c</td></tr>'.repeat(4);
   await reset(para(4) + para(5) + para(5) + para(6) + para(6) + para(6)

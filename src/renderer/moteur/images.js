@@ -2462,9 +2462,12 @@
     const r0 = dom.getBoundingClientRect();
     const cs = getComputedStyle(dom);
     const k = zoom();
+    // (Hauteur sans les blancs des coupures de page : un tableau coupé entre deux pages n'est pas plus haut.)
+    let gaps = 0;
+    for (const x of dom.querySelectorAll(':scope > tbody > tr.ft-pg-gap, :scope > tr.ft-pg-gap, :scope > .ft-pg-gap')) gaps += x.getBoundingClientRect().height;
     boxMove = {
-      ...cur, r0, x0: e.clientX, y0: e.clientY, gx: e.clientX - r0.left, gy: e.clientY - r0.top, w: r0.width, h: r0.height,
-      H: r0.height + ((parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)) * k,
+      ...cur, r0, x0: e.clientX, y0: e.clientY, gx: e.clientX - r0.left, gy: e.clientY - r0.top, w: r0.width, h: r0.height - gaps,
+      H: r0.height - gaps + ((parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)) * k,
       started: false, last: e, raf: 0, target: null, scroll: 0
     };
     if (window.FTObjets) window.FTObjets.selectObject(dom);
@@ -2549,8 +2552,10 @@
       }
       return;
     }
-    // Libre : le double suit la souris (remonté s'il ne tient pas en bas de sa page).
-    const top = fitTop(y, g.H);
+    // Libre : le double suit la souris (remonté s'il ne tient pas en bas de sa page ; plus haut qu'une page,
+    // il va où il est visé et se coupe là).
+    const f = paged() ? frameAt(y) : null;
+    const top = f && g.H > f.cb - f.ct ? y : fitTop(y, g.H);
     placeBoxGhost(x, top);
     g.target = { left: x, top, width: g.w, height: g.h };
   }
@@ -2587,11 +2592,30 @@
     // (Bas de page laissé blanc : rien à côté de lui, le bloc suivant passe dessous — data-seul, styles.css.)
     o = put(o, 'data-seul', spot.kind === 'gap' ? true : null);
     o = styles(o, { '--mx': spot.mx ? spot.mx + '%' : null, '--x': null, '--y': null, '--ml': null });
-    if (a['data-deborde'] !== undefined && a['data-wrap'] !== spot.side) {
+    if (spot.out !== undefined) {
+      // Tableau posé là où il est visé : son bord extérieur dans la marge de son côté (avancée en cm, sans
+      // écart), sinon à l'écart visé ; plus large que le texte (bord intérieur dans l'autre marge), il garde
+      // le débord.
+      const outer = spot.side === 'gauche' ? '--dg' : '--dd';
+      if (spot.out > 1) {
+        o = styles(o, { '--mx': null, [outer]: round1(spot.out / zoom() / CM) + 'cm', [outer === '--dg' ? '--dd' : '--dg']: null });
+        o = put(o, 'data-deborde', 'oui');
+      } else {
+        o = styles(o, { '--dg': null, '--dd': null });
+        o = put(o, 'data-deborde', (widthOf(o) || 0) > 100 ? 'oui' : null);
+      }
+    } else if (a['data-deborde'] !== undefined && a['data-wrap'] !== spot.side) {
       const was = a['data-wrap'] === 'droite' ? sv(a, '--dd') : sv(a, '--dg');
       o = styles(o, { '--dg': spot.side === 'gauche' ? was : null, '--dd': spot.side === 'droite' ? was : null });
     }
     return o;
+  }
+  // Tableau à côté du texte : avancée de son bord extérieur au-delà du texte, à la place visée (px écran).
+  const CM = 96 / 2.54;
+  function outerOut(node, side, left, width) {
+    if (node.type.name !== 'table') return undefined;
+    const col = textColumn();
+    return side === 'gauche' ? col.left - left : left + width - col.right;
   }
   // Libre : l'objet posé dans tr à la place spot (mesurée sans lui). Renvoie sa position et la hauteur visée
   // (sous la fin du texte), ou null.
@@ -2642,7 +2666,7 @@
       if (!spot) { selectBox(g.pos); return; }
       if (paged()) page0 = frameAt(t.top).page;
       tr.delete(g.pos, g.pos + node.nodeSize);
-      const p = placeBeside(tr, g, node, spot);
+      const p = placeBeside(tr, g, node, { ...spot, out: outerOut(node, spot.side, t.left, t.width) });
       at = p.at;
       if (p.fill !== undefined) fill = p.fill;
       dropAutoLinesAround(tr);

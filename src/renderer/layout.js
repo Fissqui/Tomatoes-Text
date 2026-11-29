@@ -1523,10 +1523,11 @@
     // marges, jusqu'à 0,5 cm du bord de la feuille (comme dans Word).
     const over = canOverflow(obj) && !corner;
     const sheet = over ? page.getBoundingClientRect() : null;
-    // (À côté du texte : seulement son bord extérieur, dans la marge de son côté.)
+    // (À côté du texte : dans les deux marges aussi ; le bord extérieur avance dans la marge de son côté, le
+    // bord intérieur va au-delà du texte d'à côté, qui passe alors dessous.)
     const side = over && isFloat(obj) ? obj.dataset.wrap : '';
     const lim = over
-      ? { left: side === 'droite' ? full.left : Math.min(full.left, sheet.left + 0.5 * CM * zk), right: side === 'gauche' ? full.left + full.width : Math.max(full.left + full.width, sheet.right - 0.5 * CM * zk) }
+      ? { left: Math.min(full.left, sheet.left + 0.5 * CM * zk), right: Math.max(full.left + full.width, sheet.right - 0.5 * CM * zk) }
       : { left: full.left, right: full.left + full.width };
     const maxW = hx > 0 ? lim.right - r0.left : hx < 0 ? r0.right - lim.left : full.width;
     let moved = false;
@@ -1566,13 +1567,23 @@
       }
       const left = hx < 0 ? r0.right - w : r0.left;
       const cm = (px) => Math.round((px / zk / CM) * 100) / 100 + 'cm';
-      const out = side === 'gauche' ? full.left - left : side === 'droite' ? left + w - full.left - full.width : 0;
-      if (hx && side && out > 1) {
-        // À côté du texte, dans la marge : largeur (avancée comprise) et avancée du bord extérieur.
+      const outL = full.left - left;
+      const outR = left + w - full.left - full.width;
+      const out = side === 'gauche' ? outL : side === 'droite' ? outR : 0;
+      const inner = side === 'gauche' ? outR : side === 'droite' ? outL : 0;
+      if (hx && side && (out > 1 || inner > 1)) {
+        // À côté du texte, dans les marges : largeur (avancées comprises), avancée du bord extérieur dans la
+        // marge de son côté, ou écart avec ce bord (--mx) ; le bord intérieur va où il est tiré.
         obj.style.width = round1((w / full.width) * 100) + '%';
-        obj.style.removeProperty('--mx');
         obj.style.removeProperty(side === 'gauche' ? '--dd' : '--dg');
-        obj.style.setProperty(side === 'gauche' ? '--dg' : '--dd', cm(out));
+        if (out > 1) {
+          obj.style.removeProperty('--mx');
+          obj.style.setProperty(side === 'gauche' ? '--dg' : '--dd', cm(out));
+        } else {
+          obj.style.removeProperty(side === 'gauche' ? '--dg' : '--dd');
+          if (-out >= 4) obj.style.setProperty('--mx', Math.round(-out / zk) + 'px');
+          else obj.style.removeProperty('--mx');
+        }
         obj.dataset.deborde = 'oui';
         delete obj.dataset.width;
       } else if (hx && side) {
