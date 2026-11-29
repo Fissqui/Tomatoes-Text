@@ -2281,7 +2281,7 @@
     if (pos === null) return null;
     const node = view.state.doc.nodeAt(pos);
     if (!isBoxNode(node) || view.state.doc.resolve(pos).depth !== 0) return null;
-    return { pos, node, a: bagOf(node), dom, move: w ? 'libre' : 'ligne' };
+    return { pos, node, a: bagOf(node), dom, move: w ? 'libre' : 'ligne', quote: dom.classList.contains('ft-quote') };
   }
 
   // Double de l'objet : copie dont l'apparence est recopiée (hors de la zone d'écriture, ses styles ne
@@ -2404,8 +2404,9 @@
       t = topTarget(t, e.clientY);
       // (Interface avancée : un objet qui tient sur une page n'est pas coupé en bas de celle visée ; il
       // remonte à la dernière place de cette page où il tient, comme une image. Plus long qu'une page : il se
-      // coupe là, comme dans Word.)
-      if (t && paged()) {
+      // coupe là, comme dans Word. Une citation est du texte : posée là où on la vise, elle continue sur la
+      // page suivante comme un paragraphe — remontée, elle retombait à sa place ou plus haut que visé.)
+      if (t && paged() && !g.quote) {
         const f = frameAt(t.y);
         if (g.H <= f.cb - f.ct) {
           const t2 = fitLine(g, { ...t, x: e.clientX });
