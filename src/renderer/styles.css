@@ -1323,6 +1323,8 @@ dialog p { margin: 0 0 12px; }
    qui suit, sur la page suivante, ne passe pas à côté d'elle) et passe sous les images d'avant (sinon, rétrécie
    à côté d'elles, l'image se réduirait). */
 #editor p[data-ligne-image="seule"] { display: flow-root; clear: both; }
+/* Ligne créée sous une image seule sur sa ligne (pour continuer à écrire dessous) : elle passe sous l'image. */
+#editor p[data-ligne-image="sous"] { clear: both; }
 /* Légende à gauche ou à droite de l'image. */
 #editor .ft-image:is([data-caption="gauche"], [data-caption="droite"]) { display: flex; align-items: center; gap: 0.8em; line-height: normal; }
 #editor .ft-image[data-wrap="ligne"]:is([data-caption="gauche"], [data-caption="droite"]) { display: inline-flex; }

@@ -479,7 +479,7 @@
 
   // ----- Clavier -----
 
-  const UNIQUE = ['id', 'data-bm', 'data-lettrine', 'data-checked'];
+  const UNIQUE = ['id', 'data-bm', 'data-lettrine', 'data-checked', 'data-ligne-image'];
   // Bibliographie (moteur/notes.js) : la nouvelle ligne n'est ni le titre ni la référence d'une source.
   const BIB_OWN = ['data-src', 'data-h', 'data-n', 'data-ids', 'data-bib'];
   const fresh = (a) => {

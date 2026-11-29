@@ -587,6 +587,7 @@
       pos = caretAnchor(tr);
     }
     tr.insert(pos, inlineNode(a, inner));
+    lineUnder(tr, pos);
     tr.setSelection(NodeSelection.create(tr.doc, pos));
     view.dispatch(step(tr).scrollIntoView());
     view.focus();
@@ -881,6 +882,99 @@
     const n = tr.doc.nodeAt(m);
     if (n && n.type === N.paragraph && !n.childCount && bagOf(n)[AUTO] === SEULE) tr.delete(m, m + n.nodeSize);
   }
+  // Ligne sous une image libre (au niveau du texte) seule sur sa ligne, sans texte à côté : sans elle, le
+  // curseur restait à côté de l'image et Entrée la poussait vers le bas (plus moyen d'écrire dessous). Elle est
+  // créée à l'insertion (sauf si quelque chose suit déjà), Entrée à côté de l'image y mène ; elle passe sous
+  // l'image (CSS clear) et part avec l'image si rien n'y est écrit (sinon elle reste, en ligne ordinaire).
+  const SOUS = 'sous';
+  const isFloat = (n) => isImg(n) && /^(gauche|droite)$/.test(bagOf(n)['data-wrap'] || '');
+  function onlyFloats(n) {
+    if (!n || n.type !== N.paragraph || !n.childCount) return false;
+    let only = true;
+    n.forEach((c) => { if (!isFloat(c)) only = false; });
+    return only;
+  }
+  function hasFloat(n) {
+    let f = false;
+    if (n && n.isTextblock) n.forEach((c) => { if (isFloat(c)) f = true; });
+    return f;
+  }
+  // Ligne sous le paragraphe de l'image qui finit à after : la ligne vide « sous » qui suit, ou une nouvelle.
+  // Renvoie le début de son contenu.
+  function lineBelow(tr, after) {
+    const next = tr.doc.resolve(after).nodeAfter;
+    if (next && next.type === N.paragraph && !next.childCount && bagOf(next)[AUTO] === SOUS) return after + 1;
+    tr.insert(after, emptyPara({ [AUTO]: SOUS }));
+    return after + 1;
+  }
+  // Après l'insertion d'une image à pos : la ligne sous elle, si l'image est seule sur sa ligne et que rien
+  // (ou seulement une ligne vide) ne suit.
+  function lineUnder(tr, pos) {
+    const $i = tr.doc.resolve(pos);
+    if (!onlyFloats($i.parent) || !$i.depth) return;
+    const after = $i.after();
+    const next = tr.doc.resolve(after).nodeAfter;
+    if (next && !(next.type === N.paragraph && !next.childCount)) return;
+    lineBelow(tr, after);
+  }
+  // Lignes « sous » sans image juste avant elles (image supprimée ou déplacée) : retirées si vides, sinon
+  // ordinaires. Seulement autour de ce que les modifications ont touché.
+  function sousOrphans(doc, ranges) {
+    const found = new Map();
+    const check = (parent, i, pos) => {
+      const s = parent.child(i);
+      if (s.type !== N.paragraph || bagOf(s)[AUTO] !== SOUS) return;
+      if (!hasFloat(i ? parent.child(i - 1) : null)) found.set(pos, s);
+    };
+    for (const [a, b] of ranges) {
+      const from = Math.max(0, Math.min(a, b) - 1);
+      const to = Math.min(doc.content.size, Math.max(a, b) + 1);
+      if (from >= to) continue;
+      doc.nodesBetween(from, to, (n, pos, parent, index) => {
+        if (!n.isTextblock) return true;
+        check(parent, index, pos);
+        if (index + 1 < parent.childCount) check(parent, index + 1, pos + n.nodeSize);
+        return false;
+      });
+    }
+    return [...found].sort((x, y) => y[0] - x[0]);
+  }
+  M.addPlugin(new Plugin({
+    props: {
+      handleKeyDown(v, e) {
+        if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return false;
+        const sel = v.state.selection;
+        // Curseur à côté de l'image, ou image choisie.
+        let after = null;
+        if (sel instanceof TextSelection && sel.empty && sel.$from.depth && onlyFloats(sel.$from.parent)) after = sel.$from.after();
+        else if (sel instanceof NodeSelection && isFloat(sel.node) && sel.$from.depth && onlyFloats(sel.$from.parent)) after = sel.$from.after();
+        if (after === null) return false;
+        const tr = v.state.tr;
+        const at = lineBelow(tr, after);
+        tr.setSelection(TextSelection.create(tr.doc, at));
+        v.dispatch(tr.scrollIntoView());
+        return true;
+      }
+    },
+    appendTransaction(trs, old, state) {
+      if (!trs.some((t) => t.docChanged)) return null;
+      let ranges = [];
+      for (const t of trs) {
+        for (const m of t.mapping.maps) {
+          ranges = ranges.map(([a, b]) => [m.map(a, -1), m.map(b, 1)]);
+          m.forEach((os, oe, ns, ne) => ranges.push([ns, ne]));
+        }
+      }
+      const orphans = sousOrphans(state.doc, ranges);
+      if (!orphans.length) return null;
+      const tr = state.tr;
+      for (const [pos, n] of orphans) {
+        if (!n.childCount) tr.delete(pos, pos + n.nodeSize);
+        else tr.setNodeMarkup(pos, null, { ...n.attrs, a: put(bagOf(n), AUTO, null) });
+      }
+      return tr;
+    }
+  }), true);
   function autoStep() {
     const probe = mount.querySelector(':scope > p') || mount;
     const pcs = getComputedStyle(probe);
@@ -919,7 +1013,7 @@
         let from = at;
         for (let i = $at.index(0) - 1; i >= 0 && n > 0; i--, n--) {
           const c = view.state.doc.child(i);
-          if (c.type !== N.paragraph || bagOf(c)[AUTO] === undefined || bagOf(c)[AUTO] === SEULE || c.childCount) break;
+          if (c.type !== N.paragraph || bagOf(c)[AUTO] !== '' || c.childCount) break;
           from -= c.nodeSize;
         }
         if (from === at) return pos;
@@ -951,7 +1045,7 @@
       if (/\bft-(footnotes|endnotes)\b/.test((n.attrs.a && n.attrs.a.class) || '')) { end = i; continue; }
       if (i >= end) continue;
       const empty = n.type === N.paragraph && n.childCount === 0;
-      if (empty && bagOf(n)[AUTO] !== undefined) {
+      if (empty && bagOf(n)[AUTO] !== undefined && bagOf(n)[AUTO] !== SOUS) {
         from = pos;
         if (to === null) to = pos + n.nodeSize;
       } else if (empty && to === null && !plain) plain++;
@@ -1204,7 +1298,7 @@
     const before = tr.doc.content.size;
     // (Seulement si aucune image n'est accrochée dans ces lignes.)
     let holds = false;
-    tr.doc.forEach((n) => { if (bagOf(n)[AUTO] !== undefined && bagOf(n)[AUTO] !== SEULE && n.childCount) holds = true; });
+    tr.doc.forEach((n) => { if (bagOf(n)[AUTO] === '' && n.childCount) holds = true; });
     if (!holds) dropAutoLines(tr);
     return before !== tr.doc.content.size;
   }

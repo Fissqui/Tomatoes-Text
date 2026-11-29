@@ -620,4 +620,67 @@ module.exports = async ({ page }) => {
   await page.waitForTimeout(200);
   assert.equal((await info()).a['data-wrap'], 'derriere');
   ok('clic droit : déplacement, ancrage, centrage, superposition, largeur, encadrage ; clic ailleurs ferme le mini-menu');
+
+  // Ligne sous une image seule sur sa ligne (2.5.26) : Entrée à côté de l'image mène dessous (elle poussait
+  // l'image vers le bas, le curseur restait à côté) ; ligne créée à l'insertion si rien ne suit ; elle part
+  // avec l'image si rien n'y est écrit.
+  const caretTop = () => page.evaluate(() => { const v = window.FTMoteur.view; return v.coordsAtPos(v.state.selection.head).top; });
+  const caretEnd = (sel) => page.evaluate((s) => {
+    const r = document.createRange(); r.selectNodeContents(document.querySelector(s)); r.collapse(false);
+    const ds = getSelection(); ds.removeAllRanges(); ds.addRange(r); document.getElementById('editor').focus();
+  }, sel);
+  const SEUL = '<p><span class="ft-image" contenteditable="false" data-wrap="gauche" data-caption="bas" style="width: 60%; --mx: 20%;"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="aspect-ratio: 5/3" alt=""><span class="ft-caption">Figure 1. Légende</span></span></p>';
+  await reset(para(2) + SEUL + '<h2>Titre suivant</h2>');
+  let sb1 = await page.locator('#editor .ft-image').boundingBox();
+  await page.mouse.click(sb1.x + sb1.width + 40, sb1.y + 10);
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  let sb2 = await page.locator('#editor .ft-image').boundingBox();
+  assert(Math.abs(sb2.y - sb1.y) < 2, 'l\'image ne descend pas');
+  assert(await caretTop() >= sb2.y + sb2.height - 2, 'curseur sous l\'image');
+  await page.keyboard.type('Sous l\'image');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Suite');
+  await page.waitForTimeout(150);
+  html = await saved();
+  assert(/<\/span><\/p><p data-ligne-image="sous">Sous l’image<\/p><p>Suite<\/p><h2>/.test(html), html.slice(-260));
+  ok('Entrée à côté d\'une image seule sur sa ligne : le curseur passe dessous, l\'image reste');
+  await reset(para(2) + SEUL + para(1));
+  await page.locator('#editor .ft-image').click();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Dessous');
+  await page.waitForTimeout(150);
+  assert(/<\/span><\/p><p data-ligne-image="sous">Dessous<\/p><p>Lorem/.test(await saved()), 'image choisie, Entrée');
+  ok('image choisie, Entrée : une ligne dessous');
+
+  await reset(para(2) + '<p></p>');
+  await caretEnd('#editor > p:last-child');
+  await insert();
+  await page.waitForTimeout(400);
+  html = await saved();
+  assert(/<\/span><\/p><p data-ligne-image="sous">(<br>)?<\/p>$/.test(html), 'ligne créée sous l\'image insérée');
+  const under = await page.locator('#editor p[data-ligne-image="sous"]').boundingBox();
+  sb1 = await page.locator('#editor .ft-image').boundingBox();
+  assert(under.y >= sb1.y + sb1.height - 2, 'la ligne est sous l\'image');
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(200);
+  html = await saved();
+  assert(!/ft-image|ligne-image/.test(html) && /<\/p><p>(<br>)?<\/p>$/.test(html), 'image supprimée : sa ligne vide part');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(200);
+  assert(/<p data-ligne-image="sous">(<br>)?<\/p>$/.test(await saved()), 'annulation : image et ligne reviennent');
+  await page.mouse.click(under.x + 30, under.y + under.height / 2);
+  await page.keyboard.type('Texte');
+  await page.locator('#editor .ft-image').click();
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(200);
+  html = await saved();
+  assert(!/ft-image|ligne-image/.test(html) && /<p>Texte<\/p>$/.test(html), 'ligne écrite gardée, ordinaire : ' + html.slice(-120));
+  await reset(para(1) + '<p></p>' + para(1));
+  await caretEnd('#editor > p:nth-child(2)');
+  await insert();
+  await page.waitForTimeout(400);
+  assert(!/ligne-image/.test(await saved()), 'texte déjà sous l\'image : pas de ligne');
+  ok('insertion : ligne vide sous l\'image si rien ne suit ; supprimée avec l\'image, sauf si on y a écrit');
 };
