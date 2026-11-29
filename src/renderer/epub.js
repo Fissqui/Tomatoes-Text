@@ -71,6 +71,8 @@
       '.ft-math[data-display="block"] { display: block; text-align: center; margin: 0.8em 0; }',
       '.ft-math[data-align="gauche"] { text-align: left; } .ft-math[data-align="gauche"] math { margin-left: 0; }',
       '.ft-eq-num { float: right; margin-left: 1em; line-height: 2.4; }',
+      '.ft-eq-com-g { margin-right: 2em; }',
+      '.ft-eq-com-d { margin-left: 2em; }',
       'sup { line-height: 0; font-size: 0.75em; }',
       'a { color: inherit; }',
       'a[epub|type~="noteref"] { text-decoration: none; }',
@@ -204,10 +206,15 @@ ${body}
       } catch { node = null; }
       // (Appel de note posé sur l'équation : gardé après elle.)
       const refs = [...f.querySelectorAll(':scope > sup.ft-fn-ref, :scope > sup.ft-en-ref')];
+      // (Commentaires à gauche et à droite : de part et d'autre de l'équation.)
+      const coms = block ? [...f.querySelectorAll(':scope > .ft-eq-com')] : [];
       f.textContent = '';
       if (node) { f.append(node); math = true; } else f.textContent = f.dataset.latex;
-      if (refs.length && node && block) node.setAttribute('style', 'display: inline-block');
+      if ((refs.length || coms.length) && node && block) node.setAttribute('style', 'display: inline-block; vertical-align: middle');
       f.append(...refs);
+      for (const c of coms) {
+        if (c.classList.contains('ft-eq-com-g')) f.prepend(c); else f.append(c);
+      }
       if (block && f.hasAttribute('data-numero') && f.dataset.eq) {
         const n = doc.createElement('span');
         n.className = 'ft-eq-num';

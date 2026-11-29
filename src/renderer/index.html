@@ -1617,6 +1617,9 @@
           <label><input type="checkbox" id="math-numero"> Numéroter l’équation</label>
           <label><input type="checkbox" id="math-chap"> Inclure le numéro de chapitre</label>
           <p class="math-note">Numéro au bord droit du texte. Chapitre : titre de niveau 1.</p>
+          <h3>Commentaires</h3>
+          <input type="text" id="math-com-g" class="math-com" maxlength="200" placeholder="À gauche" aria-label="Commentaire à gauche">
+          <input type="text" id="math-com-d" class="math-com" maxlength="200" placeholder="À droite" aria-label="Commentaire à droite">
         </div>
         <h3>Encadrement</h3>
         <label><input type="radio" name="math-box" value="" checked> Aucun</label>
@@ -1630,6 +1633,7 @@
           <option value="rouge">Rouge</option>
           <option value="violet">Violet</option>
         </select>
+        <button type="button" id="math-default" class="math-default" title="Réglages des nouvelles équations : disposition, alignement, numérotation, encadrement. Une équation écrite dans une ligne de texte reste dans le texte.">Définir par défaut</button>
       </div>
     </div>
     <div class="modal-actions">

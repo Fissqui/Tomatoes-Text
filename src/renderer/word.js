@@ -1000,14 +1000,16 @@
       if (id) refs.push(new D.FootnoteReferenceRun(id));
       else if (sup.textContent) refs.push(new D.TextRun({ ...runProps(sup), text: sup.textContent, superScript: true }));
     }
-    // Équation numérotée : tableau sans bordure, l'équation (centrée ou à gauche) et son numéro au bord droit.
-    if (el.hasAttribute('data-numero')) {
+    // Équation numérotée ou commentée : tableau sans bordure, le commentaire de gauche, l'équation (centrée
+    // ou à gauche), le commentaire de droite et le numéro au bord droit.
+    const comG = el.dataset.comG || '';
+    const comD = el.dataset.comD || '';
+    if (el.hasAttribute('data-numero') || comG || comD) {
       const none = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
       const total = Math.max(1, Math.round((ctx.x1 - ctx.x0) * (ctx.state && ctx.state.scale ? ctx.state.scale : 1) * PX));
-      const numW = Math.round(total * 0.12);
-      const sideW = align ? 0 : numW;
-      const mainW = total - numW - sideW;
-      const num = el.dataset.eq || '';
+      const numbered = el.hasAttribute('data-numero');
+      const numW = numbered ? Math.round(total * 0.12) : 0;
+      const num = numbered ? el.dataset.eq || '' : '';
       const cell = (children, width, opts = {}) => new D.TableCell({
         children,
         width: { size: width, type: D.WidthType.DXA },
@@ -1017,13 +1019,44 @@
         ...opts
       });
       const props = runProps(el);
+      const text = (t) => (t ? [new D.TextRun({ ...props, bold: false, italics: false, text: t })] : []);
+      // Largeurs d'après l'écran (l'équation avec une marge : Word la dessine un peu plus large).
+      const box = el.getBoundingClientRect();
+      const share = (px) => Math.round(total * Math.max(0, px) / Math.max(1, box.width));
+      const rect = (sel) => { const c = el.querySelector(':scope > ' + sel); return c ? c.getBoundingClientRect() : null; };
+      const eqR = rect('.ML__latex');
+      const gap = tw(parseFloat(cs.fontSize) * 2);
+      const eqW = Math.min(total - numW, Math.max(Math.round(total * 0.2), share((eqR ? eqR.width : box.width * 0.4) * 1.3)));
       const cells = [];
-      if (sideW) cells.push(cell([new D.Paragraph({ children: [] })], sideW));
-      cells.push(cell([new D.Paragraph({ children: [equation(latex, { block: true, align, ...look }), ...refs], alignment: align ? D.AlignmentType.LEFT : D.AlignmentType.CENTER })], mainW));
-      cells.push(cell([new D.Paragraph({ children: [new D.TextRun({ ...props, bold: false, italics: false, text: num })], alignment: D.AlignmentType.RIGHT })], numW));
+      const widths = [];
+      const add = (children, width, alignment, opts) => {
+        cells.push(cell([new D.Paragraph({ children, alignment })], width, opts));
+        widths.push(width);
+      };
+      const mathRun = [equation(latex, { block: true, align, ...look }), ...refs];
+      if (!comG && !comD) {
+        // (Sans commentaire : comme avant, colonne vide à gauche d'une équation centrée.)
+        const sideW = align ? 0 : numW;
+        if (sideW) add([], sideW, D.AlignmentType.LEFT);
+        add(mathRun, total - numW - sideW, align ? D.AlignmentType.LEFT : D.AlignmentType.CENTER);
+      } else if (align) {
+        const rG = rect('.ft-eq-com-g');
+        const gW = comG ? Math.min(Math.round(total * 0.4), share(rG ? rG.width : 0) + gap + 60) : 0;
+        const mW = Math.min(eqW, total - numW - gW - 200);
+        if (gW) add(text(comG), gW, D.AlignmentType.LEFT, { margins: { top: 0, bottom: 0, left: 0, right: gap } });
+        add(mathRun, mW, D.AlignmentType.LEFT);
+        add(text(comD), Math.max(200, total - numW - gW - mW), D.AlignmentType.LEFT, { margins: { top: 0, bottom: 0, left: gap, right: 0 } });
+      } else {
+        // Centrée : deux côtés égaux, le commentaire de gauche contre l'équation, celui de droite après elle.
+        const side = Math.max(200, Math.round((total - eqW) / 2));
+        add(text(comG), side, D.AlignmentType.RIGHT, { margins: { top: 0, bottom: 0, left: 0, right: gap } });
+        add(mathRun, total - 2 * side, D.AlignmentType.CENTER);
+        add(text(comD), Math.max(200, side - numW), D.AlignmentType.LEFT, { margins: { top: 0, bottom: 0, left: gap, right: 0 } });
+      }
+      if (numW) add(text(num), numW, D.AlignmentType.RIGHT);
       const table = new D.Table({
         rows: [new D.TableRow({ children: cells, cantSplit: true })],
-        columnWidths: sideW ? [sideW, mainW, numW] : [mainW, numW],
+        columnWidths: widths,
         width: { size: total, type: D.WidthType.DXA },
         layout: D.TableLayoutType.FIXED,
         borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }

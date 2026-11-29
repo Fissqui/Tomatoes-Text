@@ -1129,6 +1129,9 @@ dialog p { margin: 0 0 12px; }
 .math-note { font-size: calc(11.5px * var(--ui-scale)); color: var(--text-muted); margin: 0 0 0 22px !important; line-height: 1.35; }
 #math-box-color { height: 28px; margin-top: 2px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); background: var(--page); color: var(--text); padding: 0 6px; }
 #math-box-color:disabled { opacity: 0.45; }
+.math-options input.math-com { height: 28px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); background: var(--page); color: var(--text); padding: 0 8px; font-size: inherit; }
+.math-options button.math-default { margin-top: auto; align-self: stretch; height: 30px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); font-size: calc(12.5px * var(--ui-scale)); }
+.math-options button.math-default:disabled { opacity: 0.6; cursor: default; }
 #math-dialog .modal-actions { margin-top: 14px; }
 #math-dialog .spacer { flex: 1; }
 #math-dialog button.danger { color: #c0392b; }
@@ -1153,6 +1156,20 @@ dialog p { margin: 0 0 12px; }
 #editor div.ft-math[data-numero]:has(> :is(sup.ft-fn-ref, sup.ft-en-ref))::after { grid-column: -2 / -1; }
 #editor div.ft-math[data-numero] > :is(sup.ft-fn-ref, sup.ft-en-ref) { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; transform: translate(100%, -0.8em); }
 #editor div.ft-math[data-numero]:not([data-align="gauche"]) > :is(sup.ft-fn-ref, sup.ft-en-ref) { grid-column: 2; }
+/* Commentaires à gauche et à droite (data-com-g / data-com-d) : l'équation garde sa place (centrée ou à
+   gauche), les commentaires à côté d'elle, le numéro au bord droit. */
+#editor div.ft-math:is([data-com-g], [data-com-d]) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 0; text-align: center; }
+#editor div.ft-math:is([data-com-g], [data-com-d])::before { display: none; }
+#editor div.ft-math:is([data-com-g], [data-com-d]) > :is(.ML__latex, math-field) { grid-row: 1; grid-column: 2; justify-self: center; }
+#editor div.ft-math > .ft-eq-com { font-style: normal; font-weight: normal; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+#editor div.ft-math:is([data-com-g], [data-com-d]) > .ft-eq-com-g { grid-row: 1; grid-column: 1; justify-self: end; text-align: right; margin-right: 2em; }
+#editor div.ft-math:is([data-com-g], [data-com-d]) > .ft-eq-com-d { grid-row: 1; grid-column: 3; justify-self: start; text-align: left; margin-left: 2em; }
+#editor div.ft-math.ft-math:is([data-com-g], [data-com-d])[data-numero]::after { grid-row: 1; grid-column: 3; justify-self: end; }
+#editor div.ft-math:is([data-com-g], [data-com-d])[data-numero] > .ft-eq-com-d { max-width: calc(100% - 7em); }
+#editor div.ft-math.ft-math:is([data-com-g], [data-com-d]) > :is(sup.ft-fn-ref, sup.ft-en-ref) { grid-row: 1; grid-column: 2; justify-self: end; align-self: center; transform: translate(100%, -0.8em); margin-left: 0; }
+#editor div.ft-math:is([data-com-g], [data-com-d])[data-align="gauche"] { grid-template-columns: auto auto minmax(0, 1fr); }
+#editor div.ft-math:is([data-com-g], [data-com-d])[data-align="gauche"] > .ft-eq-com-g { justify-self: start; text-align: left; }
+#editor div.ft-math:is([data-com-g], [data-com-d])[data-align="gauche"] > :is(.ML__latex, math-field) { justify-self: start; }
 /* Équation encadrée : un cadre simple, ou coloré comme les encadrés « > ». */
 #editor .ft-math[data-box] { --callout: var(--accent); }
 #editor .ft-math[data-color="bleu"] { --callout: #2e86c1; }
@@ -1160,15 +1177,15 @@ dialog p { margin: 0 0 12px; }
 #editor .ft-math[data-color="ambre"] { --callout: #d4a017; }
 #editor .ft-math[data-color="rouge"] { --callout: #c0392b; }
 #editor .ft-math[data-color="violet"] { --callout: #8e44ad; }
-#editor .ft-math[data-box="cadre"]:not([data-numero]), #editor div.ft-math[data-box="cadre"][data-numero] > :is(.ML__latex, math-field) { border: 1.5px solid color-mix(in srgb, var(--text) 70%, transparent); border-radius: 3px; }
-#editor .ft-math[data-box="colore"]:not([data-numero]), #editor div.ft-math[data-box="colore"][data-numero] > :is(.ML__latex, math-field) { border: 1.5px solid var(--callout); border-radius: 4px; background: color-mix(in srgb, var(--callout) 8%, transparent); }
+#editor .ft-math[data-box="cadre"]:not([data-numero]):not([data-com-g]):not([data-com-d]), #editor div.ft-math[data-box="cadre"]:is([data-numero], [data-com-g], [data-com-d]) > :is(.ML__latex, math-field) { border: 1.5px solid color-mix(in srgb, var(--text) 70%, transparent); border-radius: 3px; }
+#editor .ft-math[data-box="colore"]:not([data-numero]):not([data-com-g]):not([data-com-d]), #editor div.ft-math[data-box="colore"]:is([data-numero], [data-com-g], [data-com-d]) > :is(.ML__latex, math-field) { border: 1.5px solid var(--callout); border-radius: 4px; background: color-mix(in srgb, var(--callout) 8%, transparent); }
 #editor span.ft-math[data-box] { padding: 2px 7px; margin: 0 2px; }
-#editor div.ft-math[data-box]:not([data-numero]) { display: table; margin-left: auto; margin-right: auto; padding: 8px 18px; }
-#editor div.ft-math[data-box][data-align="gauche"]:not([data-numero]) { margin-left: 0; }
-#editor div.ft-math[data-box][data-numero] > :is(.ML__latex, math-field) { display: inline-block; padding: 8px 18px; }
+#editor div.ft-math[data-box]:not([data-numero]):not([data-com-g]):not([data-com-d]) { display: table; margin-left: auto; margin-right: auto; padding: 8px 18px; }
+#editor div.ft-math[data-box][data-align="gauche"]:not([data-numero]):not([data-com-g]):not([data-com-d]) { margin-left: 0; }
+#editor div.ft-math[data-box]:is([data-numero], [data-com-g], [data-com-d]) > :is(.ML__latex, math-field) { display: inline-block; padding: 8px 18px; }
 #editor .ft-math:not(.ft-math-edit):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
-#editor div.ft-math[data-numero]:not(.ft-math-edit):hover { background: none; box-shadow: none; }
-#editor div.ft-math[data-numero]:not(.ft-math-edit):hover > .ML__latex { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 4px; }
+#editor div.ft-math:is([data-numero], [data-com-g], [data-com-d]):not(.ft-math-edit):hover { background: none; box-shadow: none; }
+#editor div.ft-math:is([data-numero], [data-com-g], [data-com-d]):not(.ft-math-edit):hover > .ML__latex { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 4px; }
 #editor .ft-math[data-latex=""]:not(.ft-math-edit)::before { content: '□'; color: var(--text-muted); }
 /* Mise en forme d'une équation (barre d'outils, formules.js) : gras, italique, souligné, barré, surlignage.
    (Le dessin de l'équation est fait de blocs : soulignement et barre tracés sous et à travers le bloc entier.) */

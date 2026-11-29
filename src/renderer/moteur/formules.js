@@ -38,11 +38,9 @@
     const dom = fromHtml(node.attrs.html) || document.createElement('span');
     dom.setAttribute('contenteditable', 'false');
     // Dessin absent (document importé, ancien document) : refait depuis le code.
-    if (!dom.querySelector('.ML__latex') && F()) {
-      const ref = dom.querySelector(REF);
-      dom.innerHTML = F().render(dom.dataset.latex || '', dom.tagName === 'DIV', true);
-      if (ref) dom.append(ref);
-    }
+    // (Commentaires enregistrés sans leur dessin : refaits aussi.)
+    const comLost = dom.tagName === 'DIV' && ((dom.dataset.comG && !dom.querySelector(':scope > .ft-eq-com-g')) || (dom.dataset.comD && !dom.querySelector(':scope > .ft-eq-com-d')));
+    if ((!dom.querySelector('.ML__latex') || comLost) && F()) F().drawInto(dom);
     let ed = null;
 
     const block = () => dom.tagName === 'DIV';
@@ -456,8 +454,12 @@
     const { $from, from, to, empty } = v.state.selection;
     if (!$from.parent.inlineContent || $from.parent.type.spec.code) return false;
     const text = empty || opts.ins ? '' : v.state.doc.textBetween(from, to, ' ').trim();
-    const lone = $from.parent.type === N.paragraph && $from.parent.content.size === 0 && $from.depth === 1;
-    const html = F().html({ latex: text, block: lone || !!opts.block });
+    // Réglages par défaut : sur sa propre ligne quand la ligne est vide (« Dans le texte » : toujours dans
+    // la ligne, sauf demande) ; alignement, numéro et encadrement pour toute équation sur sa propre ligne.
+    const def = F().defaults ? F().defaults() : null;
+    const lone = $from.parent.type === N.paragraph && $from.parent.content.size === 0 && $from.depth === 1 && (!def || def.block || !!opts.block);
+    const block = lone || !!opts.block;
+    const html = F().html({ ...(block ? F().blockDefaults() : {}), latex: text, block });
     let tr = v.state.tr;
     let pos;
     if (opts.block && !lone) {
@@ -533,6 +535,14 @@
         ]
       },
       ...(info.block ? [{
+        text: 'Commentaires',
+        submenu: () => [
+          { text: (info.comG ? '✓ ' : ' ') + 'À gauche…', action: () => askComment(f, 'comG') },
+          { text: (info.comD ? '✓ ' : ' ') + 'À droite…', action: () => askComment(f, 'comD') },
+          ...(info.comG || info.comD ? ['-', { text: 'Retirer les commentaires', action: () => F().apply(f, { comG: '', comD: '' }) }] : [])
+        ]
+      }] : []),
+      ...(info.block ? [{
         text: 'Alignement',
         submenu: () => [
           { text: check(info.align !== 'gauche', 'Centrée'), action: () => apply({ align: '' }) },
@@ -546,6 +556,20 @@
           action: () => apply({ box })
         }))
       },
+      {
+        text: 'Réglages par défaut',
+        submenu: () => {
+          const def = F().defaults();
+          return [
+            ...(info.block ? [{ text: 'Définir d’après cette équation', action: () => F().setDefaults({ ...info, chap: info.numbered && chapters() }) }] : []),
+            ...(def ? [
+              { text: 'Appliquer à toutes les équations sur leur ligne', action: () => applyDefaultsAll() },
+              { text: 'Supprimer les réglages par défaut', action: () => F().setDefaults(null) }
+            ] : []),
+            ...(!def && !info.block ? [{ text: 'Aucun réglage par défaut', disabled: true }] : [])
+          ];
+        }
+      },
       { text: 'Copier le code LaTeX', action: () => copyLatex(info.latex) },
       ...(window.FTModeMaths && window.FTModeMaths.on() ? [{ text: 'Ajouter aux morceaux', action: () => window.FTModeMaths.save(info.latex) }] : []),
       { text: 'Sélectionner l’équation', action: () => selectMath(v, f) },
@@ -555,6 +579,38 @@
     window.FTSidebar.showMenu(e.clientX, e.clientY, items);
     return true;
   }
+
+  // Commentaire à gauche (comG) ou à droite (comD) d'une équation sur sa propre ligne ; vide : retiré.
+  async function askComment(f, key) {
+    const ask = window.FTApp && window.FTApp.ask;
+    if (!ask) return;
+    const now = F().infoOf(f)[key] || '';
+    const text = await ask(key === 'comG' ? 'Commentaire à gauche de l’équation' : 'Commentaire à droite de l’équation', now, { maxLength: 200 });
+    if (text === null || !f.isConnected) return;
+    if (text !== now) F().apply(f, { [key]: text });
+  }
+
+  // Réglages par défaut appliqués à toutes les équations du document sur leur propre ligne (une seule
+  // étape d'annulation) ; commentaires, taille et mise en forme gardés.
+  function applyDefaultsAll() {
+    const d = F().blockDefaults();
+    const v = M.view;
+    const tr = v.state.tr;
+    v.state.doc.descendants((node, pos) => {
+      if (node.isTextblock) return false;
+      if (node.type !== N.raw_block) return true;
+      if (!isMathHtml(node.attrs.html)) return false;
+      const info = F().infoOf(node.attrs.html);
+      const html = F().html({ ...info, ...d, eq: d.numbered ? info.eq : '' });
+      if (html !== node.attrs.html) tr.setNodeMarkup(pos, null, { ...node.attrs, html }, node.marks);
+      return false;
+    });
+    if (!tr.docChanged) return;
+    v.dispatch(tr);
+    // (Numéros par chapitre : réglage du document, comme demandé par défaut.)
+    if (d.numbered && chapters() !== !!d.chap) setChapters(!!d.chap);
+  }
+  const chapters = () => chaptersOn(M.view.state.doc);
 
   // L'équation entière choisie, comme un objet : la taille du texte (barre d'outils) s'y applique ; une
   // équation sur sa ligne peut ensuite se déplacer.
@@ -733,10 +789,7 @@
       const dom = fromHtml(html);
       const latex = dom && dom.dataset.latex;
       if (!latex || F().split(latex).length < 2) return false;
-      const old = dom.querySelector(':scope > .ML__latex');
-      const t = document.createElement('template');
-      t.innerHTML = F().render(latex, dom.tagName === 'DIV', true);
-      if (old) old.replaceWith(...t.content.childNodes); else dom.prepend(...t.content.childNodes);
+      F().drawInto(dom);
       tr.setNodeMarkup(pos, null, { ...node.attrs, html: dom.outerHTML }, node.marks);
       return false;
     });
@@ -880,7 +933,13 @@
     setSize(pt) { return this.setInfo({ size: pt }); },
     refreshBar() { if (barFor && bar && !bar.hidden) fillBar(barFor); },
     numbering,
-    chapters: () => chaptersOn(M.view.state.doc),
-    setChapters
+    chapters,
+    setChapters,
+    applyDefaultsAll,
+    // Ligne du curseur vide (une nouvelle équation s'y met sur sa propre ligne).
+    lineEmpty() {
+      const { $from } = view.state.selection;
+      return $from.parent.type === N.paragraph && $from.parent.content.size === 0 && $from.depth === 1;
+    }
   };
 })();

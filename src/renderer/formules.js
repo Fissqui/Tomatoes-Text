@@ -5,6 +5,10 @@
 //     data-numero   équation numérotée (son numéro, data-eq « (3) », est tenu à jour par moteur/formules.js)
 //     data-align    « gauche » (sinon centrée)
 //     data-box      encadrement « cadre » ou « colore », data-color sa couleur
+//     data-com-g, data-com-d  commentaires à gauche et à droite de l'équation (texte), dessinés dans
+//                   span.ft-eq-com.ft-eq-com-g / -d avant et après la formule
+// Réglages par défaut (disposition, alignement, numérotation, encadrement) : pris par les nouvelles équations
+// sur leur propre ligne (ft-formules-defaut) ; une équation écrite dans une ligne de texte reste dans le texte.
 // Le code LaTeX est la référence ; le dessin est refait depuis lui à l'ouverture.
 // Modification dans le texte même : moteur/formules.js. Équations collées : formules-collage.js.
 (function () {
@@ -134,6 +138,9 @@
       s: el.hasAttribute('data-barre'),
       tc: el.dataset.couleur || '',
       hl: el.dataset.surligne || '',
+      // Commentaires à gauche et à droite d'une équation sur sa propre ligne.
+      comG: el.tagName === 'DIV' ? el.dataset.comG || '' : '',
+      comD: el.tagName === 'DIV' ? el.dataset.comD || '' : '',
       // Appel de note posé sur une équation sur sa propre ligne (après la formule).
       ref: refIn(el)
     };
@@ -168,8 +175,25 @@
       el.style.setProperty('--hl', o.hl);
     }
     el.innerHTML = render(o.latex, o.block, true);
+    if (o.block) {
+      const com = (side, text) => {
+        const c = document.createElement('span');
+        c.className = 'ft-eq-com ft-eq-com-' + side;
+        c.textContent = text;
+        return c;
+      };
+      const g = String(o.comG || '').trim();
+      const d = String(o.comD || '').trim();
+      if (g) { el.dataset.comG = g; el.prepend(com('g', g)); }
+      if (d) { el.dataset.comD = d; el.append(com('d', d)); }
+    }
     if (o.block && o.ref) el.insertAdjacentHTML('beforeend', o.ref);
     return el;
+  }
+  // Dessin refait d'après le code et les réglages (équation affichée sans dessin : ancien document, import) ;
+  // commentaires et appel de note à leur place.
+  function drawInto(el) {
+    el.replaceChildren(...element(infoOf(el)).childNodes);
   }
   const html = (o) => element(o).outerHTML;
 
@@ -477,10 +501,42 @@
 
   const RECENTS = 'ft-formules-recents';
   const OPTIONS = 'ft-formules-options';
+  const DEFAULTS = 'ft-formules-defaut';
   const store = {
     get(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? def : v; } catch { return def; } },
     set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* stockage indisponible */ } }
   };
+  // Réglages par défaut des nouvelles équations (null : aucun, chaque équation part des derniers choisis).
+  const DEFAULT_KEYS = ['block', 'align', 'numbered', 'chap', 'box', 'color'];
+  function defaults() {
+    const d = store.get(DEFAULTS, null);
+    if (!d || typeof d !== 'object') return null;
+    return {
+      block: d.block !== false,
+      align: d.align === 'gauche' ? 'gauche' : '',
+      numbered: !!d.numbered,
+      chap: !!(d.numbered && d.chap),
+      box: d.box === 'cadre' || d.box === 'colore' ? d.box : '',
+      color: d.box === 'colore' ? String(d.color || '') : ''
+    };
+  }
+  function setDefaults(o) {
+    if (!o) { try { localStorage.removeItem(DEFAULTS); } catch { /* stockage indisponible */ } return; }
+    const d = {};
+    for (const k of DEFAULT_KEYS) d[k] = o[k];
+    d.block = o.block !== false;
+    if (!d.numbered) d.chap = false;
+    store.set(DEFAULTS, d);
+  }
+  // Réglages d'une nouvelle équation sur sa propre ligne : ceux par défaut (sans la disposition).
+  function blockDefaults() {
+    const d = defaults();
+    if (!d) return {};
+    const { block, ...rest } = d;
+    return rest;
+  }
+  const sameAsDefaults = (o) => { const d = defaults(); return !!d && DEFAULT_KEYS.every((k) => (d[k] || '') === (o[k] || '')); };
+
   function remember(item) {
     const list = store.get(RECENTS, []).filter((r) => Array.isArray(r) && r[1] !== item[1]);
     list.unshift(item);
@@ -638,6 +694,11 @@
     codeBox.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); validate(); }
     });
+    $('math-box-color').addEventListener('change', syncOptions);
+    $('math-default').addEventListener('click', () => { setDefaults(options()); syncOptions(); });
+    for (const c of [$('math-com-g'), $('math-com-d')]) {
+      c.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); validate(); } });
+    }
     for (const r of dialog.querySelectorAll('input[name="math-mode"], input[name="math-align"], input[name="math-box"], #math-numero, #math-chap')) {
       r.addEventListener('change', () => {
         if (r.name === 'math-align') alignTouched = true;
@@ -673,6 +734,12 @@
     $('math-box-color').disabled = radio('math-box') !== 'colore';
     $('math-chap').disabled = !block || !$('math-numero').checked;
     field.classList.toggle('math-field-block', block);
+    const def = $('math-default');
+    if (def) {
+      const same = sameAsDefaults(options());
+      def.disabled = same;
+      def.textContent = same ? 'Réglages par défaut' : 'Définir par défaut';
+    }
   }
   function options() {
     const block = radio('math-mode') === 'block';
@@ -682,7 +749,9 @@
       chap: block && $('math-numero').checked && $('math-chap').checked,
       align: block ? radio('math-align') : '',
       box: radio('math-box'),
-      color: radio('math-box') === 'colore' ? $('math-box-color').value : ''
+      color: radio('math-box') === 'colore' ? $('math-box-color').value : '',
+      comG: block ? $('math-com-g').value.trim() : '',
+      comD: block ? $('math-com-d').value.trim() : ''
     };
   }
 
@@ -692,15 +761,22 @@
     build();
     editing = target && target.isConnected ? target : null;
     savedRange = editing ? null : (EM ? EM.mark() : null);
-    const info = editing ? infoOf(editing) : { ...store.get(OPTIONS, {}), latex: o.latex || '', ...o };
+    // Nouvelle équation : réglages par défaut s'il y en a (sur sa propre ligne seulement quand la ligne du
+    // curseur est vide), sinon les derniers choisis.
+    const d = editing ? null : defaults();
+    const V = window.FTFormuleVue;
+    const start = d ? { ...d, block: d.block && (!V || !V.lineEmpty || V.lineEmpty()) } : store.get(OPTIONS, {});
+    const info = editing ? infoOf(editing) : { ...start, latex: o.latex || '', ...o };
     field.value = info.latex || '';
     setRadio('math-mode', info.block ? 'block' : 'inline');
     setRadio('math-align', info.align === 'gauche' ? 'gauche' : '');
     $('math-numero').checked = !!(info.block && info.numbered);
     // Numéros par chapitre : réglage du document (toutes ses équations numérotées).
-    $('math-chap').checked = !!(window.FTFormuleVue && window.FTFormuleVue.chapters());
+    $('math-chap').checked = !!(window.FTFormuleVue && window.FTFormuleVue.chapters()) || !!(d && d.numbered && d.chap);
     setRadio('math-box', info.box || '');
     $('math-box-color').value = info.color || '';
+    $('math-com-g').value = info.comG || '';
+    $('math-com-d').value = info.comD || '';
     alignTouched = !!editing;
     syncOptions();
     const codeOpen = !!store.get(OPTIONS, {}).code;
@@ -778,15 +854,20 @@
       ['\\infty', '\\infty', 'Infini']
     ],
     remember,
+    drawInto,
+    defaults,
+    setDefaults,
+    blockDefaults,
     // Réglages changés (clic droit) : l'équation est refaite avec eux.
     apply(target, changes) {
       if (!EM || !target || !target.isConnected) return;
       const info = infoOf(target);
-      const o = { ...info, ...changes };
+      // Équation passée sur sa propre ligne : réglages par défaut (sauf ceux choisis ici).
+      const o = { ...info, ...(changes.block && !info.block ? blockDefaults() : {}), ...changes };
       // Équation numérotée : à gauche, numéro à droite (usage des ouvrages de mathématiques).
       if (changes.numbered && !info.numbered && !('align' in changes)) o.align = 'gauche';
       if (changes.numbered && window.FTFormuleVue) o.chap = window.FTFormuleVue.chapters();
-      if (!o.block) { o.numbered = false; o.align = ''; }
+      if (!o.block) { o.numbered = false; o.align = ''; o.comG = ''; o.comD = ''; }
       if (o.box !== 'colore') o.color = '';
       EM.replace(target, element({ ...o, eq: o.numbered ? info.eq : '' }));
     },

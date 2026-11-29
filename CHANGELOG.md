@@ -106,6 +106,13 @@ nom. Le détail de chaque version publiée figure sur la
 - Collage depuis Word : les paragraphes du style « Citation » (ou « Citation intense ») deviennent des citations,
   y compris une citation placée dans une zone de texte sous le titre d'un chapitre, qui reste sous ce titre. Les
   titres d'un style personnalisé restent des titres. Une citation copiée d'une page web devient aussi une citation.
+- Équations : réglages par défaut (disposition, alignement, numéro, numéro de chapitre, encadrement), définis
+  dans la fenêtre d'équation (« Définir par défaut ») ou au clic droit (« Réglages par défaut »). Les nouvelles
+  équations sur leur propre ligne les prennent ; une équation écrite dans une ligne de texte reste dans le texte.
+  « Appliquer à toutes les équations sur leur ligne » les applique au document en une fois.
+- Commentaires à gauche et à droite d'une équation sur sa propre ligne (clic droit > « Commentaires », ou
+  fenêtre d'équation), sur la ligne de l'équation, le numéro restant au bord droit. Gardés au copier-coller et
+  dans les exports PDF, Word et EPUB.
 
 ## 2.4 « Corbarino » — novembre 2026
 
