@@ -132,6 +132,9 @@
   const NOISE = 'sup.reference, .mw-editsection, .noprint, .sortkey, .mw-cite-backlink, [hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"]';
   const BLOCKS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'ASIDE', 'NAV', 'BLOCKQUOTE', 'PRE', 'ADDRESS', 'FIGURE', 'FIGCAPTION', 'DL', 'DT', 'DD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'UL', 'OL', 'TABLE', 'HR', 'CENTER']);
 
+  const isQuoteEl = (el) => el.tagName === 'BLOCKQUOTE'
+    || (/^(P|DIV)$/.test(el.tagName) && /(^|\s)(Mso(Intense)?Quote|[\w-]*(citation|quote)[\w-]*)(\s|$)/i.test(el.className || '') && !/ft-quote-src/.test(el.className));
+
   // Mise en forme gardée d'un élément : gras, italique, souligné, barré, exposant, indice, lien.
   function marksOf(el) {
     const t = el.tagName;
@@ -177,7 +180,13 @@
       const bare = (t) => t.replace(/[\s\u00a0]/g, '');
       if (bare(top.textContent) !== bare(box.textContent) || [...top.querySelectorAll('img')].some((i) => !box.contains(i))) continue;
       if (floating) box.querySelectorAll('img:not([align])').forEach((img) => img.setAttribute('align', 'left'));
-      top.replaceWith(...box.childNodes);
+      // Zone accrochée à un titre (une citation en exergue sous le titre d'un chapitre) : Word l'affiche sous
+      // le titre ; son contenu suit le titre au lieu de le couper en deux.
+      const title = top.parentElement && top.parentElement.closest('h1, h2, h3, h4, h5, h6, p[style*="mso-outline-level"]');
+      if (title) {
+        title.after(...box.childNodes);
+        top.remove();
+      } else top.replaceWith(...box.childNodes);
     }
   }
 
@@ -200,9 +209,19 @@
     const blocks = [];
     let cur = null;
     let listStack = [];
+    // Bloc en cours de lecture (un titre) : le texte qui suit un paragraphe glissé à l'intérieur reprend ce
+    // genre de bloc. Citation en cours (n° de la citation) : ses paragraphes et titres y restent.
+    const types = [];
+    let quote = 0;
+    let quotes = 0;
 
-    const open = (type, extra = {}) => { cur = { type, html: '', ...extra }; blocks.push(cur); return cur; };
-    const ensure = () => cur || open('p');
+    const open = (type, extra = {}) => {
+      cur = { type, html: '', ...extra };
+      if (quote && /^(p|h\d)$/.test(type)) cur.quote = quote;
+      blocks.push(cur);
+      return cur;
+    };
+    const ensure = () => cur || open(types.length ? types[types.length - 1] : 'p');
     const close = () => { cur = null; };
 
     function inline(node, marks) {
@@ -261,13 +280,31 @@
         close();
         return;
       }
-      const heading = /^H([1-6])$/.exec(t);
       const wordList = t === 'P' && /MsoListParagraph/i.test(el.className || '');
+      // Titre : <h1>…<h6>, ou paragraphe de Word d'un style de titre à soi (niveau hiérarchique).
+      const heading = /^H([1-6])$/.exec(t) || (t === 'P' && !wordList && /mso-outline-level:\s*([1-9])/i.exec(el.getAttribute('style') || ''));
       if (heading || wordList || BLOCKS.has(t)) {
         close();
-        if (heading) open('h' + Math.min(5, Number(heading[1])));
+        // Citation : <blockquote> d'une page web, paragraphe de Word du style « Citation », « Citation
+        // intense » ou d'un style à soi qui porte ce nom. Les paragraphes de citation de Word qui se suivent
+        // forment une seule citation.
+        const isQuote = isQuoteEl(el);
+        const was = quote;
+        if (isQuote && !quote) {
+          const prev = blocks[blocks.length - 1];
+          quote = t === 'BLOCKQUOTE' || !(prev && prev.quote && prev.word) ? ++quotes : prev.quote;
+        }
+        const type = heading ? 'h' + Math.min(5, Number(heading[1])) : null;
+        if (type) open(type);
         else if (wordList) open('li', { list: 'ul', level: 0 });
-        for (const c of el.childNodes) inline(c, marks);
+        if (isQuote && t !== 'BLOCKQUOTE' && cur) cur.word = true;
+        if (type) types.push(type);
+        for (const c of el.childNodes) {
+          inline(c, marks);
+          if (isQuote && t !== 'BLOCKQUOTE' && cur) cur.word = true;
+        }
+        if (type) types.pop();
+        quote = was;
         close();
         return;
       }
@@ -520,7 +557,21 @@
     let lists = []; // [tag, niveau]
     const closeLists = (level) => { while (lists.length && lists[lists.length - 1][1] >= level) out += `</li></${lists.pop()[0]}>`; };
     const br = (h) => h.replace(/\n/g, '<br>');
+    // Citation : un bloc de citation du logiciel, du style des nouvelles citations (structure.js).
+    let inQuote = 0;
+    const quoteTo = (q) => {
+      if (q === inQuote) return;
+      if (inQuote) out += '</blockquote>';
+      if (q) {
+        const S = window.FTStructure;
+        const l = S && S.newQuoteLook ? S.newQuoteLook() : { look: '', color: 'gris' };
+        out += `<blockquote class="ft-callout ft-quote"${l.look ? ` data-qlook="${l.look}"` : ''}${l.color ? ` data-color="${l.color}"` : ''}>`;
+      }
+      inQuote = q;
+    };
     for (const b of blocks) {
+      if (b.type !== 'li') closeLists(0);
+      quoteTo(b.type !== 'li' && b.quote ? b.quote : 0);
       if (b.type === 'li') {
         const level = Math.min(b.level || 0, lists.length);
         if (b.cont && lists.length) { out += ' ' + br(b.html); continue; }
@@ -555,6 +606,7 @@
       }
     }
     closeLists(0);
+    quoteTo(0);
     // Notes : appels numérotés dans l'ordre (notes.js les renumérote dans le document) et blocs des notes.
     const used = { fn: [], en: [] };
     const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');

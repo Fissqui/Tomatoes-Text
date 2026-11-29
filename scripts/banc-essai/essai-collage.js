@@ -1,6 +1,7 @@
 // Essai de « Coller sans dégâts » : texte de PDF (lignes et mots coupés, puces), page web (polices,
 // couleurs, gras, lien, titre, liste, tableau), Word (puces écrites à la main), aperçu et ses options,
-// « Coller tel quel », court morceau sans aperçu, copie interne inchangée, Ctrl+Z.
+// « Coller tel quel », court morceau sans aperçu, copie interne inchangée, Ctrl+Z ; citations de Word
+// (style « Citation », zone de texte accrochée au titre d'un chapitre) et titres d'un style à soi.
 const path = require('path');
 const assert = require('assert');
 const SHOTS = process.env.FT_SHOTS || require('os').tmpdir();
@@ -220,4 +221,35 @@ module.exports = async ({ page }) => {
   const saved = await body();
   assert(/<td rowspan="4">/.test(saved) && /<colgroup>/.test(saved), saved.slice(0, 600));
   ok(`tableau de Wikipédia : 16 colonnes, 6 lignes (ligne de couleurs retirée), cases fusionnées gardées, sans « [archive] » ni appel de note, colonnes selon leur contenu, texte ${wt.size} pt, aucun mot coupé`);
+
+  // Word (2.5.32) : citation sous le titre d'un chapitre. Style « Citation » (MsoQuote), zone de texte
+  // accrochée au titre (Word l'écrit dans le titre, avant son texte), titre d'un style à soi (niveau
+  // hiérarchique) et paragraphes de citation qui se suivent.
+  const wordDoc = (b) => `<html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><body lang=FR><!--StartFragment-->${b}<!--EndFragment--></body></html>`;
+  const quoteP = "<p class=MsoQuote><span lang=FR>« </span><i><span lang=EN-US>Sales without profit are meaningless.</span></i><span> » (Braham, 2001).</span></p>";
+  const tailW = "<h2><span lang=FR>I. Introduction</span></h2><p class=MsoNormal style='text-align:justify'><span lang=EN-US>Profit drives capitalism.</span></p>";
+  const qOut = '<blockquote class="ft-callout ft-quote" data-color="gris"><p>« <i>Sales without profit are meaningless.</i> » (Braham, 2001).</p></blockquote>';
+  const zone = `<h1><span style='mso-ignore:vglayout;position:absolute;z-index:251659264;margin-left:40px;margin-top:38px;width:500px;height:30px'><table cellpadding=0 cellspacing=0><tr><td width=500 height=30 style='vertical-align:top'><![endif]><![if !mso]><span style='position:absolute;mso-ignore:vglayout;z-index:251659264'><table cellpadding=0 cellspacing=0 width="100%"><tr><td><![endif]><div v:shape="Zone_x0020_de_x0020_texte_x0020_2" style='padding:3.6pt 7.2pt 3.6pt 7.2pt' class=shape>${quoteP}</div><![if !mso]></td></tr></table></span><![endif]><![if !mso & !vml]>&nbsp;<![endif]><![if !vml]></td></tr></table></span><![endif]><a name="_Toc1"><span lang=FR>Chapitre 6 : Capital et profit</span></a></h1>`;
+  const quoteCases = [
+    ['style « Citation »', `<h1><a name="_Toc1"><span lang=FR>Chapitre 6 : Capital et profit</span></a></h1>${quoteP}${tailW}`, '<h1>Chapitre 6 : Capital et profit</h1>' + qOut],
+    ['zone de texte accrochée au titre', zone + tailW, '<h1>Chapitre 6 : Capital et profit</h1>' + qOut],
+    ['titre d’un style à soi, citation sur deux paragraphes', `<p class=Titrechapitre style='mso-outline-level:1'><span lang=FR>Chapitre 6</span></p><p class=MsoQuoteCxSpFirst><i>Première ligne</i></p><p class=MsoQuoteCxSpLast>Seconde ligne</p>${tailW}`,
+      '<h1>Chapitre 6</h1><blockquote class="ft-callout ft-quote" data-color="gris"><p><i>Première ligne</i></p><p>Seconde ligne</p></blockquote>'],
+    ['citation en premier', quoteP + tailW, qOut]
+  ];
+  for (const [label, h, want] of quoteCases) {
+    await load('<p id="here"><br></p>');
+    await paste({ 'text/html': wordDoc(h), 'text/plain': 'a\r\nb\r\nc\r\nd\r\n' });
+    assert(await open(), 'aperçu ouvert');
+    await page.click('#ps-ok');
+    const got = (await body()).replace(/ id="here"/, '');
+    assert(got.startsWith(want + '<h2>I. Introduction</h2><p>Profit drives capitalism.</p>'), label + ' : ' + got);
+  }
+  // Page web : <blockquote> devient une citation.
+  await load('<p id="here"><br></p>');
+  await paste({ 'text/html': '<p>Il écrit :</p><blockquote><p>Une phrase citée.</p><p>Et une autre.</p></blockquote><p>Fin du texte.</p>', 'text/plain': 'Il écrit :\nUne phrase citée.\nEt une autre.\nFin du texte.' });
+  await page.click('#ps-ok');
+  const webQ = await body();
+  assert(webQ.includes('<blockquote class="ft-callout ft-quote" data-color="gris"><p>Une phrase citée.</p><p>Et une autre.</p></blockquote><p>Fin du texte.</p>'), webQ);
+  ok('Word : citation sous le titre d’un chapitre gardée sous le titre, en citation ; titre gardé (style « Citation », zone de texte, style à soi) ; <blockquote> d’une page web en citation');
 };

@@ -101,6 +101,9 @@ nom. Le détail de chaque version publiée figure sur la
 - Clic droit sur une faute d'orthographe ou de grammaire : « Corriger partout dans le document » fait la
   correction choisie à chaque occurrence, en une seule fois (Ctrl+Z la défait). Orthographe : même mot, casse
   conservée ; grammaire : seulement là où le correcteur fait la même remarque.
+- Collage depuis Word : les paragraphes du style « Citation » (ou « Citation intense ») deviennent des citations,
+  y compris une citation placée dans une zone de texte sous le titre d'un chapitre, qui reste sous ce titre. Les
+  titres d'un style personnalisé restent des titres. Une citation copiée d'une page web devient aussi une citation.
 
 ## 2.4 « Corbarino » — novembre 2026
 
