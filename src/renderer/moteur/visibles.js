@@ -944,19 +944,38 @@
   // (Double page : le texte y est affiché au zoom de la double page ; ces mesures sont refaites au retour.)
   const spreadMeasured = new Set();
   // (wide : à la largeur d'une page tournée.)
-  const measureBlock = (i, k, wide) => {
+  const measureBlock = (i, k, wide, here) => {
     if (spreading() && !wide) spreadMeasured.add(nodes[i]);
-    return flat(() => measureBlockNow(i, k, wide));
+    return flat(() => measureBlockNow(i, k, wide, here));
   };
-  function measureBlockNow(i, k, wide) {
+  // Image (ou tableau) habillée par le texte d'un bloc d'avant, qui descend à côté du bloc box : ses lignes
+  // sont raccourcies, et leur nombre dépend de la place de l'image, qui n'est pas la même sans pages (mesure
+  // de l'ouverture) et sur les pages (bloc poussé en haut d'une page, image poussée sous une autre…).
+  const WRAP = '[data-wrap="gauche"], [data-wrap="droite"]';
+  function besideFloat(box) {
+    const top = box.getBoundingClientRect().top + 1;
+    let x = box.previousElementSibling;
+    for (let n = 0; x && n < 80; x = x.previousElementSibling, n++) {
+      if (x.hasAttribute(FAR)) continue;
+      for (const f of x.matches(WRAP) ? [x] : x.querySelectorAll(WRAP)) {
+        if (f.closest('.ft-pg-gap')) continue;
+        if (f.getBoundingClientRect().bottom > top) return true;
+      }
+    }
+    return false;
+  }
+  function measureBlockNow(i, k, wide, here) {
     const el = els[i];
     // (Une marge posée par le moteur fausserait aussi la mesure des marges du bloc ; une zone en colonnes
     // se mesure sur une copie mise en une colonne.)
     const plain = !wide && !el.classList.contains('ft-cols') && !el.hasAttribute(FAR) && !el.querySelector('.ft-pg-gap') && !el.hasAttribute(SP) && !el.hasAttribute(SB) && !el.hasAttribute(ALT);
     let m;
     let map = null;
-    if (plain) m = D.measure(el, k);
-    else {
+    let beside = false;
+    if (plain) {
+      m = D.measure(el, k);
+      beside = besideFloat(el);
+    } else {
       mutate(() => {
         const copy = el.cloneNode(true);
         for (const at of MARKS) copy.removeAttribute(at);
@@ -967,10 +986,20 @@
         map = new Map(b.map((x, j) => [x, a[j]]));
         map.set(copy, el);
         const wasFar = el.hasAttribute(FAR);
+        // (Mesure à la place affichée : la copie garde la marge posée par le moteur, ce qui l'entoure
+        // ne change pas ; ses propres marges sont relevées sans elle.)
+        const shownTop = here && !wasFar && el.hasAttribute(SP) ? getComputedStyle(el).marginTop : null;
         el.before(copy);
         if (!wide) el.setAttribute(FAR, '');
         try {
+          let mt = null;
+          if (shownTop !== null) {
+            mt = parseFloat(getComputedStyle(copy).marginTop) || 0;
+            copy.style.setProperty('margin-top', shownTop, 'important');
+          }
           m = D.measure(copy, k);
+          if (mt !== null) m.mt = mt;
+          beside = !wide && besideFloat(copy);
         } finally {
           copy.remove();
           if (!wasFar && !wide) el.removeAttribute(FAR);
@@ -992,8 +1021,44 @@
     }
     if (imagesReady(el)) stale.delete(nodes[i]);
     else stale.add(nodes[i]);
-    return { height: m.height, mt: m.mt, mb: m.mb, units, gen };
+    // (wrap : le bloc a une image habillée, ou une image d'un bloc d'avant descend à côté de lui.)
+    const wrap = beside || !!el.querySelector(WRAP);
+    return { height: m.height, mt: m.mt, mb: m.mb, units, gen, wrap };
   }
+
+  // Blocs affichés à côté d'une image habillée par le texte (ou qui en ont une) : remesurés à leur place sur
+  // les pages. Mesurés sans pages (à l'ouverture) ou ailleurs, leurs lignes n'étaient pas celles de l'écran
+  // (image poussée en haut d'une page, ou sous une autre image) : le découpage les croyait plus nombreuses
+  // et coupait le paragraphe trop tôt, avec un grand blanc en bas de page. (Quelques fois au plus par bloc :
+  // pas de va-et-vient sans fin entre deux découpages.)
+  const rewrapped = new WeakMap(); // nœud → { gen, n, at }
+  function rewrap(list, k) {
+    if (!lay || !lay.R) return false;
+    let changed = false;
+    flat(() => {
+      for (const i of list) {
+        const node = nodes[i];
+        const old = current(meas.get(node));
+        if (!old || !old.wrap || looseNode(node) || els[i].hasAttribute(ALT) || !els[i].isConnected || !imagesReady(els[i])) continue;
+        const at = Math.round(lay.R[i]);
+        let r = rewrapped.get(node);
+        if (!r || r.gen !== gen) r = { gen, n: 0, at: null };
+        if (r.at === at || r.n >= 3) continue;
+        r.at = at;
+        rewrapped.set(node, r);
+        const m = measureBlock(i, k, false, true);
+        if (!m.wrap) m.wrap = true;
+        if (sameUnitsNear(m.units, old.units) && Math.abs(m.height - old.height) <= 1) continue;
+        r.n++;
+        meas.set(node, m);
+        slots.delete(node);
+        if (i > 0) slots.delete(nodes[i - 1]);
+        changed = true;
+      }
+    });
+    return changed;
+  }
+  const sameUnitsNear = (a, b) => a.length === b.length && a.every((u, j) => Math.abs(u.y - b[j].y) <= 1 && Math.abs(u.b - b[j].b) <= 1 && u.kind === b[j].kind);
 
   // Début de la ligne n° line d'un paragraphe (rel : sa position dans le bloc), sans coupures : position.
   const lineStartPos = (i, rel, line) => flat(() => lineStartPosNow(i, rel, line));
@@ -1221,6 +1286,7 @@
         meas.set(nodes[i], measureBlock(i, k));
         changed = true;
       }
+      if (rewrap(list, k)) changed = true;
     }
     // Ce qui dépasse des blocs affichés (images habillées, lettrines).
     for (const f of floats) {

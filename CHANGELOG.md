@@ -95,6 +95,8 @@ nom. Le détail de chaque version publiée figure sur la
   Seuls les débuts de page voulus restent (« Nouvelle page avant » les chapitres, sommaire sur sa page).
 - Image à côté du texte qui ne tient plus en bas de sa page : elle passe seule en haut de la suivante et le
   texte remplit la page, au lieu d'emporter sa ligne et de laisser un blanc.
+- Mode avancé : un paragraphe placé après des images à côté du texte n'est plus coupé trop tôt, avec un grand
+  blanc impossible à effacer en bas de page. Les blocs voisins d'une image sont mesurés à leur place sur la page.
 - Tableau à côté du texte (déplacement libre) : sa poignée l'élargit jusque dans l'autre marge ; lâché dans la
   marge, il y reste là où il est visé ; un tableau plus haut qu'une page se déplace sans être remonté. Un tableau
   passé par une page en paysage n'est plus décalé sur les pages en portrait.
