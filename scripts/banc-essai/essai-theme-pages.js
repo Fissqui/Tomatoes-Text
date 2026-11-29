@@ -62,11 +62,20 @@ module.exports = async ({ page }) => {
         if (p >= 0 && y(rc.top) < geo[p].ct - 2) bad.push(`page ${p + 1} : texte sur la marge du haut (${Math.round(y(rc.top))} < ${Math.round(geo[p].ct)})`);
       }
     }
+    const boxes = [];
     for (const el of document.querySelectorAll('#editor .ft-footnotes :is(li[data-pm-n], .pm-fn-cont)')) {
       const r = el.getBoundingClientRect();
       if (!r.height || getComputedStyle(el).display === 'none') continue;
       const p = pageAt(y(r.top));
       notes[p] = Math.min(notes[p] ?? Infinity, y(r.top));
+      // (Partie visible d'une note coupée : jusqu'au bas de sa découpe.)
+      const clip = /inset\([^ ]+ [^ ]+ ([\d.]+)px/.exec(el.style.clipPath || '');
+      boxes.push({ p, n: el.dataset.pmN || 'suite', top: y(r.top), bottom: y(r.bottom) - (clip ? +clip[1] : 0) });
+    }
+    // Notes d'une même page : l'une sous l'autre, sans se chevaucher ; la dernière dans la zone de texte.
+    for (const a of boxes) {
+      for (const b of boxes) if (a !== b && a.p === b.p && a.top < b.top && a.bottom > b.top + 2) bad.push(`page ${a.p + 1} : note ${a.n} sur la note ${b.n} (${Math.round(a.bottom)} > ${Math.round(b.top)})`);
+      if (a.p >= 0 && a.bottom > geo[a.p].cb + 2) bad.push(`page ${a.p + 1} : note ${a.n} sur la marge du bas (${Math.round(a.bottom)} > ${Math.round(geo[a.p].cb)})`);
     }
     for (const [p, t] of Object.entries(notes)) if (text[p] > t - 4) bad.push(`page ${+p + 1} : texte sous ses notes (${Math.round(text[p])} > ${Math.round(t)})`);
     return { bad, pages: geo.length };
