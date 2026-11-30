@@ -1256,13 +1256,14 @@
   };
 
   window.FTEditor = {
-    load(doc) {
+    // kept : texte du document déjà préparé (document gardé ouvert, app.js keepOpen), repris tel quel.
+    load(doc, kept) {
       if (window.FTObjets && window.FTObjets.abandon) window.FTObjets.abandon();
       const html = (doc.content && doc.content.html) || '';
       lastHtml = html;
       loading = true;
-      let pmDoc;
-      try {
+      let pmDoc = kept && kept.type && kept.type.schema === schema ? kept : null;
+      if (!pmDoc) try {
         const box = window.FTSchema.prepare(html);
         adoptImages(box);
         pmDoc = PMParser.fromSchema(schema).parse(box, { preserveWhitespace: true });

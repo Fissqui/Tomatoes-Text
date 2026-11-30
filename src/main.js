@@ -592,6 +592,17 @@ ipcMain.handle('doc:read', async (_e, fileName) => {
   return doc;
 });
 
+// Empreinte du fichier (date de modification et taille) : un document gardé ouvert par la fenêtre est
+// repris tel quel tant qu'elle n'a pas changé. null si le fichier n'existe plus.
+ipcMain.handle('doc:stamp', async (_e, fileName) => {
+  try {
+    const st = await fs.stat(inLibrary(fileName));
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return null;
+  }
+});
+
 // Enregistre un document. Si le titre a changé, le fichier est renommé en conséquence.
 // Images reçues avec un enregistrement (app.js packDoc) : gardées en arrière-plan pour les
 // enregistrements suivants, dont le texte ne porte que leurs références (fichiers-calcul.js).

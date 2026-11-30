@@ -680,9 +680,11 @@
     }
     await flushSave();
     keepPlace();
+    const kept = await takeKept(fileName);
+    keepOpen();
     let doc;
     try {
-      doc = await api.readDoc(fileName);
+      doc = kept ? kept.doc : await api.readDoc(fileName);
     } catch (err) {
       flash("Impossible d'ouvrir ce document.");
       await reloadLibrary();
@@ -694,7 +696,7 @@
     showName();
     window.FTTheme.load(doc.settings);
     window.FTLang.load(doc.settings);
-    window.FTEditor.load(doc);
+    window.FTEditor.load(doc, kept && kept.pmDoc);
     showPage(true);
     window.FTTags.load(doc.tags);
     window.FTToc.refresh();
@@ -719,6 +721,27 @@
     renderSidebar();
     $('workspace').scrollTop = 0;
     if (!presenting) await backToPlace(doc);
+  }
+
+  // ----- Derniers documents gardés ouverts, comme dans Word et LibreOffice -----
+  // Le texte déjà lu et préparé des trois derniers documents quittés est gardé : y revenir ne relit pas le
+  // fichier, tant qu'il n'a pas changé sur le disque depuis (empreinte : date de modification et taille).
+  const KEPT_MAX = 3;
+  const kept = [];
+  function keepOpen() {
+    if (!current || dirty || saveError || !api.docStamp) return;
+    const { fileName, doc } = current;
+    const i = kept.findIndex((k) => k.project === lib.project && k.id === doc.id);
+    if (i >= 0) kept.splice(i, 1);
+    kept.unshift({ project: lib.project, id: doc.id, fileName, doc, pmDoc: window.FTMoteur.view.state.doc, stamp: api.docStamp(fileName).catch(() => null) });
+    kept.length = Math.min(kept.length, KEPT_MAX);
+  }
+  async function takeKept(fileName) {
+    const i = kept.findIndex((k) => k.project === lib.project && k.fileName === fileName);
+    if (i < 0) return null;
+    const [k] = kept.splice(i, 1);
+    const [before, now] = await Promise.all([k.stamp, api.docStamp(fileName).catch(() => null)]);
+    return before && before === now ? k : null;
   }
 
   // ----- Reprise là où on s'est arrêté : curseur et défilement gardés avec les documents récents -----

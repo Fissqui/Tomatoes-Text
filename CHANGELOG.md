@@ -135,6 +135,8 @@ nom. Le détail de chaque version publiée figure sur la
   ne sont dessinées que lorsque leur page approche. Un chapitre de 77 pages et 380 équations s'ouvre en
   0,35 s environ au lieu de 0,95 s. Défilement plus régulier (soulignements du correcteur refaits au plus
   tous les 120 ms pendant le défilement).
+- Trois derniers documents quittés gardés ouverts : y revenir ne relit pas le fichier, tant qu'il n'a pas
+  changé sur le disque entre-temps. Retour à un chapitre de 13 Mo d'images en 0,1 s environ.
 
 ## 2.4 « Corbarino » — novembre 2026
 
