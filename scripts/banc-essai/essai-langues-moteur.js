@@ -104,7 +104,7 @@ module.exports = async ({ page, electron }) => {
   assert.deepStrictEqual(await marks('ft-double'), ['le le']);
   ok('fautes soulignées dans un paragraphe, une liste et un tableau (maisson, fautte, erreurr) ; doublon « le le »');
   let items = await menuAt(await pointIn('maisson', 3));
-  assert.ok(items[0] === 'maison' && items.includes('Ajouter « maisson » au dictionnaire') && items.includes('Synonymes…'), JSON.stringify(items));
+  assert.ok(items[0] === 'maison' && items.includes('Ajouter « maisson » aux mots nouveaux') && items.includes('Synonymes…'), JSON.stringify(items));
   let d0 = await depth();
   await choose('maison');
   await checked();
@@ -125,10 +125,10 @@ module.exports = async ({ page, electron }) => {
   assert.deepStrictEqual(await marks('ft-double'), ['le le']);
   ok('doublon supprimé (« avec le chien »), puis rétabli par Ctrl+Z');
   items = await menuAt(await pointIn('erreurr', 2));
-  await choose('Ajouter « erreurr »');
+  await choose('Ajouter « erreurr » aux mots nouveaux');
   await checked();
   assert.deepStrictEqual(await marks('ft-spell'), ['fautte']);
-  ok('mot ajouté au dictionnaire personnel : plus souligné');
+  ok('mot ajouté aux mots nouveaux : plus souligné');
 
   // Le mot en cours de frappe n'est souligné qu'après une pause ou quand le curseur le quitte.
   await select(await posOf('chien.', 6));

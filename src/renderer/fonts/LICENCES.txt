@@ -12,5 +12,11 @@ Le dossier statiques/ contient des graisses fixes tirées de ces mêmes polices
 (scripts/polices-statiques.py), sous la même licence : elles servent aux
 exports PDF et Word.
 
+stix-two-math-lettres.woff2 : lettres mathématiques (calligraphiques, ronde,
+double barre, gothiques…) de STIX Two Math, © 2001-2021 The STIX Fonts
+Project Authors (https://github.com/stipub/stixfonts), même licence. Seules
+ces lettres sont gardées ; elles complètent toutes les polices du texte
+(fonts/maths.css).
+
 Les polices Office (Aptos, etc.) ne sont pas incluses : Tomatoes Text les lit
 seulement sur l'ordinateur où Microsoft Office les a installées.

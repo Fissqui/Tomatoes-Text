@@ -41,12 +41,12 @@ module.exports = async ({ page, electron, calls }) => {
   assert.strictEqual((await call('versions:list', doc.id)).filter((v) => v.kind === 'manuel').length, 6);
   ok('4 suppressions simultanées : 6 copies restantes');
 
-  // 4. Dictionnaire personnel : deux mots ajoutés en même temps.
+  // 4. Dictionnaire des mots nouveaux : deux mots ajoutés en même temps.
   await Promise.all([call('spell:add', 'Zorglubien'), call('spell:add', 'Tomatesque')]);
-  const dictFile = path.join(path.dirname(lib.folder), '..', 'Dictionnaire personnel.txt');
+  const dictFile = path.join(path.dirname(lib.folder), '..', 'Dictionnaire - mots nouveaux.txt');
   const dict = fs.readFileSync(dictFile, 'utf8');
   assert(dict.includes('Zorglubien') && dict.includes('Tomatesque'), dict);
-  ok('deux mots ajoutés en même temps : les deux sont dans le dictionnaire personnel');
+  ok('deux mots ajoutés en même temps : les deux sont dans le dictionnaire des mots nouveaux');
   const res = await call('spell:check', ['Zorglubien', 'Tomatesque', 'zorglubien', 'Zorglubienne']);
   console.log('      vérification :', res);
   assert(res[0] && res[1]);

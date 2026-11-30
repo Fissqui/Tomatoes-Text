@@ -113,6 +113,22 @@ nom. Le détail de chaque version publiée figure sur la
 - Commentaires à gauche et à droite d'une équation sur sa propre ligne (clic droit > « Commentaires », ou
   fenêtre d'équation), sur la ligne de l'équation, le numéro restant au bord droit. Gardés au copier-coller et
   dans les exports PDF, Word et EPUB.
+- Orthographe relue par LanguageTool quand il est installé : fautes mieux repérées, propositions de correction
+  plus justes, affichées sans attente au clic droit. LanguageTool garde ses règles chargées d'une demande à
+  l'autre (une vérification prend quelques centièmes de seconde au lieu d'environ une seconde), ce qui accélère
+  aussi la grammaire. Sans LanguageTool, l'orthographe reste vérifiée par les dictionnaires intégrés.
+- Trois dictionnaires au clic droit sur un mot souligné : noms propres et mots nouveaux (tous les documents),
+  abréviations (documents du projet seulement). Un mot est rangé sans son élision ni son possessif
+  (« L’agentivité » → « agentivité », « Steuart’s » → « Steuart ») : il n'est plus signalé ensuite, quelle que
+  soit l'apostrophe. L'ancien dictionnaire personnel devient le dictionnaire des mots nouveaux (doublons retirés).
+  Les trois fichiers s'ouvrent depuis Édition > Dictionnaires.
+- Caractères spéciaux : toutes les lettres mathématiques (calligraphiques, double barre, gothiques, grasses,
+  italiques, sans empattement, chasse fixe, grec gras et italique, ℓ, ℘, ℏ, ∂…), en sections repliables.
+  Elles sont dessinées par une même police (STIX Two Math) quelle que soit la police du texte, à l'écran et dans
+  le PDF, et gardées à l'import, au collage et à l'export Word.
+- Thème Carmin : texte en 12 pt pour les nouveaux documents (les documents existants gardent leur taille).
+- Équations dans les notes de bas de page : dessin réparé (barres et primes ne passent plus en travers du texte,
+  fractions empilées lisibles) et taille du texte, au lieu de la petite taille de la note.
 
 ## 2.4 « Corbarino » — novembre 2026
 

@@ -1,7 +1,7 @@
 // Calculs de langue, exécutés en arrière-plan (voir arriere-plan.js) : orthographe avec Hunspell
 // (WebAssembly), langue de chaque passage, synonymes du thésaurus. Charger un dictionnaire ou un
 // thésaurus prend un temps sensible : dans le processus principal, il figeait la fenêtre.
-// Ce module ne lit pas le dictionnaire personnel : spell.js lui en donne les mots (setPersonal, addWords).
+// Ce module ne lit pas les dictionnaires de l'utilisateur : spell.js lui en donne les mots (setPersonal, addWords).
 const path = require('path');
 const fs = require('fs/promises');
 const zlib = require('zlib');
@@ -18,7 +18,8 @@ const ELISIONS = {
 
 const spellers = new Map(); // langue -> correcteur (un ou plusieurs dictionnaires Hunspell)
 const loading = new Map(); // langue -> chargement en cours
-let personal = []; // mots du dictionnaire personnel
+let personal = []; // mots des dictionnaires de l'utilisateur (noms propres et mots nouveaux)
+let personalFlat = null;
 
 // Un correcteur réunit les dictionnaires d'une langue (anglais américain et britannique, portugais
 // du Portugal et du Brésil) : un mot est juste s'il l'est dans l'un d'eux.
@@ -69,6 +70,7 @@ function ready(lang = 'fr') {
 // correcteurs déjà chargés sont refaits.
 async function setPersonal(list, reset) {
   personal = Array.isArray(list) ? list.map(String) : [];
+  personalFlat = null;
   if (!reset) return;
   const langs = loading.size ? [...loading.keys()] : [];
   loading.clear();
@@ -81,6 +83,7 @@ async function addWords(list) {
   for (const word of list || []) {
     if (personal.includes(word)) continue;
     personal.push(word);
+    personalFlat = null;
     for (const h of spellers.values()) if (h) h.addWord(word);
   }
 }
@@ -92,6 +95,16 @@ async function preload(lang) {
 
 function isCorrect(h, word, lang = 'fr') {
   if (h.testSpelling(word)) return true;
+  // Mot des dictionnaires de l'utilisateur, quelle que soit l'apostrophe, ou suivi du possessif anglais
+  // (« Steuart’s » pour « Steuart »).
+  if (personal.length) {
+    const flat = (w) => w.replace(/’/g, '\'');
+    if (!personalFlat || personalFlat.size !== personal.length) personalFlat = new Set(personal.map(flat));
+    const f = flat(word);
+    if (personalFlat.has(f)) return true;
+    const base = f.replace(/'s$/u, '');
+    if (base !== f && base.length > 2 && personalFlat.has(base)) return true;
+  }
   // Apostrophe courbe : les dictionnaires étrangers ne connaissent que l'apostrophe droite (don't, l'uomo).
   if (word.includes('’') && lang !== 'fr') return isCorrect(h, word.replace(/’/g, '\''), lang);
   // Écriture inclusive : « auteur·rice·s » est juste si « auteur » l'est.
@@ -113,13 +126,16 @@ function isCorrect(h, word, lang = 'fr') {
 // Mot en écriture chinoise : jamais vérifié (le mandarin n'a pas de dictionnaire d'orthographe).
 const HAN = /\p{Script=Han}/u;
 
+// (Le correcteur est repris après l'attente : un rechargement des dictionnaires a pu le remplacer.)
+const current = async (lang) => { const h = await ready(lang); return (h && spellers.get(LANGS[lang] ? lang : 'fr')) || h; };
+
 async function check(list, lang) {
-  const h = await ready(lang);
+  const h = await current(lang);
   return list.map((w) => !h || HAN.test(w) || isCorrect(h, w, lang));
 }
 
 async function suggest(word, lang) {
-  const h = await ready(lang || 'fr');
+  const h = await current(lang || 'fr');
   return h ? h.getSpellingSuggestions(word).slice(0, 6) : [];
 }
 

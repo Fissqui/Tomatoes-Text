@@ -20,6 +20,40 @@
     ['Grec', 'α β γ δ ε ζ η θ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω'],
     ['Symboles', '★ ☆ ✓ ✗ ✔ ✘ ♥ ♦ ♣ ♠ ☐ ☑ ☒ ♪ ♫ ☺ ☹ ☀ ☁ ☂ ☎ ✉ ✎ ✂ ⚠ ⚑ ∴ ∵']
   ];
+  // Lettres mathématiques (Unicode, « Symboles alphanumériques mathématiques ») : toutes les familles,
+  // en sections repliables. Certaines lettres sont rangées ailleurs dans Unicode (ℬ, ℂ, ℌ, ℎ…).
+  const MATH_HOLES = {
+    italic: { h: 0x210E },
+    script: { B: 0x212C, E: 0x2130, F: 0x2131, H: 0x210B, I: 0x2110, L: 0x2112, M: 0x2133, R: 0x211B, e: 0x212F, g: 0x210A, o: 0x2134 },
+    fraktur: { C: 0x212D, H: 0x210C, I: 0x2111, R: 0x211C, Z: 0x2128 },
+    double: { C: 0x2102, H: 0x210D, N: 0x2115, P: 0x2119, Q: 0x211A, R: 0x211D, Z: 0x2124 }
+  };
+  const LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  const GREEK = 'ΑΒΓΔΕΖΗΘϴΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ';
+  const letters = (base, holes = {}, list = LATIN) => [...list].map((c, i) => [String.fromCodePoint(holes[c] || base + i), c]);
+  const digits = (base) => [...'0123456789'].map((c, i) => [String.fromCodePoint(base + i), c]);
+  const MATH_GROUPS = [
+    ['Calligraphiques', 'Calligraphique', letters(0x1D49C, MATH_HOLES.script), true],
+    ['Calligraphiques grasses', 'Calligraphique grasse', letters(0x1D4D0)],
+    ['Double barre', 'Double barre', [...letters(0x1D538, MATH_HOLES.double), ...digits(0x1D7D8)], true],
+    ['Gothiques', 'Gothique', letters(0x1D504, MATH_HOLES.fraktur)],
+    ['Gothiques grasses', 'Gothique grasse', letters(0x1D56C)],
+    ['Grasses', 'Grasse', [...letters(0x1D400), ...digits(0x1D7CE)]],
+    ['Italiques', 'Italique', letters(0x1D434, MATH_HOLES.italic)],
+    ['Grasses italiques', 'Grasse italique', letters(0x1D468)],
+    ['Sans empattement', 'Sans empattement', [...letters(0x1D5A0), ...digits(0x1D7E2)]],
+    ['Sans empattement grasses', 'Sans empattement grasse', [...letters(0x1D5D4), ...digits(0x1D7EC)]],
+    ['Sans empattement italiques', 'Sans empattement italique', letters(0x1D608)],
+    ['Sans empattement grasses italiques', 'Sans empattement grasse italique', letters(0x1D63C)],
+    ['Chasse fixe', 'Chasse fixe', [...letters(0x1D670), ...digits(0x1D7F6)]],
+    ['Grec gras', 'Grecque grasse', letters(0x1D6A8, {}, GREEK)],
+    ['Grec italique', 'Grecque italique', letters(0x1D6E2, {}, GREEK)],
+    ['Grec gras italique', 'Grecque grasse italique', letters(0x1D71C, {}, GREEK)],
+    ['Grec sans empattement gras', 'Grecque sans empattement grasse', letters(0x1D756, {}, GREEK)],
+    ['Grec sans empattement gras italique', 'Grecque sans empattement grasse italique', letters(0x1D790, {}, GREEK)],
+    ['Autres lettres', '', [...'ℓ℘ℏℎℵℶℷℸ∂∇ϵϑϰϕϱϖ𝚤𝚥ⅅⅆⅇⅈⅉ℧𝟊𝟋'].map((c) => [c, '']), true]
+  ];
+
   // Espaces spéciales, invisibles : on les montre par un nom.
   const SPACES = [[' ', 'insécable', 'Espace insécable (évite un retour à la ligne)'], [' ', 'fine', 'Espace fine insécable (avant ; : ! ? en typographie française)']];
   const DEFAULT_FAVORITES = ['«', '»', '—', '…', '€', '°', 'œ', '×'];
@@ -79,6 +113,32 @@
     return s;
   }
 
+  // Lettres mathématiques : une section par famille, repliable (ouverte ou fermée d'une ouverture à
+  // l'autre de la liste).
+  const mathOpen = new Set(MATH_GROUPS.filter((g) => g[3]).map((g) => g[0]));
+  function mathSection() {
+    const s = document.createElement('div');
+    s.className = 'chars-section chars-maths';
+    const h = document.createElement('div');
+    h.className = 'pop-title';
+    h.textContent = 'Lettres mathématiques';
+    s.append(h);
+    for (const [name, label, list] of MATH_GROUPS) {
+      const d = document.createElement('details');
+      d.open = mathOpen.has(name);
+      d.addEventListener('toggle', () => { if (d.open) mathOpen.add(name); else mathOpen.delete(name); });
+      const sum = document.createElement('summary');
+      sum.textContent = name;
+      sum.addEventListener('mousedown', (e) => e.preventDefault());
+      const grid = document.createElement('div');
+      grid.className = 'chars-grid';
+      grid.append(...list.map(([ch, base]) => charButton(ch, null, label ? `${label} ${base}` : ch)));
+      d.append(sum, grid);
+      s.append(d);
+    }
+    return s;
+  }
+
   function buildFull() {
     const scroll = charsPop.querySelector('.chars-scroll') || document.createElement('div');
     const top = scroll.scrollTop;
@@ -86,7 +146,8 @@
     scroll.replaceChildren(
       section('★ Favoris', favorites.map((c) => charButton(c)), 'Aucun favori pour le moment.'),
       ...CHAR_GROUPS.map(([name, list]) => section(name, list.split(' ').map((c) => charButton(c)))),
-      section('Espaces', SPACES.map(([c, label, title]) => charButton(c, label, title)))
+      section('Espaces', SPACES.map(([c, label, title]) => charButton(c, label, title))),
+      mathSection()
     );
     if (!scroll.isConnected) {
       const hint = document.createElement('p');

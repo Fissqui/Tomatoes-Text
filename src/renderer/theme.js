@@ -25,7 +25,8 @@
   };
   const hexColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '');
   const num = (v, min, max, def) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Math.min(max, Math.max(min, Number(v))) : def);
-  const cssFont = (f) => `"${String(f).replace(/["\\\n]/g, '')}", Georgia, serif`;
+  // (« Tomatoes Maths » : lettres mathématiques, fonts/maths.css, pour les polices qui ne les ont pas.)
+  const cssFont = (f) => `"${String(f).replace(/["\\\n]/g, '')}", "Tomatoes Maths", Georgia, serif`;
 
   // ----- Contenu d'un thème -----
 
@@ -51,6 +52,9 @@
     if (change) change(styles);
     return styles;
   }
+
+  // Réglages de thèmes intégrés changés d'une version à l'autre : [ancienne valeur, nouvelle].
+  const PRESET_UPGRADES = { carmin: { size: [10.5, 12] } };
 
   function make(id, name, note, o) {
     return {
@@ -153,7 +157,7 @@
         table: { style: 'sombre', color: 'gris', header: true }, callout: { look: 'bandeau', color: 'ambre' }, quote: { look: 'exergue', color: '' }, toc: 'minimal', diagram: 'contraste'
       }),
       make('carmin', 'Carmin', 'Archivo et Source Serif, rouge carmin, filets éditoriaux.', {
-        text: { font: 'Source Serif 4', size: 10.5, line: 1.45, space: 0, align: 'justify' }, accent: '#af1d26',
+        text: { font: 'Source Serif 4', size: 12, line: 1.45, space: 0, align: 'justify' }, accent: '#af1d26',
         styles: headingStyles('carmin', (s) => { s.bullets = s.bullets.map((b, i) => ({ symbol: ['—', '–', '·', '–', '·'][i], color: i === 0 ? '#af1d26' : '' })); }),
         table: { style: 'edition', color: 'theme', header: true, font: 'Archivo', size: 9.5 },
         callout: { look: 'bande', color: '' }, quote: { look: 'detachee', color: '' }, toc: 'carmin', diagram: 'carmin',
@@ -583,6 +587,10 @@
       }
       if (!forNew) forNew = clone(legacy);
       delete forNew.modified;
+      // Thème intégré dont un réglage a changé depuis (Carmin : texte en 12 pt depuis la 2.5.35) : le
+      // thème des nouveaux documents suit, s'il n'avait pas été retouché. Les documents gardent le leur.
+      const upgrade = PRESET_UPGRADES[forNew.id];
+      if (upgrade && forNew.name === builtin().find((b) => b.id === forNew.id).name && forNew.text.size === upgrade.size[0]) forNew.text.size = upgrade.size[1];
       persist();
     },
     onChange(fn) { onChange = fn; },

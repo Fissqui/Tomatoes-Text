@@ -3,7 +3,13 @@
 // - le texte est lu dans le modèle (un passage par bloc de texte), une seule fois par bloc : un bloc que
 //   l'on ne touche pas n'est jamais relu (très long document : seule la partie modifiée est revue) ;
 // - les surlignages ne sont posés que sur les blocs affichés, et refaits quand l'affichage défile ;
-// - la grammaire n'est demandée que pour les passages affichés.
+// - la grammaire n'est demandée que pour les passages affichés ;
+// - quand LanguageTool est installé, il relit aussi l'orthographe des passages affichés : son verdict
+//   remplace celui de Hunspell, et ses propositions de correction viennent avec la faute (le clic droit
+//   n'attend rien). Hunspell reste la première lecture de tout le document, et le seul correcteur sans
+//   LanguageTool ;
+// - trois dictionnaires de l'utilisateur : noms propres et mots nouveaux (tous les documents),
+//   abréviations (documents du projet).
 (function () {
   const M = window.FTMoteur;
   const { view } = M;
@@ -19,6 +25,7 @@
   const TYPING_PAUSE = 1500;
   const MAX_CACHE = 500;
   const HAN = /\p{Script=Han}/u;
+  const MATH_LETTERS = /[\u{1D400}-\u{1D7FF}\u2100-\u214F]/u;
   const APP_WORDS = new Set(['Tomatoes', 'Mindmap', 'mindmap', 'AAT', 'Piennolo', 'Costoluto', 'Brandywine', 'Black', 'Krim', 'Text', 'Romana', 'Marzano', 'Cuore', 'Bue', 'Datterino', 'Green', 'Zebra', 'Pantano', 'Romanesco']);
   const DOUBLE_OK = new Set(['nous', 'vous']);
   const SPACES = /^[\s  ]+$/;
@@ -28,7 +35,19 @@
   // Pas relus : blocs de code, références de la bibliographie (noms propres, titres en toutes langues).
   const unchecked = (n) => !!n.type.spec.code || /(^|\s)ft-bib(\s|$)/.test((n.attrs.a && n.attrs.a.class) || '');
 
-  const known = new Map(); // langue + mot -> bien écrit ?
+  const known = new Map(); // langue + mot -> bien écrit ? (Hunspell)
+  // Orthographe relue par LanguageTool : fautes de chaque passage (langue + texte), avec leurs
+  // propositions, et verdict appris pour chaque mot (sert le temps qu'un passage modifié soit relu).
+  const ltSpell = new Map(); // langue + passage -> [{ start, end, suggestions }]
+  const ltWord = new Map(); // langue + mot -> bien écrit ?
+  const ltOff = new Set(); // langues que LanguageTool ne relit pas (pas installé, mandarin…)
+  const ltPending = [];
+  let ltBusy = false;
+  const LT_MAX = 3000;
+  const WORDS_MAX = 50000;
+  // Dictionnaires de l'utilisateur (apostrophes ramenées à l'apostrophe droite).
+  let dict = { noms: new Set(), mots: new Set(), abbr: new Set(), lower: new Set() };
+  let dictSign = '';
   let gen = 0; // change quand le dictionnaire personnel est modifié (tout est revérifié)
   const infoOf = new WeakMap(); // bloc de texte -> { text, words }
   const segsOf = new WeakMap(); // bloc de texte -> passages et leur langue [{ start, end, lang }]
@@ -63,8 +82,138 @@
   // Faute d'orthographe : mot inconnu dans la langue du passage et, si cette langue a été reconnue (et non
   // choisie à la main pour le paragraphe), dans chacune des autres langues du document. Un mot anglais
   // dans une phrase française (« un workshop ») n'est donc pas souligné quand l'anglais est activé.
-  const isWrong = (word, lang, fixed) => known.get(lang + '\u0000' + word) === false &&
+  const isWrong = (word, lang, fixed) => !inDict(word) && known.get(lang + '\u0000' + word) === false &&
     (!!fixed || spellLangs().every((c) => c === lang || known.get(c + '\u0000' + word) === false));
+
+  // ----- Dictionnaires de l'utilisateur -----
+
+  const flat = (w) => w.replace(/’/g, '\'');
+  // Mot sans son élision (« l’agentivité » → « agentivité ») ni possessif anglais (« Steuart’s » →
+  // « Steuart ») : c'est sous cette forme qu'il est rangé dans un dictionnaire.
+  function coreOf(word) {
+    let w = word;
+    const elided = /^([\p{L}]{1,7})['’](?=\p{L})/u.exec(w);
+    if (elided && ELISIONS.has(elided[1].toLowerCase())) w = w.slice(elided[0].length);
+    if (w.length > 3) w = w.replace(/['’]s$/u, '');
+    return w;
+  }
+  function inDict(word) {
+    if (!dict.noms.size && !dict.mots.size && !dict.abbr.size) return false;
+    for (const form of new Set([word, coreOf(word)])) {
+      const w = flat(form);
+      if (dict.noms.has(w) || dict.mots.has(w) || dict.abbr.has(w)) return true;
+      // En début de phrase : « Agentivité » pour « agentivité ».
+      const low = w.charAt(0).toLocaleLowerCase() + w.slice(1);
+      if (low !== w && dict.mots.has(low)) return true;
+      // En capitales : « KALECKI » pour « Kalecki ».
+      if (w.length > 1 && w === w.toLocaleUpperCase() && dict.lower.has(w.toLocaleLowerCase())) return true;
+    }
+    return false;
+  }
+  // Dictionnaires relus (document ouvert, fichier modifié, projet changé) : tout est revérifié s'ils
+  // ont changé.
+  async function loadDicts() {
+    if (!api.spellLists) return;
+    let l;
+    try { l = await api.spellLists(); } catch { return; }
+    if (!l) return;
+    const sign = JSON.stringify(l);
+    if (sign === dictSign) return;
+    dictSign = sign;
+    const set = (list) => new Set((list || []).map((w) => flat(String(w))));
+    dict = { noms: set(l.noms), mots: set(l.mots), abbr: set(l.abbr), lower: new Set([...(l.noms || []), ...(l.mots || [])].map((w) => flat(String(w)).toLocaleLowerCase())) };
+    gen++;
+    schedule(0);
+  }
+  async function addToDict(spot, kind) {
+    const word = coreOf(spot.word);
+    let saved = word;
+    try { saved = (await api.spellAdd(spot.word, kind)) || word; } catch { /* fichier indisponible */ }
+    const w = flat(saved);
+    dict[kind].add(w);
+    if (kind !== 'abbr') dict.lower.add(w.toLocaleLowerCase());
+    paint();
+  }
+
+  // ----- Orthographe par LanguageTool -----
+
+  const learn = (map, key, v) => {
+    map.set(key, v);
+    if (map.size > WORDS_MAX) map.delete(map.keys().next().value);
+  };
+  // Mot inconnu de la langue de son passage, connu d'une autre langue du document (« un workshop ») ?
+  // Les langues pas encore interrogées le sont ensuite (le mot n'est pas souligné en attendant).
+  const otherAsk = new Map();
+  function validElsewhere(word, lang, fixed) {
+    if (fixed) return false;
+    let unsure = false;
+    for (const c of spellLangs()) {
+      if (c === lang) continue;
+      const v = known.get(c + '\u0000' + word);
+      if (v === true) return true;
+      if (v === undefined) {
+        unsure = true;
+        if (!otherAsk.has(c)) otherAsk.set(c, new Set());
+        otherAsk.get(c).add(word);
+      }
+    }
+    return unsure;
+  }
+  async function askOthers() {
+    if (!otherAsk.size) return;
+    const asked = [...otherAsk].map(([c, set]) => [c, [...set]]);
+    otherAsk.clear();
+    for (const [c, list] of asked) {
+      try {
+        const answers = await api.spellCheck(list, c);
+        list.forEach((w, i) => known.set(c + '\u0000' + w, answers[i]));
+      } catch { list.forEach((w) => known.set(c + '\u0000' + w, false)); }
+    }
+    paint();
+  }
+
+  let ltPaint = 0;
+  async function pumpSpell() {
+    if (ltBusy) return;
+    ltBusy = true;
+    try {
+      while (ltPending.length) {
+        const job = ltPending.shift();
+        if (ltSpell.has(job.key) || ltOff.has(job.lang)) continue;
+        await askLT(job);
+        if (!ltPaint) ltPaint = setTimeout(() => { ltPaint = 0; paint(); }, 120);
+      }
+    } finally {
+      ltBusy = false;
+    }
+  }
+  // Un passage relu par LanguageTool : ses fautes, et le verdict de chacun de ses mots.
+  async function askLT(job) {
+    let found;
+    try { found = await api.spellLT(job.text, job.lang); } catch { found = null; }
+    if (!Array.isArray(found)) {
+      ltOff.add(job.lang);
+      return null;
+    }
+    ltSpell.set(job.key, found);
+    if (ltSpell.size > LT_MAX) ltSpell.delete(ltSpell.keys().next().value);
+    for (const w of words(job.text)) {
+      const bad = found.some((m) => m.start < w.end && m.end > w.start);
+      learn(ltWord, job.lang + '\u0000' + w.word, !bad);
+      if (bad) { const c = coreOf(w.word); if (c !== w.word) learn(ltWord, job.lang + '\u0000' + c, false); }
+    }
+    return found;
+  }
+  const ltActive = (lang) => !!api.spellLT && lang !== 'zh' && !ltOff.has(lang);
+  // Faute d'après LanguageTool pour un mot d'un passage pas encore relu : son verdict déjà appris,
+  // sinon celui de Hunspell.
+  function wrongWord(word, lang, fixed) {
+    if (inDict(word) || APP_WORDS.has(word)) return false;
+    const v = ltActive(lang) ? ltWord.get(lang + '\u0000' + word) : undefined;
+    if (v === true) return false;
+    if (v === false) return !validElsewhere(word, lang, fixed);
+    return isWrong(word, lang, fixed);
+  }
   const langAttr = (node) => {
     const v = node.attrs && node.attrs.a && node.attrs.a.lang;
     const c = v ? String(v).slice(0, 2).toLowerCase() : '';
@@ -78,6 +227,8 @@
       const start = m.index;
       const end = start + m[0].length;
       if (m[0].length < 2 || /[\d_]/.test(text[start - 1] || '') || /[\d_]/.test(text[end] || '')) continue;
+      // Lettres mathématiques (𝒞, ℍ, 𝔡…) : des symboles, pas des mots.
+      if (MATH_LETTERS.test(m[0])) continue;
       list.push({ word: m[0], start, end });
     }
     return list;
@@ -157,7 +308,7 @@
         if (doneOf.get(b.node) === stamp) continue;
         checked.push([b.node, stamp]);
         for (const w of info(b.node).words) {
-          if (APP_WORDS.has(w.word) || HAN.test(w.word)) continue;
+          if (APP_WORDS.has(w.word) || HAN.test(w.word) || inDict(w.word)) continue;
           const lang = langIn(segs, w.start);
           if (!b.fixed) free.add(lang + '\u0000' + w.word);
           if (known.has(lang + '\u0000' + w.word)) continue;
@@ -287,6 +438,7 @@
     const idle = Date.now() - lastInput >= TYPING_PAUSE;
     let waitForPause = false;
     const texts = new Set();
+    const ltTexts = new Set();
     const sel = view.state.selection;
     const head = sel.empty ? sel.head : -1;
     for (const b of shownTextblocks()) {
@@ -314,11 +466,36 @@
         try { extra = rangeOf(base + a.end, base + w.end); } catch { continue; }
         add(next.double, a.start, w.end, { kind: 'double', extra, word: w.word, ignoreKey });
       }
-      for (const w of list) {
-        const lang = langIn(segs, w.start);
-        if (!isWrong(w.word, lang, b.fixed)) continue;
-        if (caret === w.end && !idle) { waitForPause = true; continue; }
-        add(next.spell, w.start, w.end, { kind: 'spell', word: w.word, lang, fixed: !!b.fixed });
+      // Orthographe : verdict de LanguageTool pour les passages qu'il a relus, sinon celui de Hunspell
+      // (et le passage lui est demandé).
+      for (const seg of segs) {
+        const part = text.slice(seg.start, seg.end);
+        const key = seg.lang + '\u0000' + part;
+        const lt = ltActive(seg.lang) ? ltSpell.get(key) : null;
+        if (!lt && ltActive(seg.lang) && /\p{L}/u.test(part)) {
+          ltTexts.add(key);
+          if (!ltPending.some((p) => p.key === key)) {
+            const job = { key, text: part, lang: seg.lang };
+            if (caret >= seg.start && caret <= seg.end) ltPending.unshift(job); else ltPending.push(job);
+          }
+        }
+        const inSeg = (w) => w.start >= seg.start && w.start < seg.end;
+        if (lt) {
+          for (const m of lt) {
+            const start = seg.start + m.start;
+            const end = seg.start + m.end;
+            const word = text.slice(start, end);
+            if (APP_WORDS.has(word) || HAN.test(word) || MATH_LETTERS.test(word) || inDict(word) || validElsewhere(word, seg.lang, b.fixed)) continue;
+            if (caret === end && !idle) { waitForPause = true; continue; }
+            add(next.spell, start, end, { kind: 'spell', word, lang: seg.lang, fixed: !!b.fixed, suggestions: m.suggestions, part, at: m.start });
+          }
+          continue;
+        }
+        for (const w of list) {
+          if (!inSeg(w) || !wrongWord(w.word, seg.lang, b.fixed)) continue;
+          if (caret === w.end && !idle) { waitForPause = true; continue; }
+          add(next.spell, w.start, w.end, { kind: 'spell', word: w.word, lang: seg.lang, fixed: !!b.fixed, part, at: w.start - seg.start });
+        }
       }
       if (!grammarOn) continue;
       for (let segIndex = 0; segIndex < segs.length; segIndex++) {
@@ -361,7 +538,10 @@
     show(next);
     seen = nextSeen;
     for (let i = pending.length - 1; i >= 0; i--) if (!texts.has(pending[i].key)) pending.splice(i, 1);
+    for (let i = ltPending.length - 1; i >= 0; i--) if (!ltTexts.has(ltPending[i].key)) ltPending.splice(i, 1);
     if (waitForPause) paintLater(Math.max(200, TYPING_PAUSE - (Date.now() - lastInput) + 50));
+    pumpSpell();
+    askOthers();
     pumpGrammar();
   }
 
@@ -506,16 +686,24 @@
     return s;
   }
 
-  // Mot mal écrit : ses occurrences soulignées dans tout le document (même mot, casse indifférente).
+  // Mot mal écrit : ses occurrences fautives dans tout le document (même mot, casse indifférente ;
+  // « l’agentivité » compte pour « agentivité »).
   function spellOccurrences(spot) {
     const target = spot.word.toLocaleLowerCase();
     const out = [];
     for (const b of textblocks(view.state.doc, 0, null, [])) {
       const segs = segsFor(b);
       for (const w of info(b.node).words) {
-        if (w.word.toLocaleLowerCase() !== target) continue;
-        if (!isWrong(w.word, langIn(segs, w.start), b.fixed)) continue;
-        out.push({ from: b.pos + 1 + w.start, to: b.pos + 1 + w.end, word: w.word });
+        const lang = langIn(segs, w.start);
+        let { word, start } = w;
+        if (word.toLocaleLowerCase() !== target) {
+          const core = coreOf(word);
+          if (core === word || core.toLocaleLowerCase() !== target || !word.endsWith(core) && !word.startsWith(core)) continue;
+          start = word.endsWith(core) ? w.end - core.length : w.start;
+          word = core;
+        }
+        if (!wrongWord(word, lang, b.fixed) && !wrongWord(w.word, lang, b.fixed)) continue;
+        out.push({ from: b.pos + 1 + start, to: b.pos + 1 + start + word.length, word });
       }
     }
     return out;
@@ -762,18 +950,34 @@
           }]
         : []),
       '-',
-      {
-        text: `Ajouter « ${spot.word} » au dictionnaire`,
-        action: async () => {
-          await api.spellAdd(spot.word);
-          for (const c of CODES) known.set(c + '\u0000' + spot.word, true);
-          paint();
-        }
-      },
-      { text: 'Ouvrir le dictionnaire personnel', action: () => api.openDictionary() },
+      ...dictItems(spot),
       '-',
       ...synonymItems(spot)
     ]);
+  }
+
+  // Ajout à l'un des trois dictionnaires (mot sans son élision ni son possessif).
+  function dictItems(spot) {
+    const core = coreOf(spot.word);
+    const proper = /^\p{Lu}/u.test(core) && core !== core.toLocaleUpperCase();
+    const items = [
+      { kind: 'noms', text: `Ajouter « ${core} » aux noms propres` },
+      { kind: 'mots', text: `Ajouter « ${core} » aux mots nouveaux` },
+      { kind: 'abbr', text: `Ajouter « ${core} » aux abréviations du projet` }
+    ];
+    // Un nom propre vient en premier quand le mot commence par une majuscule.
+    if (!proper) items.push(items.shift());
+    return [
+      ...items.map((i) => ({ text: i.text, action: () => addToDict(spot, i.kind) })),
+      {
+        text: 'Ouvrir un dictionnaire',
+        submenu: () => [
+          { text: 'Noms propres', action: () => api.openDictionary('noms') },
+          { text: 'Mots nouveaux', action: () => api.openDictionary('mots') },
+          { text: 'Abréviations du projet', action: () => api.openDictionary('abbr') }
+        ]
+      }
+    ];
   }
 
   // Écart entre deux mots (lettres ajoutées, retirées, changées ou inversées), sans tenir compte de la casse.
@@ -795,6 +999,24 @@
   // Propositions de correction : celles de la langue du passage et, si la langue n'a pas été choisie à
   // la main, celles des autres langues du document ; les plus proches du mot tapé viennent en tête.
   async function suggestionsFor(spot) {
+    // Faute relevée par LanguageTool : ses propositions sont déjà là.
+    if (Array.isArray(spot.suggestions)) return spot.suggestions;
+    // Sinon, le passage lui est demandé tout de suite (quelques dizaines de millisecondes).
+    if (ltActive(spot.lang) && spot.part) {
+      const key = spot.lang + '\u0000' + spot.part;
+      const found = ltSpell.get(key) || await askLT({ key, text: spot.part, lang: spot.lang });
+      if (found) {
+        const end = spot.at + spot.word.length;
+        const m = found.find((f) => f.start < end && f.end > spot.at);
+        paintLater(0);
+        if (m) return m.suggestions;
+        return [];
+      }
+    }
+    return hunspellSuggestions(spot);
+  }
+
+  async function hunspellSuggestions(spot) {
     const langs = [spot.lang, ...(spot.fixed ? [] : spellLangs().filter((c) => c !== spot.lang))];
     const lists = await Promise.all(langs.map((c) => (async () => api.spellSuggest(spot.word, c))().catch(() => [])));
     if (lists.length === 1) return lists[0] || [];
@@ -804,6 +1026,11 @@
     }));
     all.sort((x, y) => x.d - y.d || x.rank - y.rank || x.li - y.li);
     return all.slice(0, 6).map((x) => x.s);
+  }
+
+  // LanguageTool démarré dès l'ouverture, et les règles des langues du document chargées.
+  function warm() {
+    if (api.spellWarm) api.spellWarm(spellLangs()).catch(() => {});
   }
 
   function start() {
@@ -832,6 +1059,9 @@
       }
     });
     M.onLoad(() => {
+      loadDicts();
+      warm();
+      ltOff.clear();
       spots = [];
       pending.length = 0;
       seen = new Map();
@@ -865,9 +1095,13 @@
     api.onSpellChanged(() => {
       known.clear();
       gen++;
+      dictSign = '';
+      loadDicts();
       schedule(0);
     });
-    if (window.FTLang) window.FTLang.onChange(() => { pending.length = 0; schedule(0); });
+    if (window.FTLang) window.FTLang.onChange(() => { pending.length = 0; ltPending.length = 0; warm(); schedule(0); });
+    loadDicts();
+    warm();
 
     window.FTSpell = {
       langAt,
@@ -884,11 +1118,20 @@
       doubles: () => spots.filter((s) => s.kind === 'double').map((s) => s.range.toString()),
       // Pour les essais : mots soulignés affichés, et vérification immédiate.
       spelled: () => spots.filter((s) => s.kind === 'spell').map((s) => s.range.toString()),
+      spellSpots: () => spots.filter((s) => s.kind === 'spell').map((s) => ({ word: s.word, suggestions: s.suggestions || null })),
+      suggestionsAt: (i) => suggestionsFor(spots.filter((s) => s.kind === 'spell')[i]),
+      dictItems: (i) => dictItems(spots.filter((s) => s.kind === 'spell')[i]).map((x) => x.text),
+      addToDict: (i, kind) => addToDict(spots.filter((s) => s.kind === 'spell')[i], kind),
+      loadDicts,
+      inDict,
       grammar: () => spots.filter((s) => s.kind === 'grammar').map((s) => s.range.toString()),
       now: () => { clearTimeout(timer); return run(); },
       _paint: paint,
       // Autre moteur de grammaire : les remarques déjà reçues sont oubliées et les passages relus.
       resetGrammar() {
+        ltOff.clear();
+        ltSpell.clear();
+        ltWord.clear();
         grammarCache.clear();
         seen = new Map();
         pending.length = 0;

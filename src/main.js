@@ -1429,7 +1429,7 @@ async function installLanguageTool({ confirm = true } = {}) {
       cancelId: 1,
       title: 'LanguageTool',
       message: 'Installer LanguageTool ?',
-      detail: 'Correcteur de grammaire à règles, exécuté sur cet ordinateur : aucun texte n\'est envoyé en ligne.\n' +
+      detail: 'Correcteur d\'orthographe et de grammaire à règles, exécuté sur cet ordinateur : aucun texte n\'est envoyé en ligne.\n' +
         'Téléchargement unique d\'environ 300 Mo (Java et LanguageTool). L\'IA locale reste utilisée pour le mandarin.'
     });
     if (response !== 0) return;
@@ -1513,9 +1513,16 @@ function buildMenu(settings) {
           click: (item) => send(item.checked ? 'grammar-on' : 'grammar-off')
         },
         languagetool.installed()
-          ? { label: 'Grammaire vérifiée par LanguageTool', enabled: false }
-          : { label: 'Installer LanguageTool (grammaire)…', click: () => installLanguageTool() },
-        { label: 'Ouvrir le dictionnaire personnel', click: () => openPersonalDictionary() }
+          ? { label: 'Orthographe et grammaire vérifiées par LanguageTool', enabled: false }
+          : { label: 'Installer LanguageTool (orthographe et grammaire)…', click: () => installLanguageTool() },
+        {
+          label: 'Dictionnaires',
+          submenu: [
+            { label: 'Noms propres', click: () => openPersonalDictionary('noms') },
+            { label: 'Mots nouveaux', click: () => openPersonalDictionary('mots') },
+            { label: 'Abréviations du projet', click: () => openPersonalDictionary('abbr') }
+          ]
+        }
       ]
     },
     {
@@ -1768,6 +1775,7 @@ app.whenReady().then(async () => {
   registerVersions({ libraryDir });
   registerSpell({
     storageDir: userStorageDir,
+    projectDir: libraryDir,
     onChange: () => mainWindow && mainWindow.webContents.send('spell:changed')
   });
   registerThesaurus({ langue: langueCall, readSettings: readAssistSettings });

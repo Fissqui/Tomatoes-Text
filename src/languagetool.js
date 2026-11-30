@@ -36,13 +36,17 @@ const DOWNLOADS = {
 // Langues du document -> langue de LanguageTool (le mandarin n'est pas pris en charge).
 const LT_LANG = { fr: 'fr', en: 'en-US', de: 'de-DE', es: 'es', it: 'it', pt: 'pt-PT' };
 
-// Remarques écartées : l'orthographe (Hunspell s'en charge, avec le dictionnaire personnel), les mots
+// Remarques écartées : l'orthographe (relue à part, par spelling(), avec les dictionnaires), les mots
 // répétés (surlignés à part), les espaces et le style.
 const DROPPED_TYPES = new Set(['misspelling', 'duplication', 'whitespace', 'style', 'register']);
 const DROPPED_RULE = /SPELL|MORFOLOGIK|HUNSPELL/;
 const DISABLED_RULES = ['UPPERCASE_SENTENCE_START', 'WHITESPACE_RULE', 'COMMA_PARENTHESIS_WHITESPACE', 'FRENCH_WHITESPACE', 'FRENCH_WHITESPACE_STRICT'];
 
 const IDLE_STOP = 30 * 60 * 1000;
+// Réglages du serveur : les « pipelines » (règles chargées pour une langue) sont gardés d'une demande à
+// l'autre. Sans cela, chaque demande les recrée (près d'une seconde, même pour un seul mot) ; avec,
+// une demande prend quelques dizaines de millisecondes.
+const SERVER_CONFIG = 'pipelineCaching=true\nmaxPipelinePoolSize=8\npipelineExpireTimeInSeconds=3600\n';
 const START_TIMEOUT = 120 * 1000;
 
 let electronApp = null;
@@ -111,11 +115,27 @@ function request(port, method, route, body) {
   });
 }
 
+// Fichier de réglages du serveur (dans le dossier des données du logiciel : le dossier d'installation
+// peut être en lecture seule).
+async function writeConfig() {
+  try {
+    const dir = electronApp ? electronApp.getPath('userData') : require('os').tmpdir();
+    const file = path.join(dir, 'languagetool-serveur.properties');
+    await fsp.mkdir(dir, { recursive: true });
+    await fsp.writeFile(file, SERVER_CONFIG, 'utf8');
+    return file;
+  } catch {
+    return null;
+  }
+}
+
 async function launch() {
   const found = find();
   if (!found) throw new Error('LanguageTool non installé.');
   const port = await freePort();
   const args = ['-Xms64m', '-Xmx1g', '-Dfile.encoding=UTF-8', '-cp', found.jar, 'org.languagetool.server.HTTPServer', '--port', String(port)];
+  const config = await writeConfig();
+  if (config) args.push('--config', config);
   const proc = spawn(found.java, args, { cwd: path.dirname(found.jar), windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   let errText = '';
   proc.stderr.on('data', (c) => { errText = (errText + c.toString()).slice(-2000); });
@@ -161,6 +181,43 @@ async function check(text, lang) {
   const body = new URLSearchParams({ text, language: LT_LANG[lang], level: 'default', disabledRules: DISABLED_RULES.join(',') }).toString();
   const answer = await request(port, 'POST', '/v2/check', body);
   return toErrors(text, answer);
+}
+
+// Orthographe d'un passage : [{ start, end, suggestions }]. Seules les règles d'orthographe (catégorie
+// TYPOS) sont appliquées : la demande est très rapide, et les propositions viennent avec les fautes.
+async function spelling(text, lang) {
+  if (!supports(lang)) throw new Error('Langue non prise en charge par LanguageTool.');
+  if (!text.trim()) return [];
+  const port = await ensure();
+  const body = new URLSearchParams({ text, language: LT_LANG[lang], enabledCategories: 'TYPOS', enabledOnly: 'true' }).toString();
+  const answer = await request(port, 'POST', '/v2/check', body);
+  return toSpelling(text, answer);
+}
+
+function toSpelling(text, answer) {
+  const out = [];
+  for (const m of (answer && answer.matches) || []) {
+    const rule = m.rule || {};
+    if (rule.issueType !== 'misspelling' && !DROPPED_RULE.test(rule.id || '')) continue;
+    const start = m.offset;
+    const end = m.offset + m.length;
+    if (!(start >= 0 && end > start && end <= text.length)) continue;
+    const word = text.slice(start, end);
+    const list = (m.replacements || []).map((r) => r.value).filter((v) => typeof v === 'string' && v && v !== word);
+    out.push({ start, end, suggestions: [...new Set(list)].slice(0, 6) });
+  }
+  return out;
+}
+
+// Serveur démarré à l'avance, et règles des langues du document chargées : la première faute
+// relue ou le premier clic droit ne font pas attendre.
+async function warm(langs) {
+  if (!installed()) return false;
+  for (const lang of (langs || []).filter(supports)) {
+    await spelling('Bonjour', lang).catch(() => {});
+    await check('Bonjour à tous.', lang).catch(() => {});
+  }
+  return true;
 }
 
 function toErrors(text, answer) {
@@ -357,4 +414,4 @@ function install(onProgress = () => {}) {
 
 const isInstalling = () => !!installing;
 
-module.exports = { LT_VERSION, DOWNLOADS, TRIM_LEVEL, trimLanguages, trimAll, find, installed, supports, check, toErrors, stop, install, isInstalling, userDir };
+module.exports = { LT_VERSION, DOWNLOADS, TRIM_LEVEL, trimLanguages, trimAll, find, installed, supports, check, toErrors, spelling, toSpelling, warm, stop, install, isInstalling, userDir };

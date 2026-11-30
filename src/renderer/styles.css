@@ -737,8 +737,13 @@ kbd { font-family: Consolas, "JetBrains Mono", monospace; font-size: calc(11px *
 /* Notes de bas de page (à la fin du document) */
 #editor sup.ft-fn-ref { color: var(--accent); font-size: 0.72em; font-weight: 600; padding: 0 1px; cursor: pointer; user-select: none; }
 #editor .ft-footnotes { position: relative; margin: 2.4em 0 0; padding-top: 0.7em; font-size: 0.8em; line-height: 1.45; text-indent: 0; }
-/* Les notes restent plus petites que le texte, même si on y colle un texte d'une autre taille. */
-#editor .ft-footnotes li, #editor .ft-footnotes li * { font-size: inherit !important; }
+/* Les notes restent plus petites que le texte, même si on y colle un texte d'une autre taille.
+   Sauf les équations : leur dessin repose sur des tailles relatives (fractions, exposants, barres),
+   qu'une taille imposée à tout leur contenu brouillait (barres et primes en travers du texte). Elles
+   ont la taille du texte, plus lisible que celle de la note. */
+#editor .ft-footnotes li, #editor .ft-footnotes li :not(.ft-math, .ft-math *) { font-size: inherit !important; }
+#editor .ft-footnotes .ft-math { font-size: 1.25em; }
+#editor .ft-endnotes .ft-math { font-size: 1.136em; }
 #editor .ft-footnotes::before { content: ''; position: absolute; top: 0; left: 0; width: 30%; border-top: 1px solid var(--text-muted); }
 #editor .ft-footnotes ol { margin: 0; padding-left: 1.8em; }
 #editor .ft-footnotes li { position: relative; }
@@ -1072,10 +1077,14 @@ dialog p { margin: 0 0 12px; }
 .chars-scroll { max-height: min(430px, 64vh); overflow-y: auto; padding-right: 4px; }
 .chars-section { margin-bottom: 8px; }
 .chars-grid { display: grid; grid-template-columns: repeat(auto-fill, 30px); gap: 3px; }
-:is(#toolbar, #toolbar2, .tb-side) .chars-grid button.char { min-width: 0; width: 30px; height: 30px; padding: 0; font-family: Georgia, "Times New Roman", serif; font-size: calc(16px * var(--ui-scale)); border: 1px solid transparent; position: relative; }
+:is(#toolbar, #toolbar2, .tb-side) .chars-grid button.char { min-width: 0; width: 30px; height: 30px; padding: 0; font-family: "Tomatoes Maths", Georgia, "Times New Roman", serif; font-size: calc(16px * var(--ui-scale)); border: 1px solid transparent; position: relative; }
 :is(#toolbar, #toolbar2, .tb-side) .chars-grid button.char:hover { border-color: var(--border); background: var(--page); }
 :is(#toolbar, #toolbar2, .tb-side) .chars-grid button.char.named { grid-column: span 3; width: auto; font-family: inherit; font-size: calc(12px * var(--ui-scale)); color: var(--text-muted); border-color: var(--border); }
 :is(#toolbar, #toolbar2, .tb-side) .chars-grid button.char.fav::after { content: '★'; position: absolute; top: -1px; right: 1px; font-size: calc(8px * var(--ui-scale)); color: var(--accent); }
+.chars-maths details { margin: 2px 0 6px; }
+.chars-maths summary { cursor: pointer; font-size: calc(12px * var(--ui-scale)); color: var(--text-muted); padding: 2px 0; user-select: none; }
+.chars-maths summary:hover { color: var(--text); }
+.chars-maths details[open] > summary { margin-bottom: 4px; }
 .chars-hint { font-size: calc(12px * var(--ui-scale)); color: var(--text-muted); margin: 0 0 8px; }
 :is(#toolbar, #toolbar2, .tb-side) .chars-all { width: 100%; margin-top: 8px; height: 28px; font-size: calc(13px * var(--ui-scale)); border-color: var(--border); }
 

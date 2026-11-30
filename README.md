@@ -45,8 +45,9 @@ ligne nécessaire.
 - Documents de plusieurs centaines de pages.
 
 **Relecture et aide à la rédaction**
-- Orthographe (Hunspell) en français, anglais, allemand, espagnol, italien et portugais ; plusieurs langues
-  dans un même document.
+- Orthographe en français, anglais, allemand, espagnol, italien et portugais (LanguageTool s'il est installé,
+  Hunspell sinon) ; plusieurs langues dans un même document ; dictionnaires des noms propres, des mots
+  nouveaux et des abréviations du projet.
 - Grammaire avec LanguageTool, exécuté localement.
 - Synonymes, doublons, lisibilité, vérification de la cohérence (noms, dates).
 - Aide au texte : reformulation, synonymes, résumé et statistiques de lisibilité (modèle de langage local pour la reformulation et le résumé)

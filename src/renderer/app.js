@@ -1382,7 +1382,7 @@
       download: 'Téléchargement…',
       extract: 'Installation des fichiers…',
       start: 'Premier démarrage…',
-      done: 'Installé. La grammaire est vérifiée par LanguageTool.',
+      done: 'Installé. L’orthographe et la grammaire sont vérifiées par LanguageTool.',
       error: 'Installation impossible.'
     };
     const finished = p.step === 'done' || p.step === 'error';

@@ -1,4 +1,4 @@
-// Dictionnaire personnel modifié à la main : ajout reconnu sans rechargement, retrait pris en compte.
+// Dictionnaire des mots nouveaux modifié à la main : ajout reconnu sans rechargement, retrait pris en compte.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
@@ -6,7 +6,7 @@ module.exports = async ({ electron }) => {
   const { handlers, sent } = electron._test;
   const call = (ch, ...a) => handlers.get(ch)({}, ...a);
   const lib = await call('library:load');
-  const file = path.join(path.dirname(lib.folder), '..', 'Dictionnaire personnel.txt');
+  const file = path.join(path.dirname(lib.folder), '..', 'Dictionnaire - mots nouveaux.txt');
   await call('spell:add', 'Zorglubien');
   await new Promise((r) => setTimeout(r, 2200));
   const changes0 = sent.filter((s) => s[0] === 'spell:changed').length;

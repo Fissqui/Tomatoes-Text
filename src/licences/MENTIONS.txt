@@ -33,6 +33,8 @@ Archivo, Atkinson Hyperlegible, Caveat, Crimson Pro, EB Garamond, Inter, JetBrai
 Libre Baskerville, Literata, Lora, Merriweather, Montserrat, Nunito, Open Sans, Playfair Display,
 Roboto, Source Serif 4                   SIL Open Font License 1.1   src/renderer/fonts/LICENCES.txt
   Le dossier statiques/ contient des graisses fixes tirées de ces polices, sous la même licence.
+STIX Two Math (lettres mathématiques)    SIL Open Font License 1.1   src/renderer/fonts/LICENCES.txt
+  © The STIX Fonts Project Authors ; seules les lettres mathématiques sont gardées.
 Polices KaTeX (formules, avec MathLive)  SIL Open Font License 1.1 / MIT
 Foxit (aperçu PDF, avec pdf.js)          BSD          src/renderer/vendor/pdfjs/standard_fonts/LICENSE_FOXIT
 Liberation Sans (aperçu PDF)             SIL Open Font License 1.1
