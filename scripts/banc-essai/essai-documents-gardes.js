@@ -33,6 +33,9 @@ module.exports = async ({ page }) => {
     window.__reads = [];
     const orig = window.frameText.readDoc;
     window.frameText.readDoc = (f) => { window.__reads.push(f); return orig(f); };
+    // (Ouverture avec les images à part, 2.5.39.)
+    const parts = window.frameText.openDocParts;
+    if (parts) window.frameText.openDocParts = (f) => { window.__reads.push(f); return parts(f); };
   });
   const open = async (title) => {
     if (await v(() => !document.getElementById('welcome').hidden)) await page.keyboard.press('Escape');

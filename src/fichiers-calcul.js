@@ -101,13 +101,58 @@ function versionOf(doc) {
 // Images reçues avec un enregistrement (app.js packDoc) : gardées pour les enregistrements suivants, dont
 // le texte ne porte que leurs références.
 const savedImages = new Map(); // ftimg-<session>-<n> -> data:…
+// Mémoire bornée : les plus anciennes images sont oubliées au-delà de 400 millions de caractères (un
+// enregistrement qui en a besoin reçoit FT_IMAGES et la fenêtre les renvoie).
+const SAVED_MAX = 400e6;
+let savedSize = 0;
+function keepImage(id, data) {
+  const old = savedImages.get(id);
+  if (old !== undefined) { savedSize -= old.length; savedImages.delete(id); }
+  savedImages.set(id, data);
+  savedSize += data.length;
+  for (const [k, v] of savedImages) {
+    if (savedSize <= SAVED_MAX || k === id) break;
+    savedImages.delete(k);
+    savedSize -= v.length;
+  }
+}
 
 // (Image en binaire : data:…;base64, refait ; sinon les données telles quelles.)
 function image(id, head, data) {
   if (!/^ftimg-[a-z0-9]+-\d+$/.test(String(id))) return;
-  if (!data) { savedImages.set(id, String(head)); return; }
+  if (!data) { keepImage(id, String(head)); return; }
   const bytes = ArrayBuffer.isView(data) ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : Buffer.from(new Uint8Array(data));
-  savedImages.set(id, head + bytes.toString('base64'));
+  keepImage(id, head + bytes.toString('base64'));
+}
+
+// Ouverture d'un document, images à part (comme les parties d'un fichier Word ou LibreOffice) : le texte
+// envoyé à la fenêtre ne porte que leurs références (ftimg-w<session>-<n>), et chaque image arrive à part,
+// en binaire (affichée sans être décodée par la fenêtre) avec ses données (texte enregistré, exports).
+// Gardées ici, elles ne sont pas renvoyées au premier enregistrement. Le fichier ne change pas de format.
+const openSession = 'w' + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+let openCount = 0;
+const openIds = new Map(); // data:… -> référence (une image déjà ouverte garde la sienne)
+async function readDocParts(file) {
+  const doc = await readJson(file, null);
+  if (!isFrameTextDoc(doc)) return { doc };
+  const images = [];
+  const seen = new Set();
+  doc.content.html = doc.content.html.replace(/(<img\b[^>]*?\ssrc=")(data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{1024,})"/gi, (all, before, data) => {
+    let id = openIds.get(data);
+    if (!id || savedImages.get(id) !== data) {
+      id = `ftimg-${openSession}-${++openCount}`;
+      openIds.set(data, id);
+      keepImage(id, data);
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      images.push({ id, data, bytes: Buffer.from(data.slice(data.indexOf(',') + 1), 'base64') });
+    }
+    return before + id + '"';
+  });
+  // (Références des images oubliées.)
+  for (const [data, id] of openIds) if (!savedImages.has(id)) openIds.delete(data);
+  return { doc, images };
 }
 
 function unpackImages(doc) {
@@ -115,14 +160,17 @@ function unpackImages(doc) {
   const session = doc.imageSession;
   delete doc.images;
   delete doc.imageSession;
-  if (sent && typeof sent === 'object') for (const [id, data] of Object.entries(sent)) savedImages.set(id, data);
+  if (sent && typeof sent === 'object') for (const [id, data] of Object.entries(sent)) keepImage(id, String(data));
   const html = doc.content && doc.content.html;
-  if (!session || typeof html !== 'string' || !/^ftimg-[a-z0-9]+$/.test(session) || !html.includes(session)) return;
+  if (typeof html !== 'string' || !html.includes('ftimg-')) return;
+  const own = session && /^ftimg-[a-z0-9]+$/.test(session) ? session + '-' : null;
   let missing = false;
-  doc.content.html = html.replace(new RegExp(session + '-\\d+', 'g'), (id) => {
+  // Références de la fenêtre (session de l'enregistrement) et des ouvertures (ftimg-w…).
+  doc.content.html = html.replace(/ftimg-[a-z0-9]+-\d+/g, (id) => {
     const data = savedImages.get(id);
-    if (!data) missing = true;
-    return data || id;
+    if (data) return data;
+    if ((own && id.startsWith(own)) || /^ftimg-w[a-z0-9]{8}-\d+$/.test(id)) missing = true;
+    return id;
   });
   if (missing) throw new Error('FT_IMAGES');
 }
@@ -133,4 +181,4 @@ function writeDoc(file, doc) {
   return writeJson(file, doc);
 }
 
-module.exports = { readJson, writeJson, docEntry, docLinks, isFrameTextDoc, versionInfo, versionOf, fingerprint, countWords, image, unpackImages, writeDoc };
+module.exports = { readJson, writeJson, docEntry, docLinks, isFrameTextDoc, versionInfo, versionOf, fingerprint, countWords, image, unpackImages, writeDoc, readDocParts };

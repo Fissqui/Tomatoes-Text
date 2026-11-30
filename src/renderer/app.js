@@ -683,8 +683,11 @@
     const kept = await takeKept(fileName);
     keepOpen();
     let doc;
+    let shown = null;
     try {
-      doc = kept ? kept.doc : await api.readDoc(fileName);
+      if (kept) doc = kept.doc;
+      else if (api.openDocParts && window.FTLayout.adoptParts) ({ doc, shown } = window.FTLayout.adoptParts(await api.openDocParts(fileName)));
+      else doc = await api.readDoc(fileName);
     } catch (err) {
       flash("Impossible d'ouvrir ce document.");
       await reloadLibrary();
@@ -696,7 +699,7 @@
     showName();
     window.FTTheme.load(doc.settings);
     window.FTLang.load(doc.settings);
-    window.FTEditor.load(doc, kept && kept.pmDoc);
+    window.FTEditor.load(doc, kept && kept.pmDoc, shown);
     showPage(true);
     window.FTTags.load(doc.tags);
     window.FTToc.refresh();

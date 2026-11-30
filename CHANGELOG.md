@@ -137,6 +137,10 @@ nom. Le détail de chaque version publiée figure sur la
   tous les 120 ms pendant le défilement).
 - Trois derniers documents quittés gardés ouverts : y revenir ne relit pas le fichier, tant qu'il n'a pas
   changé sur le disque entre-temps. Retour à un chapitre de 13 Mo d'images en 0,1 s environ.
+- Images à part à l'ouverture, comme les parties d'un fichier Word ou LibreOffice : le texte arrive sans
+  les données des images, qui arrivent à part, prêtes à afficher, et ne sont plus renvoyées au premier
+  enregistrement. Le format des fichiers ne change pas. Un chapitre de 13 Mo d'images s'ouvre en 0,16 s
+  environ au lieu de 0,27 s.
 
 ## 2.4 « Corbarino » — novembre 2026
 

@@ -1256,10 +1256,11 @@
   };
 
   window.FTEditor = {
-    // kept : texte du document déjà préparé (document gardé ouvert, app.js keepOpen), repris tel quel.
-    load(doc, kept) {
+    // kept : texte du document déjà préparé (document gardé ouvert, app.js keepOpen), repris tel quel ;
+    // shown : texte à afficher, images déjà en adresses blob: (layout.js adoptParts).
+    load(doc, kept, shown) {
       if (window.FTObjets && window.FTObjets.abandon) window.FTObjets.abandon();
-      const html = (doc.content && doc.content.html) || '';
+      const html = shown || (doc.content && doc.content.html) || '';
       lastHtml = html;
       loading = true;
       let pmDoc = kept && kept.type && kept.type.schema === schema ? kept : null;

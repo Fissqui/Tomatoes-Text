@@ -19,6 +19,18 @@ require(path.join(SRC, 'main.js'));
 electron.app._ready();
 const { chromium } = require('playwright');
 
+// Octets (Buffer, Uint8Array) rendus à la fenêtre en Uint8Array, comme par l'IPC d'Electron.
+function bytesOut(x) {
+  if (x instanceof Uint8Array) return { __ftBytes: Buffer.from(x.buffer, x.byteOffset, x.byteLength).toString('base64') };
+  if (Array.isArray(x)) return x.map(bytesOut);
+  if (x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype) {
+    const o = {};
+    for (const k of Object.keys(x)) o[k] = bytesOut(x[k]);
+    return o;
+  }
+  return x;
+}
+
 async function boot({ scenario }) {
   await new Promise((r) => setTimeout(r, 300));
   const browser = await chromium.launch();
@@ -32,7 +44,7 @@ async function boot({ scenario }) {
     const fn = handlers.get(ch);
     if (!fn) throw new Error('no handler ' + ch);
     const res = await fn({ sender: { send: (c, ...a) => emit(c, a) } }, ...args);
-    return res === undefined ? null : JSON.parse(JSON.stringify(res));
+    return res === undefined ? null : JSON.parse(JSON.stringify(bytesOut(res)));
   });
   await page.exposeFunction('__ipcSend', (ch, args) => {
     calls.push(ch);
@@ -43,11 +55,19 @@ async function boot({ scenario }) {
   const preload = fs.readFileSync(path.join(SRC, 'preload.js'), 'utf8');
   await page.addInitScript(`(() => {
     const on = {};
+    const bytesIn = (x) => {
+      if (Array.isArray(x)) return x.map(bytesIn);
+      if (x && typeof x === 'object') {
+        if (typeof x.__ftBytes === 'string') { const b = atob(x.__ftBytes); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+        for (const k of Object.keys(x)) x[k] = bytesIn(x[k]);
+      }
+      return x;
+    };
     window.__ftEmit = (ch, args) => (on[ch] || []).forEach((cb) => cb({}, ...args));
     const require = () => ({
       contextBridge: { exposeInMainWorld: (k, v) => { window[k] = v; } },
       ipcRenderer: {
-        invoke: (ch, ...a) => window.__ipcInvoke(ch, a),
+        invoke: (ch, ...a) => window.__ipcInvoke(ch, a).then(bytesIn),
         send: (ch, ...a) => { window.__ipcSend(ch, a); },
         on: (ch, cb) => { (on[ch] = on[ch] || []).push(cb); }
       }

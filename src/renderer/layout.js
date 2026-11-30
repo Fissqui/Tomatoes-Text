@@ -122,6 +122,31 @@
   // Processus principal sans ces images : tout est renvoyé.
   const resetImages = () => imgSent.clear();
 
+  // Document ouvert avec ses images à part (main.js doc:open) : chaque image devient une adresse blob:
+  // faite de ses octets (sans décodage ici), déjà connue du processus principal (pas renvoyée au premier
+  // enregistrement). Rend le document, avec son texte complet comme dans le fichier, et le texte à afficher.
+  function adoptParts(parts) {
+    const doc = parts.doc;
+    const list = parts.images || [];
+    if (!list.length) return { doc, shown: null };
+    const found = new Map();
+    for (const { id, data, bytes } of list) {
+      let url = urls.get(data);
+      if (!url) {
+        const blob = new Blob([bytes], { type: (/^data:([^;,]+)/.exec(data) || [])[1] || 'image/png' });
+        url = URL.createObjectURL(blob);
+        blobs.set(url, blob);
+        images.set(url, data);
+        urls.set(data, url);
+      }
+      if (!imgIds.has(url)) { imgIds.set(url, id); imgSent.add(id); }
+      found.set(id, url);
+    }
+    const shown = doc.content.html.replace(/ftimg-w[a-z0-9]{8}-\d+/g, (id) => found.get(id) || id);
+    doc.content = { ...doc.content, html: serialize(shown) };
+    return { doc, shown };
+  }
+
   const readFile = (file) => new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(r.result);
@@ -2109,6 +2134,7 @@
     packImages,
     sendImages,
     resetImages,
+    adoptParts,
     wrapMenu,
     zoneMenu,
     columnItems: selectionItems,

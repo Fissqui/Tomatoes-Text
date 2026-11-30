@@ -592,6 +592,13 @@ ipcMain.handle('doc:read', async (_e, fileName) => {
   return doc;
 });
 
+// Ouverture d'un document dans la fenêtre : images à part (fichiers-calcul.js readDocParts).
+ipcMain.handle('doc:open', async (_e, fileName) => {
+  const parts = await fichiers.call('readDocParts', [inLibrary(fileName)]);
+  if (!isFrameTextDoc(parts.doc)) throw new Error('Ce fichier ne peut pas être lu.');
+  return parts;
+});
+
 // Empreinte du fichier (date de modification et taille) : un document gardé ouvert par la fenêtre est
 // repris tel quel tant qu'elle n'a pas changé. null si le fichier n'existe plus.
 ipcMain.handle('doc:stamp', async (_e, fileName) => {

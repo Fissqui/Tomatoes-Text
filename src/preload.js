@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('frameText', {
   createDoc: (title) => ipcRenderer.invoke('doc:create', title),
   readDoc: (fileName) => ipcRenderer.invoke('doc:read', fileName),
   docStamp: (fileName) => ipcRenderer.invoke('doc:stamp', fileName),
+  openDocParts: (fileName) => ipcRenderer.invoke('doc:open', fileName),
   saveDoc: (fileName, doc) => ipcRenderer.invoke('doc:save', fileName, doc),
   saveImage: (id, head, data) => ipcRenderer.invoke('doc:image', id, head, data),
   deleteDoc: (fileName) => ipcRenderer.invoke('doc:delete', fileName),
