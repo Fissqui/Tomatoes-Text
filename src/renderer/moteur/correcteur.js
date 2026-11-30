@@ -424,8 +424,10 @@
     paintTimer = setTimeout(paint, ms);
   }
 
+  let lastPaint = 0;
   function paint() {
     clearTimeout(paintTimer);
+    lastPaint = performance.now();
     if (!marks) return;
     const next = { spell: [], grammar: [], double: [] };
     spots = [];
@@ -1074,7 +1076,16 @@
     // Nouveau découpage, blocs affichés après un défilement : surlignages refaits.
     let raf = 0;
     const paintSoon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
-    workspace.addEventListener('scroll', paintSoon, { passive: true });
+    // Pendant un défilement : au plus tous les 120 ms (les soulignements déjà posés suivent le texte d'eux-mêmes ;
+    // seuls ceux des blocs qui viennent de s'afficher attendent un peu).
+    let scrollTimer = 0;
+    const paintOnScroll = () => {
+      if (raf || scrollTimer) return;
+      const wait = 120 - (performance.now() - lastPaint);
+      if (wait <= 0) paintSoon();
+      else scrollTimer = setTimeout(() => { scrollTimer = 0; paintSoon(); }, wait);
+    };
+    workspace.addEventListener('scroll', paintOnScroll, { passive: true });
     if (window.FTVisibles) window.FTVisibles.onLayout(paintSoon);
 
     // (Avant les autres menus du clic droit.)

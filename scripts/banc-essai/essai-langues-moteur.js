@@ -396,6 +396,7 @@ module.exports = async ({ page, electron }) => {
   const first = await timed();
   const again = await timed();
   await page.waitForTimeout(2500);
+  await page.waitForFunction(() => !window.FTVisibles.measuring(), null, { timeout: 30000 });
   const info = await v(() => ({ pages: document.querySelectorAll('.pg-sheet').length, blocks: window.FTMoteur.view.state.doc.childCount, words: window.FTEditor.countWords().words }));
   assert.ok(info.pages > 250, 'pages ' + info.pages);
   ok(`${info.pages} pages (${info.words} mots, ${info.blocks} blocs) : première vérification ${first} ms, revérification sans changement ${again} ms`);

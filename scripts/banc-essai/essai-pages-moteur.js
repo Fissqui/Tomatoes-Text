@@ -29,6 +29,8 @@ module.exports = async ({ page }) => {
       window.FTNotes.sync();
     }, [html, mode, pages]);
     await frames(3);
+    // Pages hors de l'écran mesurées pendant les temps morts (2.5.37).
+    await page.waitForFunction(() => !window.FTVisibles.measuring(), null, { timeout: 30000 });
     // Numéros des légendes et renvois refaits (un instant après l'ouverture), comme dans la version 1.7.
     await page.evaluate(() => window.FTGeneres && window.FTGeneres.now());
     await frames(3);
@@ -308,10 +310,15 @@ module.exports = async ({ page }) => {
     return performance.now() - t0;
   });
   await frames(3);
+  // (Version 2.5.37 : les pages hors de l'écran sont mesurées en arrière-plan ; le compte se complète.)
+  const t2 = Date.now();
+  await page.waitForFunction(() => !window.FTVisibles.measuring(), null, { timeout: 30000 });
+  await frames(3);
+  const bg = Date.now() - t2;
   const big = await sheets();
   assert(big > 250, 'pages : ' + big);
   await page.evaluate(() => { const w = document.getElementById('workspace'); w.scrollTop = w.scrollHeight / 2; });
   await frames(3);
   assert.deepStrictEqual(await misplaced(), [], 'lignes hors des pages (milieu du long document)');
-  ok(`très long document : ${big} pages, passage en mode avancé en ${Math.round(t)} ms`);
+  ok(`très long document : ${big} pages, passage en mode avancé en ${Math.round(t)} ms, pages hors de l’écran mesurées en ${bg} ms`);
 };

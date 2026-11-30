@@ -352,7 +352,11 @@
       if (s) return s.h;
       return m.height + Math.max(m.mb, 9.6);
     }
-    return s ? s.h : estimate(nodes[i]);
+    if (s) return s.h;
+    // (Place mesurée avant de tout remesurer — polices chargées, retour du mode lecture — : plus juste
+    // que l'estimation d'après le texte, en attendant la nouvelle mesure.)
+    const old = slots.get(nodes[i]);
+    return old ? old.h : estimate(nodes[i]);
   }
   // Mesure d'un bloc pour le découpage (estimée d'après sa place s'il n'a jamais été affiché).
   function measOf(i) {
@@ -966,6 +970,7 @@
   }
   function measureBlockNow(i, k, wide, here) {
     const el = els[i];
+    draw(el);
     // (Une marge posée par le moteur fausserait aussi la mesure des marges du bloc ; une zone en colonnes
     // se mesure sur une copie mise en une colonne.)
     const plain = !wide && !el.classList.contains('ft-cols') && !el.hasAttribute(FAR) && !el.querySelector('.ft-pg-gap') && !el.hasAttribute(SP) && !el.hasAttribute(SB) && !el.hasAttribute(ALT);
@@ -1006,6 +1011,12 @@
         }
       });
     }
+    return finishMeasure(i, m, map, beside);
+  }
+  // Mesure relevée sur le bloc ou sur sa copie (map : élément de la copie → élément du bloc) : endroits de
+  // coupure rapportés aux positions du texte.
+  function finishMeasure(i, m, map, beside) {
+    const el = els[i];
     const base = starts[i];
     const units = [];
     for (const u of m.units) {
@@ -1069,6 +1080,7 @@
     const ck = rel + ':' + line;
     if (cache.map.has(ck)) return cache.map.get(ck);
     const el = els[i];
+    draw(el);
     const tb = view.nodeDOM(starts[i] + rel);
     if (!tb || !el.contains(tb)) return null;
     let pos = null;
@@ -1121,6 +1133,9 @@
     return rel2;
   }
 
+  // Équations dessinées à la demande (moteur/formules.js) : celles d'un bloc qui s'affiche ou se mesure.
+  const draw = (el) => { const F = window.FTFormuleVue; if (F && F.lazyLeft()) F.drawLazy(el); };
+
   // Un passage : blocs affichés ou retirés, coupures dessinées, mesures, places ajustées au pixel près.
   // Renvoie true si les mesures ont changé le découpage des blocs affichés (un autre passage suit).
   function apply(ranges) {
@@ -1165,7 +1180,7 @@
       last = i;
     }
     mutate(() => {
-      for (const el of now) if (el.hasAttribute(FAR)) el.removeAttribute(FAR);
+      for (const el of now) { if (el.hasAttribute(FAR)) el.removeAttribute(FAR); draw(el); }
       for (const el of shownBefore) if (!now.has(el)) el.setAttribute(FAR, '');
       for (const el of fresh) { if (!now.has(el)) el.setAttribute(FAR, ''); }
       fresh = [];
@@ -1376,8 +1391,12 @@
     return s;
   }
 
-  // Mode avancé : tous les blocs mesurés d'un coup, affichés tels qu'ils sont sans pages (à l'ouverture,
-  // au passage en mode avancé, quand la largeur du texte ou les polices changent).
+  // Mode avancé : tout remesurer (à l'ouverture, au passage en mode avancé, quand la largeur du texte ou les
+  // polices changent). Les blocs sont mesurés tels qu'ils sont sans pages. Un document court l'est d'un coup.
+  // Un long document fait comme Word et LibreOffice : les blocs affichés (l'écran) sont mesurés tout de
+  // suite, les autres gardent une place estimée et sont mesurés ensuite, par petits morceaux, quand le
+  // logiciel ne fait rien d'autre (measureLater) ; le nombre de pages se complète au fil de ces mesures, et
+  // l'écran ne bouge pas.
   const measureAll = () => flat(measureAllNow);
   function measureAllNow() {
     needAll = false;
@@ -1388,32 +1407,21 @@
       setDecorations([]);
       mutate(() => {
         for (const el of mount.querySelectorAll(MARKED)) {
-          for (const at of MARKS) el.removeAttribute(at);
+          for (const at of MARKS) if (virtual ? at !== FAR : true) el.removeAttribute(at);
         }
       });
       counterSheet.textContent = '';
       // (Blocs refaits par le moteur en retirant les intercalaires : la liste des éléments est refaite.)
       if (els.some((el) => !el.isConnected)) collect();
-      shownBefore = new Set(els);
+      shownBefore = new Set(els.filter((el) => !el.hasAttribute(FAR)));
       shownList = null;
       marked = new Set();
       fresh = [];
-      const k = zoom();
       measuredWidth = mount.clientWidth;
       fullGen = gen;
-      const mtop = mount.getBoundingClientRect().top;
-      const n = nodes.length;
-      const tops = els.map((el) => (el.getBoundingClientRect().top - mtop) / k);
-      const bottom = (mount.getBoundingClientRect().bottom - mtop) / k;
-      head = n ? tops[0] : 0;
-      for (let i = 0; i < n; i++) {
-        if (looseNode(nodes[i])) continue;
-        // (Jusqu'au bloc suivant dans le fil du texte : un objet devant ou derrière n'y est pas.)
-        let j = i + 1;
-        while (j < n && looseNode(nodes[j])) j++;
-        if (imagesReady(els[i])) slots.set(nodes[i], { h: (j < n ? tops[j] : bottom) - tops[i], next: nodes[i + 1] || null, gen });
-        meas.set(nodes[i], measureBlock(i, k));
-      }
+      const shown = [];
+      for (let i = 0; i < els.length; i++) if (!els[i].hasAttribute(FAR)) { draw(els[i]); shown.push(i); }
+      measureInFlow(shown, (i) => !looseNode(nodes[i]));
       for (const f of floats) floatH.delete(nodes[f]);
     } finally {
       busy = false;
@@ -1423,6 +1431,182 @@
     lastKey = '';
     relayout();
     update(true);
+    if (virtual) measureLater();
+  }
+  // Mesure de blocs affichés à la suite les uns des autres, sans pages ni marges posées : leur place (jusqu'au
+  // bloc suivant, s'il est affiché juste après) et leurs endroits de coupure. (want(i) : bloc à mesurer.)
+  function measureInFlow(list, want) {
+    if (!list.length) return;
+    const k = zoom();
+    const n = nodes.length;
+    const mtop = mount.getBoundingClientRect().top;
+    const top = new Map(list.map((i) => [i, (els[i].getBoundingClientRect().top - mtop) / k]));
+    const bottom = (mount.getBoundingClientRect().bottom - mtop) / k;
+    if (top.has(0)) head = top.get(0);
+    for (const i of list) {
+      if (!want(i)) continue;
+      // (Jusqu'au bloc suivant dans le fil du texte : un objet devant ou derrière n'y est pas.)
+      let j = i + 1;
+      while (j < n && looseNode(nodes[j]) && top.has(j)) j++;
+      const end = j < n ? (top.has(j) && !els[j].hasAttribute(SP) ? top.get(j) : null) : bottom;
+      if (end !== null && imagesReady(els[i])) slots.set(nodes[i], { h: end - top.get(i), next: nodes[i + 1] || null, gen });
+      meas.set(nodes[i], measureBlock(i, k));
+    }
+  }
+
+  // ----- Mesures en arrière-plan (long document, mode avancé) -----
+  // Blocs jamais mesurés depuis la dernière remise à zéro, du début à la fin du texte : chaque passage
+  // affiche une suite de blocs retirés le temps de la mesure (une seule mise en page pour toute la suite,
+  // rien n'est peint entre-temps), puis refait le découpage en gardant l'écran à sa place.
+  const SLICE = 12;         // ms de mesures par passage au moins (plus quand le logiciel n'a rien d'autre à faire)
+  let run = 24;             // blocs mesurés ensemble (suit le temps que prend un bloc : 8 à 200)
+  let perBlock = 0.4;       // ms par bloc mesuré (moyenne glissante)
+  let lastRelayout = 0;
+  let bgGen = 0;            // remise à zéro en cours
+  let bgNext = 0;           // premier bloc pas encore vu
+  let bgTimer = 0;
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(() => fn({ timeRemaining: () => SLICE }), 30));
+  function measureLater() {
+    bgGen = gen;
+    bgNext = 0;
+    later();
+  }
+  function later() { if (!bgTimer) bgTimer = idle(backgroundStep, { timeout: 150 }); }
+  const unmeasured = (i) => !looseNode(nodes[i]) && !current(meas.get(nodes[i]));
+  const hidden = (i) => { const el = els[i]; return !!el && el.isConnected && el.hasAttribute(FAR) && !el.hasAttribute(ALT); };
+  // Blocs touchés par une image habillée ou une lettrine (le bloc f et ceux d'après, à côté d'elle) :
+  // mesurés avec elle, dans le fil du texte.
+  const zoneEnd = (f) => Math.max(reach(f), f + 6);
+  // Une suite à mesurer à partir du bloc i : [i, j[ (j === i : rien à mesurer ici).
+  function runFrom(i) {
+    const n = nodes.length;
+    let j = i;
+    let min = 0;
+    while (j < n && (j - i < run || j < min) && unmeasured(j) && hidden(j)) {
+      if (floats.includes(j)) min = Math.max(min, zoneEnd(j) + 1);
+      j++;
+    }
+    return j;
+  }
+  function backgroundStep(deadline) {
+    bgTimer = 0;
+    if (bgGen !== gen || !paged || off || !lay || spreading()) return;
+    if (busy || held || mount.offsetParent === null || (pagesApi && pagesApi.pending())) { later(); return; }
+    if (nodes.length !== view.state.doc.childCount || els.some((el) => !el.isConnected)) { collect(); bgNext = 0; }
+    const t0 = performance.now();
+    const budget = Math.min(40, Math.max(SLICE, deadline && deadline.timeRemaining ? deadline.timeRemaining() - 2 : SLICE));
+    const lastShown = shownList && shownList.length ? shownList[shownList.length - 1][0] : -1;
+    let changed = false;
+    busy = true;
+    try {
+      flat(() => {
+        while (bgNext < nodes.length && performance.now() - t0 < budget) {
+          const i = bgNext;
+          run = Math.max(8, Math.min(200, Math.floor((budget - (performance.now() - t0)) / perBlock)));
+          const j = unmeasured(i) ? runFrom(i) : i;
+          // (Bloc affiché : mesuré là où il est.)
+          if (j === i) { bgNext++; continue; }
+          const t = performance.now();
+          measureRun(i, j - 1);
+          perBlock = 0.7 * perBlock + 0.3 * Math.max(0.05, (performance.now() - t) / (j - i));
+          bgNext = j;
+          if (i <= lastShown) changed = 'above';
+          else if (!changed) changed = true;
+        }
+      });
+    } finally {
+      busy = false;
+    }
+    const done = bgNext >= nodes.length;
+    // Découpage refait si l'écran en dépend (blocs d'au-dessus), sinon de temps en temps (nombre de pages) et à la fin.
+    if (changed && (changed === 'above' || done || performance.now() - lastRelayout > 400)) {
+      lastRelayout = performance.now();
+      keepingView(() => relayout());
+    }
+    if (!done) later();
+  }
+  // Découpage refait sans que l'écran bouge : si la place des blocs d'au-dessus a changé, le défilement suit.
+  function keepingView(fn) {
+    const first = shownList && shownList.length ? shownList[0][0] : null;
+    const before = first !== null && lay ? lay.R[first] : null;
+    fn();
+    if (before !== null && lay && first < nodes.length) {
+      const d = (lay.R[first] - before) * zoom();
+      if (Math.abs(d) > 0.5) workspace.scrollTop += d;
+    }
+    lastKey = '';
+    update(true);
+  }
+  // Mesure des blocs a…b (retirés de l'affichage) : affichés le temps de la mesure, avec le bloc suivant
+  // (pour la place du dernier) et, s'ils sont à côté d'une image habillée, depuis le bloc de l'image.
+  function measureRun(a, b) {
+    const n = nodes.length;
+    let first = a;
+    for (const f of floats) if (f < first && a <= zoneEnd(f)) first = f;
+    const last = Math.min(b + 1, n - 1);
+    const list = [];
+    for (let i = first; i <= last; i++) list.push(i);
+    const wasHidden = list.filter((i) => els[i].hasAttribute(FAR));
+    const counts = [0, 0, 0, 0, 0];
+    for (let c = 0; c < first; c++) countHeadings(nodes[c], counts);
+    const el0 = els[first];
+    const css = el0.style.getPropertyValue('counter-set');
+    mutate(() => {
+      for (const i of wasHidden) els[i].removeAttribute(FAR);
+      for (const i of list) draw(els[i]);
+      // (Numéros des titres : ceux du texte à cet endroit.)
+      if (!el0.hasAttribute(CS)) el0.style.setProperty('counter-set', counterValue(counts));
+    });
+    try {
+      measureInFlow(list, (i) => i >= a && i <= b && unmeasured(i));
+    } finally {
+      mutate(() => {
+        for (const i of wasHidden) els[i].setAttribute(FAR, '');
+        if (!el0.hasAttribute(CS)) {
+          if (css) el0.style.setProperty('counter-set', css);
+          else { el0.style.removeProperty('counter-set'); if (!el0.getAttribute('style')) el0.removeAttribute('style'); }
+        }
+      });
+    }
+  }
+  // Mesures faites jusqu'à la hauteur y du texte (et une hauteur d'écran au-delà) : avant d'y aller.
+  function measureUpTo(y) {
+    if (!paged || !lay || bgGen !== gen || off) return;
+    const k = zoom();
+    const limit = y / k + (workspace.clientHeight / k) * (1 + MARGIN);
+    // Bloc à cet endroit : il reste à l'écran une fois les blocs d'au-dessus mesurés (le défilement suit).
+    const R0 = lay.R;
+    let lo = 0;
+    let hi = nodes.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (R0[mid] <= y / k) lo = mid; else hi = mid - 1; }
+    const anchor = lo;
+    const before = R0[anchor];
+    let changed = false;
+    let since = 0;
+    busy = true;
+    try {
+      flat(() => {
+        while (bgNext < nodes.length && lay.R[bgNext] < limit) {
+          const i = bgNext;
+          const j = unmeasured(i) ? runFrom(i) : i;
+          if (j === i) { bgNext++; continue; }
+          measureRun(i, j - 1);
+          since += j - i;
+          bgNext = j;
+          changed = true;
+          if (since > 64) { relayout(); since = 0; }
+        }
+      });
+    } finally {
+      busy = false;
+    }
+    if (changed) {
+      relayout();
+      const d = (lay.R[anchor] - before) * k;
+      if (Number.isFinite(d) && Math.abs(d) > 0.5) workspace.scrollTop += d;
+      lastKey = '';
+      update(true);
+    }
   }
 
   // ----- Pages qui restent en place (mode avancé) -----
@@ -1668,6 +1852,13 @@
   workspace.addEventListener('scroll', () => {
     if (!virtual) return;
     extra.clear();
+    // Mode avancé, saut au-delà des pages déjà mesurées (barre de défilement tirée, Ctrl+Fin…) : comme Word,
+    // les pages d'avant sont mesurées d'abord, sinon l'endroit atteint bougerait ensuite.
+    if (paged && lay && bgGen === gen && bgNext < nodes.length && !busy && !held) {
+      const k = zoom();
+      const bottom = (workspace.scrollTop + workspace.clientHeight * (1 + MARGIN)) / k;
+      if (lay.R[bgNext] < bottom) { measureUpTo(workspace.scrollTop); return; }
+    }
     update();
   }, { passive: true });
 
@@ -1853,7 +2044,7 @@
     decoSig = '';
     gapEls.clear();
     gapPositions = new Set();
-    if (off) return;
+    if (off) { for (const el of mount.children) draw(el); return; }
     // Le moteur peut garder des éléments du document précédent : leurs marques sont toutes reprises.
     const ok = collect() && nodes.length >= MIN_BLOCKS;
     if (ok) {
@@ -1870,6 +2061,7 @@
       }
     });
     nat = null;
+    for (const el of els) if (!el.hasAttribute(FAR)) draw(el);
     shownBefore = new Set(els.filter((el) => !el.hasAttribute(FAR)));
     shownList = null;
     marked = new Set();
@@ -1883,6 +2075,10 @@
   let restyleFrame = 0;
   window.FTVisibles = {
     update: () => { lastKey = ''; update(); },
+    // Mesures en arrière-plan : faites jusqu'à la hauteur y du texte (avant d'y aller), ou toutes (essais).
+    measureUpTo: (y) => measureUpTo(y),
+    finishMeasures: () => measureUpTo(Infinity),
+    measuring: () => paged && (needAll || (bgGen === gen && bgNext < nodes.length)),
     // Tout remesurer (retour du mode lecture : blocs et notes ont pu y être mesurés avec ses styles).
     remeasure() {
       gen++;

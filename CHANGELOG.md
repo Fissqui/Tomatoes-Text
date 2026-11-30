@@ -129,6 +129,12 @@ nom. Le détail de chaque version publiée figure sur la
 - Thème Carmin : texte en 12 pt pour les nouveaux documents (les documents existants gardent leur taille).
 - Équations dans les notes de bas de page : dessin réparé (barres et primes ne passent plus en travers du texte,
   fractions empilées lisibles) et taille du texte, au lieu de la petite taille de la note.
+- Ouverture des longs documents et passage d'un document à l'autre plus rapides, comme dans Word et
+  LibreOffice : en mode avancé, les pages à l'écran sont mises en page tout de suite et les autres pendant les
+  temps morts (le nombre de pages se complète en une ou deux secondes, l'écran ne bouge pas) ; les équations
+  ne sont dessinées que lorsque leur page approche. Un chapitre de 77 pages et 380 équations s'ouvre en
+  0,35 s environ au lieu de 0,95 s. Défilement plus régulier (soulignements du correcteur refaits au plus
+  tous les 120 ms pendant le défilement).
 
 ## 2.4 « Corbarino » — novembre 2026
 

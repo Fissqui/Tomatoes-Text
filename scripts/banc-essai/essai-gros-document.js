@@ -103,10 +103,11 @@ module.exports = async ({ page }) => {
     document.querySelector('#mode-switch button[data-mode="avance"]').click();
     await new Promise((r) => setTimeout(r, 0));
     let last = -1;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 4000; i++) {
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       const n = document.querySelectorAll('.pg-sheet').length;
-      if (n === last && n > 1) break;
+      // (Mesures en arrière-plan, version 2.5.37 : jusqu'au bout du texte.)
+      if (n === last && n > 1 && !(window.FTVisibles.measuring && window.FTVisibles.measuring())) break;
       last = n;
     }
     return performance.now() - t;

@@ -31,16 +31,66 @@
   const views = new WeakMap();
   let active = null; // équation en cours de modification
 
+  // ----- Équations dessinées à la demande -----
+  // À l'ouverture d'un document, chaque équation n'est d'abord que son cadre (l'élément et ses réglages,
+  // sans son dessin) : son dessin, une soixantaine d'éléments, n'est posé que quand son bloc s'affiche ou est
+  // mesuré (moteur/visibles.js), comme l'aperçu d'une formule dans LibreOffice. Le texte enregistré garde
+  // toujours le dessin (il vient du document, pas de l'écran).
+  const LAZY = 'data-pm-lazy';
+  const lazyHtml = new WeakMap();
+  let lazyLeft = 0;
+  const OPENING = /^<(span|div)\b[^>]*>/;
+  function frame(html) {
+    const m = OPENING.exec(html || '');
+    if (!m || html.length < 300) return null;
+    const dom = fromHtml(m[0] + '</' + m[1] + '>');
+    if (!dom) return null;
+    dom.setAttribute(LAZY, '');
+    lazyHtml.set(dom, html);
+    lazyLeft++;
+    // (Une fois l'ouverture finie : dessinée tout de suite si son bloc reste affiché.)
+    queueMicrotask(() => {
+      if (!dom.hasAttribute(LAZY)) return;
+      if (!dom.isConnected) { dom.removeAttribute(LAZY); lazyHtml.delete(dom); lazyLeft--; return; }
+      if (!dom.closest('[data-pm-far]')) drawOne(dom);
+    });
+    return dom;
+  }
+  // Dessin absent (document importé, ancien document) : refait depuis le code.
+  // (Commentaires enregistrés sans leur dessin : refaits aussi.)
+  function finishDom(dom) {
+    const comLost = dom.tagName === 'DIV' && ((dom.dataset.comG && !dom.querySelector(':scope > .ft-eq-com-g')) || (dom.dataset.comD && !dom.querySelector(':scope > .ft-eq-com-d')));
+    if ((!dom.querySelector('.ML__latex') || comLost) && F()) F().drawInto(dom);
+  }
+  function drawOne(el) {
+    const html = lazyHtml.get(el);
+    el.removeAttribute(LAZY);
+    if (!html) return;
+    lazyHtml.delete(el);
+    lazyLeft--;
+    const full = fromHtml(html);
+    if (full) el.replaceChildren(...full.childNodes);
+    finishDom(el);
+  }
+  function drawLazy(root) {
+    if (!lazyLeft || !root || root.nodeType !== 1) return;
+    if (root.hasAttribute(LAZY)) drawOne(root);
+    for (const el of root.querySelectorAll('[' + LAZY + ']')) drawOne(el);
+  }
+  // (Filet de sécurité : tout bloc qui s'affiche a ses équations dessinées avant d'être peint.)
+  new MutationObserver((records) => {
+    if (!lazyLeft) return;
+    for (const r of records) if (r.target.parentNode === view.dom && !r.target.hasAttribute('data-pm-far')) drawLazy(r.target);
+  }).observe(view.dom, { attributes: true, subtree: true, attributeFilter: ['data-pm-far'] });
+
   // ----- Vue d'une équation -----
 
   function mathView(node, v, getPos) {
     let cur = node;
-    const dom = fromHtml(node.attrs.html) || document.createElement('span');
+    const lazy = M.isLoading && M.isLoading() ? frame(node.attrs.html) : null;
+    const dom = lazy || fromHtml(node.attrs.html) || document.createElement('span');
     dom.setAttribute('contenteditable', 'false');
-    // Dessin absent (document importé, ancien document) : refait depuis le code.
-    // (Commentaires enregistrés sans leur dessin : refaits aussi.)
-    const comLost = dom.tagName === 'DIV' && ((dom.dataset.comG && !dom.querySelector(':scope > .ft-eq-com-g')) || (dom.dataset.comD && !dom.querySelector(':scope > .ft-eq-com-d')));
-    if ((!dom.querySelector('.ML__latex') || comLost) && F()) F().drawInto(dom);
+    if (!lazy) finishDom(dom);
     let ed = null;
 
     const block = () => dom.tagName === 'DIV';
@@ -75,6 +125,7 @@
     // ins : structure posée dès l'ouverture (cases à remplir, la première sélectionnée).
     function begin(at, joined, ins) {
       if (ed || closed() || !ML || !F()) return false;
+      drawLazy(dom);
       if (active && active !== ctl) active.finish(null);
       const field = new ML.MathfieldElement();
       const latex = dom.dataset.latex || '';
@@ -878,6 +929,9 @@
   }), true);
 
   window.FTFormuleVue = {
+    // Équations pas encore dessinées sous root (bloc affiché ou mesuré) : dessinées.
+    drawLazy,
+    lazyLeft: () => lazyLeft,
     // Vues d'équation (moteur/generes.js pour raw_block, et raw_inline).
     isMath,
     isMathHtml,

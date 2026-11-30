@@ -281,6 +281,7 @@ module.exports = async ({ page }) => {
     return performance.now() - t;
   }, big);
   await page.waitForTimeout(3000);
+  await page.waitForFunction(() => !window.FTVisibles.measuring(), null, { timeout: 30000 });
   await v(() => window.FTGeneres.now());
   const stats = await v(() => {
     const ed = document.getElementById('editor');

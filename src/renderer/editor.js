@@ -1233,6 +1233,8 @@
     beforeUpdate(fn) { beforeHooks.push(fn); },
     // Document ouvert (son texte vient d'être placé dans la zone d'écriture).
     onLoad(fn) { loadHooks.push(fn); },
+    // Document en cours d'ouverture (vues des objets faites pour tout le texte d'un coup).
+    isLoading: () => loading,
     guardDispatch(fn) { guard = fn; },
     withStyle,
     styleValue,

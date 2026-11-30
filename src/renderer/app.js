@@ -760,6 +760,8 @@
     // (Mise en page et pages refaites avant de défiler.)
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
     if (current !== opened) return;
+    // (Pages mesurées en arrière-plan : celles d'avant l'endroit le sont d'abord, pour y arriver juste.)
+    if (window.FTVisibles && window.FTVisibles.measureUpTo) window.FTVisibles.measureUpTo(place.scroll || 0);
     $('workspace').scrollTop = place.scroll || 0;
     window.FTMoteur.view.focus();
     const when = whenText(doc.modified);
