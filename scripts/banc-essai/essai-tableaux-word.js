@@ -42,7 +42,7 @@ module.exports = async ({ page }) => {
   await clickIn('b1');
   let tools = await bar();
   for (const t of ['Insérer une ligne au-dessus', 'Insérer une ligne en dessous', 'Insérer une colonne à gauche', 'Insérer une colonne à droite',
-    'Supprimer une ligne ou une colonne', 'Fusionner les cellules (choisies à la souris) [off]', 'Fractionner la cellule [off]', 'Couleur de fond des cellules',
+    'Supprimer une ligne ou une colonne', 'Fusionner les cellules', 'Fractionner la cellule', 'Couleur de fond des cellules',
     'Bordures', 'Alignement vertical du texte dans les cellules', 'Position et habillage', 'Supprimer le tableau']) {
     assert(tools.some((x) => x.startsWith(t)), t + ' absent : ' + tools.join(' | '));
   }
@@ -79,11 +79,12 @@ module.exports = async ({ page }) => {
   });
   assert(!overlap, 'la mini-barre recouvre la barre du tableau');
   tools = await bar();
-  assert(tools.includes('Fusionner les cellules (choisies à la souris)'), tools.join(' | '));
+  assert(tools.includes('Fusionner les cellules choisies'), tools.join(' | '));
   await btn('Fusionner');
   let spans = await page.evaluate(() => [...document.querySelector('#editor table').rows[0].cells].map((c) => c.colSpan));
   assert.deepStrictEqual(spans, [2, 1]);
   await btn('Fractionner');
+  await menuClick('Défaire la fusion');
   spans = await page.evaluate(() => [...document.querySelector('#editor table').rows[0].cells].map((c) => c.colSpan));
   assert.deepStrictEqual(spans, [1, 1, 1]);
   ok('cases choisies à la souris : fusion puis fractionnement depuis la barre ; mini-barre sous les cases');

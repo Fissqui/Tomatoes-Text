@@ -140,7 +140,7 @@ module.exports = async ({ page }) => {
   await load(grid3());
   await selectCells('A1', 'B2');
   st = await items('A1');
-  assert(st.includes('Fusionner les cellules'), st.join(' | '));
+  assert(st.includes('Fusionner les cellules choisies'), st.join(' | '));
   await selectCells('A1', 'B2');
   await menu('A1', ['Fusionner les cellules']);
   st = await shape();
@@ -174,11 +174,11 @@ module.exports = async ({ page }) => {
   ok('Ctrl+Z : retour à la case 2 × 2');
 
   // Fractionner.
-  await menu('A1B1', ['Fractionner la cellule']);
+  await menu('A1B1', ['Fractionner la cellule', 'Défaire la fusion']);
   st = await shape();
   assert(st.even && st.width === 3 && st.rows.every((r) => r.length === 3), JSON.stringify(st));
   assert.strictEqual(st.rows[0][0], 'A1B1A2B2');
-  ok('« Fractionner la cellule » : 3 × 3 cases simples, le texte dans la première');
+  ok('« Fractionner la cellule » > « Défaire la fusion » : 3 × 3 cases simples, le texte dans la première');
 
   // Une ligne entière réunie à la suivante : la ligne vide disparaît.
   await load(grid3());

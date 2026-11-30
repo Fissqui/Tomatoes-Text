@@ -295,7 +295,7 @@ doc('tableaux', 'Les tableaux', [T('Tutoriel', 'rouge'), T('Écrire', 'bleu')], 
   TABLE([
     ['Outil', 'Rôle'],
     ['Lignes et colonnes', 'Insérer au-dessus, en dessous, à gauche, à droite ; supprimer une ligne, une colonne ou le tableau.'],
-    ['Fusionner / fractionner', 'Réunir les cellules sélectionnées à la souris, ou séparer une cellule fusionnée.'],
+    ['Fusionner / fractionner', 'Réunir une cellule avec sa voisine, sa ligne ou sa colonne (ou les cellules sélectionnées à la souris) ; couper une cellule en colonnes ou en lignes.'],
     ['Couleur de fond', 'Colorer les cellules sélectionnées.'],
     ['Bordures', 'Choisir les bordures des cellules.'],
     ['Alignement vertical', 'Placer le texte en haut, au milieu ou en bas des cellules.'],
@@ -317,7 +317,7 @@ doc('tableaux', 'Les tableaux', [T('Tutoriel', 'rouge'), T('Écrire', 'bleu')], 
   BOX('fond', 'bleu', '<b>Styles du document.</b> Le bouton Styles du document (groupe Mise en page) change le style de tous les tableaux à la fois, ou seulement des prochains.'),
   TRY(
     'Placer le curseur dans le tableau ci-dessus et ajouter une ligne en dessous avec la barre Tableau.',
-    'Sélectionner deux cellules à la souris et les fusionner.',
+    'Fusionner une cellule avec sa voisine de droite, puis la couper en deux lignes.',
     'Changer le style du tableau par clic droit &gt; Style du tableau.',
     'Insérer un nouveau tableau sur la ligne ci-dessous.'
   ),

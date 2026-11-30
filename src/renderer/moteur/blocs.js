@@ -884,6 +884,132 @@
     }));
   }
 
+  // Fusion comme dans Word sans passer par la souris : la case du curseur avec sa voisine de droite ou du
+  // dessous, toute sa ligne ou toute sa colonne. Le bloc est agrandi jusqu'à ne couper aucune case déjà
+  // fusionnée (sinon la fusion serait impossible).
+  function cursorCell(state) {
+    let $cell = null;
+    try { $cell = T.selectionCell(state); } catch { /* pas dans un tableau */ }
+    if (!$cell) return null;
+    const t = tableAt($cell);
+    if (!t) return null;
+    const map = T.TableMap.get(t.node);
+    return { t, map, start: t.pos + 1, rect: map.findCell($cell.pos - t.pos - 1) };
+  }
+  function wholeRect(map, rect) {
+    const r = { ...rect };
+    for (let grew = true; grew;) {
+      grew = false;
+      for (let y = r.top; y < r.bottom; y++) {
+        for (let x = r.left; x < r.right; x++) {
+          const c = map.findCell(map.map[y * map.width + x]);
+          for (const [k, more] of [['left', c.left < r.left], ['top', c.top < r.top], ['right', c.right > r.right], ['bottom', c.bottom > r.bottom]]) {
+            if (more) { r[k] = c[k]; grew = true; }
+          }
+        }
+      }
+    }
+    return r;
+  }
+  function mergeAround(kind) {
+    return (state, dispatch_) => {
+      const c = cursorCell(state);
+      if (!c || state.selection instanceof T.CellSelection && T.mergeCells(state)) return false;
+      const { map, start, rect } = c;
+      let r = kind === 'droite' ? rect.right < map.width && { ...rect, right: rect.right + 1 }
+        : kind === 'dessous' ? rect.bottom < map.height && { ...rect, bottom: rect.bottom + 1 }
+          : kind === 'ligne' ? { ...rect, left: 0, right: map.width } : { ...rect, top: 0, bottom: map.height };
+      if (!r) return false;
+      r = wholeRect(map, r);
+      if (r.left === rect.left && r.right === rect.right && r.top === rect.top && r.bottom === rect.bottom) return false;
+      if (!dispatch_) return true;
+      const sel = T.CellSelection.create(state.doc, start + map.map[r.top * map.width + r.left], start + map.map[(r.bottom - 1) * map.width + r.right - 1]);
+      return mergeCells(state.apply(state.tr.setSelection(sel)), dispatch_);
+    };
+  }
+  const MERGES = [['droite', 'Avec la cellule de droite'], ['dessous', 'Avec la cellule du dessous'], ['ligne', 'Toute la ligne'], ['colonne', 'Toute la colonne']];
+  const mergeItems = () => MERGES.map(([k, text]) => ({ text, disabled: !mergeAround(k)(view.state), action: tcmd(mergeAround(k)) }));
+
+  // Fractionner comme dans Word : la case du curseur coupée en n colonnes ou en n lignes. Une case plus
+  // étroite (ou moins haute) que n est d'abord élargie : les autres cases traversant sa dernière colonne
+  // (ou ligne) s'étendent sur celles ajoutées. Le premier morceau garde le texte ; tous gardent la couleur
+  // de fond et l'alignement de la case.
+  const shares = (total, n) => Array.from({ length: n }, (_, i) => Math.floor(total / n) + (i < total % n ? 1 : 0));
+  function splitInto(kind, n) {
+    return (state, dispatch_) => {
+      const c = cursorCell(state);
+      if (!c || (state.selection instanceof T.CellSelection && T.mergeCells(state))) return false;
+      if (!dispatch_) return true;
+      const { t, map, rect } = c;
+      const table = t.node;
+      const target = table.nodeAt(map.map[rect.top * map.width + rect.left]);
+      const cols = kind === 'colonnes';
+      const span = cols ? rect.right - rect.left : rect.bottom - rect.top;
+      const extra = Math.max(0, n - span);
+      const edge = cols ? rect.right - 1 : rect.bottom - 1;
+      const first = target.firstChild;
+      const blank = () => (first && first.isTextblock ? first.type.create(first.attrs) : N.paragraph.create());
+      const piece = (i, colspan, rowspan) => target.type.create({ ...target.attrs, colspan, rowspan, colwidth: null }, i ? blank() : target.content);
+      // Morceaux rangés par ligne de départ (dans le tableau refait), posés là où était la case.
+      const pieces = new Map();
+      let at = cols ? rect.left : rect.top;
+      shares(span + extra, n).forEach((size, i) => {
+        if (cols) (pieces.get(rect.top) || pieces.set(rect.top, []).get(rect.top)).push({ node: piece(i, size, rect.bottom - rect.top) });
+        else pieces.set(at, [{ node: piece(i, rect.right - rect.left, size) }]);
+        at += size;
+      });
+      // Cases d'origine, ligne par ligne, élargies (ou allongées) si elles traversent la dernière colonne
+      // (ou ligne) de la case coupée.
+      const rows = [];
+      let off = 0;
+      for (let y = 0; y < table.childCount; y++) {
+        const row = table.child(y);
+        const cells = [];
+        let p = off + 1;
+        for (let i = 0; i < row.childCount; i++) {
+          const node = row.child(i);
+          const cr = map.findCell(p);
+          p += node.nodeSize;
+          if (node === target && cr.top === rect.top && cr.left === rect.left) continue;
+          let out = node;
+          if (extra && (cols ? cr.left <= edge && edge < cr.right : cr.top <= edge && edge < cr.bottom)) {
+            out = node.type.create(cols ? { ...node.attrs, colspan: node.attrs.colspan + extra, colwidth: null } : { ...node.attrs, rowspan: node.attrs.rowspan + extra }, node.content, node.marks);
+          }
+          cells.push({ node: out, left: cr.left });
+        }
+        rows.push({ row, cells });
+        off += row.nodeSize;
+      }
+      if (!cols) for (let i = 0; i < extra; i++) rows.splice(edge + 1, 0, { row: table.child(edge), cells: [] });
+      for (const [y, list] of pieces) {
+        const cells = rows[y].cells;
+        let i = cells.findIndex((x) => x.left > rect.left);
+        if (i < 0) i = cells.length;
+        cells.splice(i, 0, ...list);
+      }
+      let colsAttr = table.attrs.cols;
+      if (cols && extra && colsAttr && colsAttr.length === map.width) {
+        const w = widthOf(colsAttr[edge]);
+        colsAttr = colsAttr.slice();
+        const parts = Array.from({ length: extra + 1 }, () => (w ? withWidth(colsAttr[edge], Number(w[1]) / (extra + 1), w[2]) : colsAttr[edge]));
+        colsAttr.splice(edge, 1, ...parts);
+      }
+      const next = table.type.create({ ...table.attrs, cols: colsAttr },
+        rows.map((r) => r.row.type.create(r.row.attrs, r.cells.map((x) => x.node), r.row.marks)), table.marks);
+      const tr = state.tr.replaceWith(t.pos, t.pos + table.nodeSize, next);
+      const nmap = T.TableMap.get(next);
+      tr.setSelection(TextSelection.near(tr.doc.resolve(t.pos + 1 + nmap.map[rect.top * nmap.width + rect.left] + 1)));
+      dispatch_(tr);
+      return true;
+    };
+  }
+  const splitItems = () => [
+    ...(T.splitCell(view.state) ? [{ text: 'Défaire la fusion', action: tcmd(T.splitCell) }, '-'] : []),
+    ...[2, 3, 4].map((n) => ({ text: `En ${n} colonnes`, action: tcmd(splitInto('colonnes', n)) })),
+    '-',
+    ...[2, 3, 4].map((n) => ({ text: `En ${n} lignes`, action: tcmd(splitInto('lignes', n)) }))
+  ];
+
   function setTableAttrs(fn) {
     const t = tableAt(view.state.selection.$from);
     if (!t) return;
@@ -1154,8 +1280,11 @@
         ]) }
       ],
       [
-        { html: TICONS.merge, title: 'Fusionner les cellules (choisies à la souris)', disabled: !T.mergeCells(view.state), action: tcmd(mergeCells) },
-        { html: TICONS.split, title: 'Fractionner la cellule', disabled: !T.splitCell(view.state), action: tcmd(T.splitCell) }
+        // Cases choisies à la souris : fusionnées d'un clic ; sinon menu (voisine, ligne, colonne).
+        T.mergeCells(view.state)
+          ? { html: TICONS.merge, title: 'Fusionner les cellules choisies', action: tcmd(mergeCells) }
+          : { html: TICONS.merge, title: 'Fusionner les cellules', action: menuAt(mergeItems) },
+        { html: TICONS.split, title: 'Fractionner la cellule', action: menuAt(splitItems) }
       ],
       [
         { html: TICONS.fill(cellFill()), title: 'Couleur de fond des cellules', action: menuAt(fillItems) },
@@ -1196,8 +1325,9 @@
         ]
       }
     ];
-    if (T.mergeCells(view.state)) items.push({ text: 'Fusionner les cellules', action: tcmd(mergeCells) });
-    if (T.splitCell(view.state)) items.push({ text: 'Fractionner la cellule', action: tcmd(T.splitCell) });
+    if (T.mergeCells(view.state)) items.push({ text: 'Fusionner les cellules choisies', action: tcmd(mergeCells) });
+    else items.push({ text: 'Fusionner les cellules', submenu: mergeItems });
+    items.push({ text: 'Fractionner la cellule', submenu: splitItems });
     const wrap = (window.FTLayout && window.FTLayout.wrapMenu(dom)) || [];
     items.push(selectItem(), '-',
       { text: 'Couleur de fond des cellules', submenu: fillItems },
