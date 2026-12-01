@@ -203,6 +203,16 @@
   // changent des lettres tapées (CC → ℂ, AA → ∀, alpha → α…) sont retirés : ces caractères sont dans la palette.
   const FUNCTION = /^\\(operatorname|sin|cos|tan|cot|sec|csc|arc|sinh|cosh|tanh|coth|log|ln|lg|exp|lim|liminf|limsup|det|max|min|sup|inf|gcd|deg|dim|ker|hom|arg|Pr|bmod|pmod)\b/;
   let shortcuts = null;
+  // Raccourcis de MathLive posés sur une touche d'un caractère (« / » fraction, « \ » code LaTeX, touche « < »
+  // de l'AZERTY prise pour « \ »…) : MathLive les retrouve d'après la disposition du clavier, qu'il devine, et
+  // se trompe (AZERTY belge : « = » donnait une fraction ; AZERTY français : « < » passait en code LaTeX).
+  // Retirés : le caractère tapé est écrit tel quel, et « / », « \ », « ² » sont traités ici d'après lui.
+  const CHAR_KEY = /^\[(Key[A-Z]|Digit\d|Numpad(\d|Divide|Multiply|Add|Subtract)|Slash|Backslash|IntlBackslash|IntlRo|IntlYen|Quote|Backquote|Equal|Minus|BracketLeft|BracketRight|Semicolon|Comma|Period)\]$/;
+  const charKey = (key) => {
+    const k = String(key || '').replace(/^shift\+/, '');
+    return !/(ctrl|alt|meta|cmd|win)\+/.test(k) && (k.length === 1 || CHAR_KEY.test(k));
+  };
+  let keybindings = null;
   function setupField(field, opts = {}) {
     field.mathVirtualKeyboardPolicy = 'manual';
     field.smartFence = true;
@@ -218,8 +228,18 @@
       }
     }
     field.inlineShortcuts = shortcuts;
+    if (!keybindings) keybindings = (field.keybindings || []).filter((k) => !charKey(k.key));
+    field.keybindings = keybindings;
     field.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || field.mode === 'latex') return;
+      if (field.mode === 'latex') return;
+      // « \ » : code LaTeX (AltGr+8 sur un AZERTY).
+      if (e.key === '\\' && !e.metaKey && field.mode === 'math') {
+        e.preventDefault();
+        e.stopPropagation();
+        field.executeCommand(['switchMode', 'latex', '', '\\']);
+        return;
+      }
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       // Tab : case suivante ; sans case à remplir, sortie de la structure (fraction, racine…) où est le curseur.
       if (e.key === 'Tab' && !e.shiftKey) {
         e.preventDefault();
@@ -232,6 +252,13 @@
         e.preventDefault();
         e.stopPropagation();
         field.insert('\\frac{#@}{#?}', { insertionMode: 'replaceSelection', selectionMode: 'placeholder', format: 'latex' });
+        return;
+      }
+      // Touche « ² » de l'AZERTY : carré.
+      if (e.key === '²' && field.mode === 'math') {
+        e.preventDefault();
+        e.stopPropagation();
+        field.insert('^2', { insertionMode: 'replaceSelection', selectionMode: 'after', format: 'latex' });
         return;
       }
       // Clavier français : « ^ » est une touche morte (elle attend la lettre suivante) ; ici, exposant direct.
@@ -274,9 +301,9 @@
   const greek = (names) => names.map((n) => P('\\' + n, '\\' + n, n.replace(/^var/, '') + (n.startsWith('var') ? ' (variante)' : '')));
 
   const CATS = [
-    { id: 'recents', name: 'Récents', icon: '\\star', sections: [] },
+    { id: 'recents', name: 'Récents', tab: '★ Récents', sections: [] },
     {
-      id: 'structures', name: 'Structures', icon: '\\frac{a}{b}', sections: [
+      id: 'structures', name: 'Structures', sections: [
         ['Fractions', [
           P('\\frac{a}{b}', '\\frac{#@}{#?}', 'Fraction (/)'),
           P('\\tfrac{a}{b}', '\\tfrac{#@}{#?}', 'Petite fraction'),
@@ -335,7 +362,7 @@
       ]
     },
     {
-      id: 'operateurs', name: 'Grands opérateurs', icon: '\\sum', sections: [
+      id: 'operateurs', name: 'Grands opérateurs', tab: 'Opérateurs', sections: [
         ['Sommes et produits', [
           P('\\sum_{i=1}^{n}', '\\sum_{#?}^{#?}', 'Somme'),
           P('\\sum_{i}', '\\sum_{#?}', 'Somme (indice seul)'),
@@ -366,7 +393,7 @@
       ]
     },
     {
-      id: 'fonctions', name: 'Fonctions', icon: 'f(x)', sections: [
+      id: 'fonctions', name: 'Fonctions', sections: [
         ['Fonctions', [
           P('f\\left(x\\right)', '#?\\left(#?\\right)', 'Fonction'),
           P('f\\colon E\\to F', '#?\\colon #?\\to #?', 'Fonction de E dans F'),
@@ -388,7 +415,7 @@
       ]
     },
     {
-      id: 'matrices', name: 'Matrices et systèmes', icon: '\\begin{pmatrix}a\\\\b\\end{pmatrix}', sized: true, sections: [
+      id: 'matrices', name: 'Matrices et systèmes', tab: 'Matrices', sized: true, sections: [
         ['Matrices', [
           { size: (r, c) => matrix('pmatrix', r, c, `Matrice ${r} × ${c}`) },
           { size: (r, c) => matrix('bmatrix', r, c, `Matrice ${r} × ${c} entre crochets`) },
@@ -406,7 +433,7 @@
       ]
     },
     {
-      id: 'relations', name: 'Opérateurs et relations', icon: '\\leq', sections: [
+      id: 'relations', name: 'Opérations et relations', tab: 'Relations', sections: [
         ['Opérations', [
           P('+'), P('-', '-', 'Moins'), P('\\times', '\\times', 'Multiplication'), P('\\cdot', '\\cdot', 'Point de multiplication'), P('\\div', '\\div', 'Division'),
           P('\\pm', '\\pm', 'Plus ou moins'), P('\\mp', '\\mp', 'Moins ou plus'), P('\\circ', '\\circ', 'Rond (composée)'), P('\\ast', '\\ast', 'Étoile'),
@@ -419,11 +446,15 @@
           P('\\approx', '\\approx', 'Environ égal'), P('\\simeq', '\\simeq', 'Asymptotiquement égal'), P('\\sim', '\\sim', 'Équivalent à'), P('\\equiv', '\\equiv', 'Identique, congru'),
           P('\\cong', '\\cong', 'Isomorphe'), P('\\propto', '\\propto', 'Proportionnel'), P('\\ll', '\\ll', 'Très inférieur'), P('\\gg', '\\gg', 'Très supérieur'),
           P('\\perp', '\\perp', 'Perpendiculaire'), P('\\parallel', '\\parallel', 'Parallèle'), P('\\mid', '\\mid', 'Divise'), P('\\coloneqq', '\\coloneqq', 'Défini par')
+        ]],
+        ['Symboles', [
+          P('\\Re', '\\Re', 'Partie réelle'), P('\\Im', '\\Im', 'Partie imaginaire'), P('\\angle', '\\angle', 'Angle'), P('\\triangle', '\\triangle', 'Triangle'),
+          P('\\square', '\\square', 'Carré'), P('\\dagger', '\\dagger', 'Croix'), P('\\star', '\\star', 'Étoile'), P('\\checkmark', '\\checkmark', 'Coche')
         ]]
       ]
     },
     {
-      id: 'fleches', name: 'Flèches', icon: '\\Rightarrow', sections: [
+      id: 'fleches', name: 'Flèches', sections: [
         ['Flèches', [
           P('\\to', '\\to', 'Tend vers'), P('\\leftarrow', '\\leftarrow', 'Flèche à gauche'), P('\\leftrightarrow', '\\leftrightarrow', 'Flèche double'),
           P('\\mapsto', '\\mapsto', 'Associe à'), P('\\longrightarrow', '\\longrightarrow', 'Longue flèche'), P('\\uparrow', '\\uparrow', 'Croît'), P('\\downarrow', '\\downarrow', 'Décroît'),
@@ -437,7 +468,7 @@
       ]
     },
     {
-      id: 'ensembles', name: 'Ensembles et logique', icon: '\\in', sections: [
+      id: 'ensembles', name: 'Ensembles et logique', tab: 'Ensembles', sections: [
         ['Ensembles', [
           P('\\in', '\\in', 'Appartient à'), P('\\notin', '\\notin', "N'appartient pas à"), P('\\ni', '\\ni', 'Contient'),
           P('\\subset', '\\subset', 'Inclus dans'), P('\\subseteq', '\\subseteq', 'Inclus ou égal'), P('\\not\\subset', '\\not\\subset', 'Non inclus'), P('\\supset', '\\supset', 'Contient (ensemble)'),
@@ -454,27 +485,20 @@
       ]
     },
     {
-      id: 'grec', name: 'Lettres grecques', icon: '\\alpha', sections: [
+      id: 'grec', name: 'Lettres grecques', tab: 'Grec', sections: [
         ['Minuscules', greek(['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'varepsilon', 'zeta', 'eta', 'theta', 'vartheta', 'iota', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'pi', 'rho', 'sigma', 'tau', 'upsilon', 'phi', 'varphi', 'chi', 'psi', 'omega'])],
         ['Majuscules', greek(['Gamma', 'Delta', 'Theta', 'Lambda', 'Xi', 'Pi', 'Sigma', 'Upsilon', 'Phi', 'Psi', 'Omega'])]
       ]
     },
-    // Lettres et symboles que la frappe ne produit pas (les majuscules tapées restent des lettres normales).
+    // Lettres mathématiques (Unicode, comme dans la liste des caractères spéciaux) : un style, puis ses lettres
+    // (groupes ajoutés par letterGroups()) ; les majuscules tapées restent des lettres normales.
+    // « Appliquer un style » : sélection, ou lettres tapées ensuite, dans ce style (un second clic l'arrête).
     {
-      id: 'speciaux', name: 'Caractères spéciaux', icon: '\\mathbb{R}', sections: [
-        ['Lettres double barre', [
-          P('\\mathbb{N}', '\\mathbb{N}', 'N double barre'), P('\\mathbb{Z}', '\\mathbb{Z}', 'Z double barre'), P('\\mathbb{Q}', '\\mathbb{Q}', 'Q double barre'),
-          P('\\mathbb{R}', '\\mathbb{R}', 'R double barre'), P('\\mathbb{C}', '\\mathbb{C}', 'C double barre'), P('\\mathbb{K}', '\\mathbb{K}', 'K double barre'),
-          P('\\mathbb{P}', '\\mathbb{P}', 'P double barre'), P('\\mathbb{A}', '\\mathbb{#?}', 'Lettre double barre')
-        ]],
-        ['Styles de lettres', [
-          P('\\mathcal{A}', '\\mathcal{#?}', 'Lettre calligraphique'), P('\\mathscr{A}', '\\mathscr{#?}', 'Lettre de ronde'), P('\\mathfrak{A}', '\\mathfrak{#?}', 'Lettre gothique'),
-          P('\\mathbf{A}', '\\mathbf{#?}', 'Lettre grasse'), P('\\boldsymbol{\\alpha}', '\\boldsymbol{#?}', 'Symbole gras'), P('\\mathrm{A}', '\\mathrm{#?}', 'Lettre droite'), P('\\mathsf{A}', '\\mathsf{#?}', 'Lettre sans empattement')
-        ]],
-        ['Symboles', [
-          P('\\ell', '\\ell', 'L minuscule cursif'), P('\\hbar', '\\hbar', 'h barré'), P('\\aleph', '\\aleph', 'Aleph'), P('\\wp', '\\wp', 'P de Weierstrass'),
-          P('\\Re', '\\Re', 'Partie réelle'), P('\\Im', '\\Im', 'Partie imaginaire'), P('\\imath', '\\imath', 'i sans point'), P('\\angle', '\\angle', 'Angle'),
-          P('\\triangle', '\\triangle', 'Triangle'), P('\\square', '\\square', 'Carré'), P('\\dagger', '\\dagger', 'Croix'), P('\\star', '\\star', 'Étoile'), P('\\checkmark', '\\checkmark', 'Coche')
+      id: 'lettres', name: 'Lettres mathématiques', tab: 'Lettres', letters: true, sections: [
+        ['Appliquer un style', [
+          P('\\mathbb{A}', 'style:double-struck', 'Style double barre'), P('\\mathcal{A}', 'style:calligraphic', 'Style calligraphique'),
+          P('\\mathscr{A}', 'style:script', 'Style ronde'), P('\\mathfrak{A}', 'style:fraktur', 'Style gothique'),
+          P('\\mathbf{A}', 'style:bold', 'Style gras'), P('\\mathrm{A}', 'style:up', 'Style droit'), P('\\mathsf{A}', 'style:sans-serif', 'Style sans empattement')
         ]]
       ]
     }
@@ -496,6 +520,7 @@
   let savedRange = null; // endroit du texte où insérer
   let built = false;
   let current = 'structures';
+  let letterStyle = 0; // style choisi dans l'onglet « Lettres »
   let alignTouched = false;
   let EM = null; // pont du moteur : insert / replace / remove (moteur/ecriture.js)
 
@@ -543,28 +568,107 @@
     store.set(RECENTS, list.slice(0, 24));
   }
 
+  // Styles de « Appliquer un style » (MathLive : \\mathbb, \\mathcal, \\mathscr, \\mathfrak, \\mathbf, \\mathrm, \\mathsf).
+  const STYLES = {
+    'double-struck': { variant: 'double-struck' }, calligraphic: { variant: 'calligraphic' }, script: { variant: 'script' },
+    fraktur: { variant: 'fraktur' }, bold: { variant: 'normal', variantStyle: 'bold' }, up: { variant: 'normal', variantStyle: 'up' },
+    'sans-serif': { variant: 'sans-serif' }
+  };
+  // (#0 : sélection ; sans sélection, case à remplir.)
   const insertCode = (ins) => {
     field.focus();
+    if (ins.startsWith('style:')) {
+      if (STYLES[ins.slice(6)]) field.applyStyle(STYLES[ins.slice(6)], { operation: 'toggle' });
+      syncCode();
+      return;
+    }
+    if (field.selectionIsCollapsed !== false) ins = ins.replace(/#0/g, '#?');
     field.insert(ins, { insertionMode: 'replaceSelection', selectionMode: 'placeholder', format: 'latex' });
     field.focus();
     syncCode();
   };
+
+  // ----- Lettres mathématiques (liste des caractères spéciaux, insert.js) -----
+
+  // Caractères dessinés par la police « Tomatoes Maths » (fonts/maths.css), et non par le dessin des équations.
+  const MATH_CHAR = /^(?:[\u{1D400}-\u{1D7FF}]|[ℂℇℊ-ℓℕℙ-ℝℤℨℬℭℯ-ℱℳℴⅅ-ⅉ])$/u;
+  const GREEK_NAMES = ['Alpha', 'Bêta', 'Gamma', 'Delta', 'Epsilon', 'Zêta', 'Êta', 'Thêta', 'Thêta (variante)', 'Iota', 'Kappa',
+    'Lambda', 'Mu', 'Nu', 'Xi', 'Omicron', 'Pi', 'Rhô', 'Sigma', 'Tau', 'Upsilon', 'Phi', 'Chi', 'Psi', 'Oméga', 'Nabla',
+    'alpha', 'bêta', 'gamma', 'delta', 'epsilon', 'zêta', 'êta', 'thêta', 'iota', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'omicron',
+    'pi', 'rhô', 'sigma final', 'sigma', 'tau', 'upsilon', 'phi', 'chi', 'psi', 'oméga',
+    'd rond', 'epsilon (variante)', 'thêta (variante)', 'kappa (variante)', 'phi (variante)', 'rhô (variante)', 'pi (variante)'];
+  const GREEK = 'ΑΒΓΔΕΖΗΘϴΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ';
+  const OTHER_NAMES = {
+    'ℓ': 'l cursif', '℘': 'P de Weierstrass', 'ℏ': 'h barré', 'ℎ': 'h (constante de Planck)', 'ℵ': 'Aleph', 'ℶ': 'Beth', 'ℷ': 'Gimel',
+    'ℸ': 'Daleth', '∂': 'd rond', '∇': 'Nabla', 'ϵ': 'epsilon (variante)', 'ϑ': 'thêta (variante)', 'ϰ': 'kappa (variante)',
+    'ϕ': 'phi (variante)', 'ϱ': 'rhô (variante)', 'ϖ': 'pi (variante)', '𝚤': 'i sans point', '𝚥': 'j sans point',
+    'ⅅ': 'D droit double barre', 'ⅆ': 'd droit double barre (différentielle)', 'ⅇ': 'e droit double barre', 'ⅈ': 'i droit double barre',
+    'ⅉ': 'j droit double barre', '℧': 'Mho', '𝟊': 'Digamma', '𝟋': 'digamma'
+  };
+  let letterStyles = null;
+  // Styles de lettres : [{ name, sample, items: [[caractère, caractère, titre]] }].
+  function letterGroups() {
+    if (letterStyles) return letterStyles;
+    const groups = (window.FTInsert && window.FTInsert.mathGroups && window.FTInsert.mathGroups()) || [];
+    letterStyles = groups.map(([name, label, list]) => {
+      const greek = list.length && GREEK.includes(list[0][1]) && /^Grec/.test(name);
+      const items = list.map(([ch, base]) => {
+        let title;
+        if (!label) title = OTHER_NAMES[ch] || ch;
+        else if (greek) title = `${GREEK_NAMES[GREEK.indexOf(base)] || base} ${label.toLowerCase()}`;
+        else title = `${base} ${label.toLowerCase()}`;
+        return [ch, ch, title];
+      });
+      const sample = greek ? (list[GREEK.indexOf('α')] || list[0])[0] : (list[0] || [''])[0];
+      return { name: label || 'Autres lettres', sample, items };
+    });
+    return letterStyles;
+  }
 
   function paletteButton(item) {
     const [d, ins, title] = item;
     const b = document.createElement('button');
     b.type = 'button';
     b.title = title || d;
-    b.innerHTML = render(d, false);
+    if (MATH_CHAR.test(d)) {
+      b.className = 'math-char';
+      b.textContent = d;
+    } else b.innerHTML = render(d, false);
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', () => { insertCode(ins); remember(item); });
     return b;
   }
 
-  // Taille des matrices, et lignes / colonnes à ajouter ou retirer dans la matrice où est le curseur.
-  function sizeBar() {
-    const bar = document.createElement('div');
-    bar.className = 'math-size';
+  // ----- Ruban : groupes de boutons sur trois rangées, lus de gauche à droite ; nom du groupe dessous -----
+
+  function group(caption, children, cls) {
+    const g = document.createElement('div');
+    g.className = 'math-grp';
+    const grid = document.createElement('div');
+    grid.className = 'math-grid' + (cls ? ' ' + cls : '');
+    // (Structures de taille choisie : une colonne chacune, sur toute la hauteur.)
+    const tall = children.filter((c) => c.classList && c.classList.contains('sized')).length;
+    grid.style.setProperty('--cols', String(tall ? children.length : Math.max(1, Math.ceil(children.length / 3))));
+    grid.append(...children);
+    const cap = document.createElement('div');
+    cap.className = 'math-grp-cap';
+    cap.textContent = caption;
+    g.append(grid, cap);
+    return g;
+  }
+  const itemOf = (it) => (it.size ? it.size(size.r, size.c) : it);
+  function section(name, items) {
+    return group(name, items.map((it) => {
+      const b = paletteButton(itemOf(it));
+      if (it.size) b.classList.add('sized');
+      return b;
+    }));
+  }
+
+  // Taille des matrices ; lignes et colonnes à ajouter ou retirer dans la matrice où est le curseur.
+  function sizeGroups() {
+    const box = document.createElement('div');
+    box.className = 'math-size';
     const input = (key, label) => {
       const l = document.createElement('label');
       const i = document.createElement('input');
@@ -582,6 +686,9 @@
       l.append(label, i);
       return l;
     };
+    box.append(input('r', 'Lignes'), input('c', 'Colonnes'));
+    const sizeGrp = group('Taille', []);
+    sizeGrp.querySelector('.math-grid').replaceWith(box);
     const command = (text, cmd, title) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -592,32 +699,40 @@
       b.addEventListener('click', () => { field.focus(); field.executeCommand(cmd); syncCode(); });
       return b;
     };
-    const spacer = document.createElement('span');
-    spacer.className = 'spacer';
-    bar.append(
-      input('r', 'Lignes'), input('c', 'Colonnes'), spacer,
+    const cmds = document.createElement('div');
+    cmds.className = 'math-cmds';
+    cmds.append(
       command('+ ligne', 'addRowAfter', 'Ajouter une ligne sous le curseur'),
       command('+ colonne', 'addColumnAfter', 'Ajouter une colonne après le curseur'),
       command('− ligne', 'removeRow', 'Retirer la ligne du curseur'),
       command('− colonne', 'removeColumn', 'Retirer la colonne du curseur')
     );
-    return bar;
+    const cmdGrp = group('Lignes et colonnes', []);
+    cmdGrp.querySelector('.math-grid').replaceWith(cmds);
+    return [sizeGrp, cmdGrp];
   }
 
-  const itemOf = (it) => (it.size ? it.size(size.r, size.c) : it);
-  function section(name, items) {
-    const box = document.createElement('section');
-    const h = document.createElement('h3');
-    h.textContent = name;
-    const grid = document.createElement('div');
-    grid.className = 'math-grid';
-    for (const it of items) {
-      const b = paletteButton(itemOf(it));
-      if (it.size) b.classList.add('sized');
-      grid.append(b);
-    }
-    box.append(h, grid);
-    return box;
+  // Onglet « Lettres » : boutons des styles (une lettre dans chaque style), lettres du style choisi.
+  function letterRibbon() {
+    const styles = letterGroups();
+    if (!styles.length) return [];
+    letterStyle = Math.max(0, Math.min(styles.length - 1, letterStyle));
+    const buttons = styles.map((st, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = st.sample;
+      b.title = st.name;
+      b.classList.toggle('on', i === letterStyle);
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        letterStyle = i;
+        store.set(OPTIONS, { ...store.get(OPTIONS, {}), style: i });
+        show('lettres');
+      });
+      return b;
+    });
+    const st = styles[letterStyle];
+    return [group('Style : ' + st.name, buttons, 'math-styles'), group('Lettres', st.items.map(paletteButton), 'math-letters')];
   }
 
   function show(id) {
@@ -625,7 +740,6 @@
     for (const b of catsBox.querySelectorAll('button')) b.classList.toggle('on', b.dataset.cat === id);
     const cat = CATS.find((c) => c.id === id) || CATS[1];
     const out = [];
-    if (cat.sized) out.push(sizeBar());
     if (cat.id === 'recents') {
       const list = store.get(RECENTS, []).filter((r) => Array.isArray(r) && r.length === 3);
       if (list.length) out.push(section('Récemment insérés', list));
@@ -636,25 +750,45 @@
         out.push(p);
       }
     }
-    for (const [name, items] of cat.sections) out.push(section(name, items));
+    if (cat.letters) out.push(...letterRibbon());
+    const groups = cat.sections.map(([name, items]) => section(name, items));
+    if (cat.sized) {
+      const [sizeGrp, cmdGrp] = sizeGroups();
+      out.push(sizeGrp, ...groups, cmdGrp);
+    } else out.push(...groups);
     palette.replaceChildren(...out);
-    palette.scrollTop = 0;
+    palette.scrollLeft = 0;
+    store.set(OPTIONS, { ...store.get(OPTIONS, {}), tab: id });
   }
 
+  // Recherche dans tous les onglets, lettres mathématiques comprises. Un mot d'une lettre (« R double barre »)
+  // doit être un mot entier.
   const fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  let index = null;
+  function searchIndex() {
+    if (index) return index;
+    index = [];
+    const add = (item, where) => {
+      const hay = fold(`${item[2]} ${item[0]} ${where}`);
+      index.push({ item, hay, words: new Set(hay.split(/[\s(),.'’]+/)) });
+    };
+    for (const cat of CATS) for (const [name, items] of cat.sections) for (const it of items) if (!it.size) add(it, `${name} ${cat.name}`);
+    for (const st of letterGroups()) for (const it of st.items) add(it, 'lettre mathématique');
+    return index;
+  }
   function find(q) {
     const words = fold(q).split(/\s+/).filter(Boolean);
     if (!words.length) return show(current);
     const seen = new Set();
     const hits = [];
-    for (const cat of CATS) {
-      for (const [name, items] of cat.sections) {
-        for (const it of items) {
-          const item = itemOf(it);
-          const hay = fold(`${item[2]} ${item[0]} ${name} ${cat.name}`);
-          if (words.every((w) => hay.includes(w)) && !seen.has(item[1])) { seen.add(item[1]); hits.push(item); }
-        }
-      }
+    const dynamic = CATS.flatMap((c) => c.sections.flatMap(([name, items]) => items.filter((it) => it.size).map((it) => ({ it, where: `${name} ${c.name}` }))));
+    const entries = searchIndex().concat(dynamic.map(({ it, where }) => {
+      const item = itemOf(it);
+      const hay = fold(`${item[2]} ${item[0]} ${where}`);
+      return { item, hay, words: new Set(hay.split(/[\s(),.'’]+/)) };
+    }));
+    for (const e of entries) {
+      if (words.every((w) => (w.length === 1 ? e.words.has(w) : e.hay.includes(w))) && !seen.has(e.item[1])) { seen.add(e.item[1]); hits.push(e.item); }
     }
     for (const b of catsBox.querySelectorAll('button')) b.classList.remove('on');
     if (!hits.length) {
@@ -665,6 +799,7 @@
       return;
     }
     palette.replaceChildren(section(`Résultats (${hits.length})`, hits.slice(0, 120)));
+    palette.scrollLeft = 0;
   }
 
   function build() {
@@ -674,7 +809,9 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.cat = c.id;
-      b.innerHTML = `<span class="math-cat-icon">${render(c.icon, false)}</span><span>${c.name}</span>`;
+      b.setAttribute('role', 'tab');
+      b.textContent = c.tab || c.name;
+      if (c.tab && c.id !== 'recents') b.title = c.name;
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => { search.value = ''; show(c.id); });
       return b;
@@ -687,6 +824,15 @@
       if (e.key === 'Enter') { e.preventDefault(); const b = palette.querySelector('.math-grid button'); if (b) b.click(); }
       if (e.key === 'Escape' && search.value) { e.preventDefault(); e.stopPropagation(); search.value = ''; show(current); }
     });
+    // Ctrl+F : recherche.
+    dialog.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        e.stopPropagation();
+        search.focus();
+        search.select();
+      }
+    }, true);
     codeBox.addEventListener('input', () => {
       field.setValue(codeBox.value, { silenceNotifications: true });
       showErrors(codeBox.value);
@@ -694,16 +840,15 @@
     codeBox.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); validate(); }
     });
-    $('math-box-color').addEventListener('change', syncOptions);
     $('math-default').addEventListener('click', () => { setDefaults(options()); syncOptions(); });
     for (const c of [$('math-com-g'), $('math-com-d')]) {
       c.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); validate(); } });
     }
-    for (const r of dialog.querySelectorAll('input[name="math-mode"], input[name="math-align"], input[name="math-box"], #math-numero, #math-chap')) {
+    for (const r of dialog.querySelectorAll('input[name="math-mode"], input[name="math-align"], #math-box, #math-numero, #math-chap')) {
       r.addEventListener('change', () => {
         if (r.name === 'math-align') alignTouched = true;
         // Équation numérotée : à gauche, numéro à droite (sauf alignement choisi).
-        if (r.id === 'math-numero' && r.checked && !alignTouched) dialog.querySelector('input[name="math-align"][value="gauche"]').checked = true;
+        if (r.id === 'math-numero' && r.checked && !alignTouched) setRadio('math-align', 'gauche');
         syncOptions();
       });
     }
@@ -728,12 +873,19 @@
 
   const radio = (name) => (dialog.querySelector(`input[name="${name}"]:checked`) || {}).value || '';
   const setRadio = (name, value) => { const r = dialog.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; };
+  // Encadrement : une liste (aucun, cadre, encadré coloré de la couleur principale ou d'une autre couleur).
+  const boxOf = () => { const [box, color = ''] = $('math-box').value.split(':'); return { box, color: box === 'colore' ? color : '' }; };
+  const setBox = (box, color) => {
+    const sel = $('math-box');
+    sel.value = box === 'colore' ? (color ? 'colore:' + color : 'colore') : box === 'cadre' ? 'cadre' : '';
+    if (sel.selectedIndex < 0) sel.value = box === 'colore' ? 'colore' : '';
+  };
   function syncOptions() {
     const block = radio('math-mode') === 'block';
     dialog.classList.toggle('math-inline-mode', !block);
-    $('math-box-color').disabled = radio('math-box') !== 'colore';
     $('math-chap').disabled = !block || !$('math-numero').checked;
-    field.classList.toggle('math-field-block', block);
+    // Équation sur sa ligne et centrée : écrite au milieu de la zone.
+    field.classList.toggle('math-field-block', block && radio('math-align') !== 'gauche');
     const def = $('math-default');
     if (def) {
       const same = sameAsDefaults(options());
@@ -743,13 +895,14 @@
   }
   function options() {
     const block = radio('math-mode') === 'block';
+    const { box, color } = boxOf();
     return {
       block,
       numbered: block && $('math-numero').checked,
       chap: block && $('math-numero').checked && $('math-chap').checked,
       align: block ? radio('math-align') : '',
-      box: radio('math-box'),
-      color: radio('math-box') === 'colore' ? $('math-box-color').value : '',
+      box,
+      color,
       comG: block ? $('math-com-g').value.trim() : '',
       comD: block ? $('math-com-d').value.trim() : ''
     };
@@ -771,15 +924,16 @@
     setRadio('math-mode', info.block ? 'block' : 'inline');
     setRadio('math-align', info.align === 'gauche' ? 'gauche' : '');
     $('math-numero').checked = !!(info.block && info.numbered);
+    $('math-eq-num').textContent = editing && info.numbered && info.eq ? info.eq : '';
     // Numéros par chapitre : réglage du document (toutes ses équations numérotées).
     $('math-chap').checked = !!(window.FTFormuleVue && window.FTFormuleVue.chapters()) || !!(d && d.numbered && d.chap);
-    setRadio('math-box', info.box || '');
-    $('math-box-color').value = info.color || '';
+    setBox(info.box || '', info.color || '');
     $('math-com-g').value = info.comG || '';
     $('math-com-d').value = info.comD || '';
     alignTouched = !!editing;
     syncOptions();
-    const codeOpen = !!store.get(OPTIONS, {}).code;
+    const opts = store.get(OPTIONS, {});
+    const codeOpen = !!opts.code;
     $('math-code-row').classList.toggle('open', codeOpen);
     $('math-code-toggle').setAttribute('aria-expanded', codeOpen ? 'true' : 'false');
     syncCode();
@@ -787,7 +941,8 @@
     okBtn.textContent = editing ? 'Valider' : 'Insérer';
     deleteBtn.hidden = !editing;
     search.value = '';
-    show(store.get(RECENTS, []).length && !editing ? current : current);
+    if (Number.isInteger(opts.style)) letterStyle = opts.style;
+    show(CATS.some((c) => c.id === opts.tab) ? opts.tab : current);
     dialog.showModal();
     setTimeout(() => field.focus(), 0);
   }

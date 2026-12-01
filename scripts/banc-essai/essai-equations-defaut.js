@@ -112,7 +112,7 @@ module.exports = async ({ page }) => {
   }));
   assert.deepStrictEqual(dlg, { mode: 'block', align: 'gauche', num: true, chap: true, def: true, label: 'Réglages par défaut' });
   // Encadrement coché : le bouton propose de définir ces réglages par défaut.
-  await page.click('input[name="math-box"][value="cadre"]');
+  await page.selectOption('#math-box', 'cadre');
   assert.strictEqual(await v(() => document.getElementById('math-default').disabled), false);
   await page.click('#math-default');
   assert.strictEqual(await v(() => window.FTFormules.defaults().box), 'cadre');
