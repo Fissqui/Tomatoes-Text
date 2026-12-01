@@ -26,6 +26,8 @@
    zone d'écriture contient ses marges (sinon la place rendue aux blocs retirés la déplacerait). */
 #editor.ProseMirror { display: flow-root; }
 #editor > [data-pm-far] { display: none !important; }
+/* Bloc mesuré sur place sans ses coupures de page (le temps de la mesure). */
+#editor > [data-pm-mesure] .ft-pg-gap { display: none !important; }
 #editor > [data-pm-sp] { margin-top: calc(attr(data-pm-sp type(<length>), 0px) + attr(data-pm-spf type(<length>), 0px)) !important; }
 #editor > [data-pm-sb] { margin-bottom: calc(attr(data-pm-sb type(<length>), 0px) + attr(data-pm-sbf type(<length>), 0px)) !important; }
 

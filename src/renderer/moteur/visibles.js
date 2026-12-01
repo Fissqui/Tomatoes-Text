@@ -968,18 +968,40 @@
     }
     return false;
   }
+  // Bloc tel qu'il serait sans coupures de page ni marges du moteur, le temps de fn (sans copie : le reste
+  // de sa mise en page sert encore).
+  const BARE = 'data-pm-mesure';
+  const EDGE = [SP, SP + 'f', SB, SB + 'f'];
+  function bare(el, fn) {
+    const saved = EDGE.filter((a) => el.hasAttribute(a)).map((a) => [a, el.getAttribute(a)]);
+    for (const [a] of saved) el.removeAttribute(a);
+    el.setAttribute(BARE, '');
+    try { return fn(); } finally {
+      el.removeAttribute(BARE);
+      for (const [a, v] of saved) el.setAttribute(a, v);
+    }
+  }
   function measureBlockNow(i, k, wide, here) {
     const el = els[i];
     draw(el);
     // (Une marge posée par le moteur fausserait aussi la mesure des marges du bloc ; une zone en colonnes
     // se mesure sur une copie mise en une colonne.)
     const plain = !wide && !el.classList.contains('ft-cols') && !el.hasAttribute(FAR) && !el.querySelector('.ft-pg-gap') && !el.hasAttribute(SP) && !el.hasAttribute(SB) && !el.hasAttribute(ALT);
+    // Bloc affiché coupé par une page, ou poussé par une marge du moteur : mesuré sur place, intercalaires
+    // et marges du moteur retirés le temps de la mesure. (Une copie se mettait en page entière, et le bloc
+    // caché puis réaffiché aussi : deux fois tout le paragraphe à chaque frappe, très lent avec des équations.)
+    const inPlace = !plain && !wide && !el.classList.contains('ft-cols') && !el.hasAttribute(FAR) && !el.hasAttribute(ALT) && !(here && el.hasAttribute(SP));
     let m;
     let map = null;
     let beside = false;
     if (plain) {
       m = D.measure(el, k);
       beside = besideFloat(el);
+    } else if (inPlace) {
+      mutate(() => bare(el, () => {
+        m = D.measure(el, k);
+        beside = besideFloat(el);
+      }));
     } else {
       mutate(() => {
         const copy = el.cloneNode(true);
@@ -1084,7 +1106,17 @@
     const tb = view.nodeDOM(starts[i] + rel);
     if (!tb || !el.contains(tb)) return null;
     let pos = null;
-    mutate(() => {
+    // (Bloc affiché : sur place, comme sa mesure ; sinon sur une copie.)
+    if (!el.hasAttribute(FAR) && !el.hasAttribute(ALT) && !el.classList.contains('ft-cols')) {
+      mutate(() => bare(el, () => {
+        try {
+          const at = D.lineStart(tb, line);
+          if (at) pos = at.offset < 0 ? view.posAtDOM(at.node.parentNode, [...at.node.parentNode.childNodes].indexOf(at.node)) : view.posAtDOM(at.node, at.offset);
+        } catch {
+          pos = null;
+        }
+      }));
+    } else mutate(() => {
       const copy = el.cloneNode(true);
       for (const at of MARKS) copy.removeAttribute(at);
       copy.querySelectorAll('.ft-pg-gap').forEach((g) => g.remove());
@@ -1218,7 +1250,10 @@
     });
     shownBefore = now;
     shownList = list.map((i) => [i, els[i]]);
-    counterSheet.textContent = [...counterRules].map((v) => `#editor > [${CS}="${v}"] { counter-set: ${v} !important; }`).join('\n');
+    // (Feuille réécrite seulement si elle change : chaque réécriture fait recalculer les styles de tout
+    // le document.)
+    const sheet = [...counterRules].map((v) => `#editor > [${CS}="${v}"] { counter-set: ${v} !important; }`).join('\n');
+    if (counterSheet.textContent !== sheet) counterSheet.textContent = sheet;
 
     // Mode avancé : les blocs affichés jamais mesurés (bloc modifié…) le sont avant de dessiner les
     // coupures, qui sont ainsi justes du premier coup.
