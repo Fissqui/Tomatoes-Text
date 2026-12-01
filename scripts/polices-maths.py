@@ -7,7 +7,8 @@ siennes : Chromium n'associe que des faces de mêmes graisses (une face 100-900 
 famille déclarée en 200-900).
 - fonts/maths.css : écran (graisses de fonts.css) ;
 - fonts/maths-impression.css : PDF (graisses fixes de fonts-impression.css).
-« Tomatoes Maths » sert aussi après les autres polices (theme.js, cssFont).
+« Tomatoes Maths » sert aussi après les autres polices (theme.js, cssFont). Les polices KaTeX des
+équations (MathLive) les reçoivent aussi, de mêmes graisses que celles de mathlive-fonts.css.
 
 Usage : python3 scripts/polices-maths.py [stix-two-math-latin-400-normal.woff2]
 (sans argument, seuls les deux fichiers CSS sont réécrits ; fonttools et brotli pour la police)
@@ -50,6 +51,8 @@ if len(sys.argv) > 1:
     from fontTools import subset
     subset.main([sys.argv[1], f'--unicodes={UNICODES}', '--flavor=woff2', "--layout-features=*",
                  f'--output-file={os.path.join(ROOT, FILE)}'])
-write('maths.css', faces('fonts.css'))
-write('maths-impression.css', faces('fonts-impression.css'))
+KATEX = [('KaTeX_Main', 'normal', '400'), ('KaTeX_Main', 'normal', '700'), ('KaTeX_Main', 'italic', '400'),
+         ('KaTeX_Main', 'italic', '700'), ('KaTeX_Math', 'italic', '400'), ('KaTeX_Math', 'italic', '700')]
+write('maths.css', faces('fonts.css') + KATEX)
+write('maths-impression.css', faces('fonts-impression.css') + KATEX)
 print('maths.css, maths-impression.css écrits')

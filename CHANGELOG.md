@@ -141,6 +141,11 @@ nom. Le détail de chaque version publiée figure sur la
   les données des images, qui arrivent à part, prêtes à afficher, et ne sont plus renvoyées au premier
   enregistrement. Le format des fichiers ne change pas. Un chapitre de 13 Mo d'images s'ouvre en 0,16 s
   environ au lieu de 0,27 s.
+- Fenêtre d'équation refaite : symboles rangés en onglets au-dessus de l'équation, chacun visible en entier
+  sans défilement ; onglet « Lettres » avec les 19 styles de lettres mathématiques (calligraphiques, double
+  barre, gothiques, grasses, grecques…) et « Appliquer un style » ; recherche (Ctrl+F) qui trouve aussi ces
+  lettres (« R double barre ») ; réglages sur une ligne ; onglet et style retrouvés à la réouverture. Lettres
+  mathématiques des équations dessinées comme dans le texte.
 - Équations : la touche « = » d'un clavier AZERTY belge écrit « = » (elle créait une fraction) et la touche
   « < » d'un clavier AZERTY français écrit « < » (elle passait en code LaTeX). « / », « \ » et « ² » donnent
   une fraction, le code LaTeX et un carré sur tous les claviers.

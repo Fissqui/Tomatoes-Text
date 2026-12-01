@@ -141,14 +141,16 @@ module.exports = async ({ page }) => {
   await page.keyboard.type('x>=sin', { delay: 30 });
   typed = await v(() => document.getElementById('math-input').value);
   assert.ok(/\\ge/.test(typed) && /\\sin/.test(typed), typed);
-  await v(() => { document.getElementById('math-input').value = ''; document.querySelector('#math-cats button[data-cat="speciaux"]').click(); });
+  // (Onglet « Lettres » : style « Double barre », puis la lettre.)
+  await v(() => { document.getElementById('math-input').value = ''; document.querySelector('#math-cats button[data-cat="lettres"]').click(); });
+  await v(() => [...document.querySelectorAll('#math-palette .math-styles button')].find((b) => b.title === 'Double barre').click());
   const special = await v(() => ({ n: document.querySelectorAll('#math-palette .math-grid button').length, err: document.querySelectorAll('#math-palette .ML__error').length }));
   assert.ok(special.n >= 25 && !special.err, JSON.stringify(special));
   await v(() => [...document.querySelectorAll('#math-palette button')].find((b) => b.title === 'C double barre').click());
-  assert.strictEqual(await v(() => document.getElementById('math-input').value), '\\mathbb{C}');
+  assert.strictEqual(await v(() => document.getElementById('math-input').value), 'ℂ');
   await v(() => document.getElementById('math-ok').click());
-  assert.match(await saved(), /data-latex="\\mathbb\{C\}"/);
-  ok(`équation : CC, AA, NN, alpha tapés restent des lettres ; >= et sin gardés ; catégorie « Caractères spéciaux » (${special.n} boutons), ℂ inséré`);
+  assert.match(await saved(), /data-latex="ℂ"/);
+  ok(`équation : CC, AA, NN, alpha tapés restent des lettres ; >= et sin gardés ; onglet « Lettres » (${special.n} boutons), ℂ inséré`);
 
   // 5. Lettrine : posée, style choisi, frappe à part, retirée par l'annulation.
   await reset('<p>Il était une fois un long paragraphe qui continue sur plusieurs lignes.</p><p>Deux.</p>');

@@ -325,6 +325,8 @@
     median: () => median,
     quotes: () => quotes,
     useText(fn) { engineText = fn; },
+    // Lettres mathématiques, aussi dans la fenêtre d'équation : [nom, nom d'une lettre, [[caractère, lettre]]].
+    mathGroups: () => MATH_GROUPS,
     // (Équations : formules.js et moteur/formules.js.)
     useEngine(mount, bridge) {
       editor = mount;

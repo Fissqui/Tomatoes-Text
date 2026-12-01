@@ -1589,57 +1589,67 @@
 
   <dialog id="math-dialog">
     <h2 id="math-title">Nouvelle équation</h2>
-    <div class="math-layout">
-      <div class="math-main">
-        <math-field id="math-input"></math-field>
-        <p class="math-help"><kbd>^</kbd> exposant · <kbd>_</kbd> indice · <kbd>/</kbd> fraction · <kbd>Tab</kbd> case suivante · <kbd>Entrée</kbd> valider</p>
-        <div id="math-code-row">
-          <button type="button" id="math-code-toggle" class="math-code-toggle" aria-expanded="false">Code LaTeX</button>
-          <textarea id="math-code" spellcheck="false" rows="2" aria-label="Code LaTeX"></textarea>
-        </div>
-        <p id="math-errors" class="math-errors" hidden></p>
-        <div class="math-picker">
-          <div class="math-side">
-            <input type="search" id="math-search" placeholder="Rechercher" aria-label="Rechercher un symbole ou une structure">
-            <div id="math-cats"></div>
-          </div>
-          <div id="math-palette"></div>
+    <div class="math-top">
+      <div id="math-cats" class="math-tabs" role="tablist"></div>
+      <input type="search" id="math-search" placeholder="Rechercher (Ctrl+F)" aria-label="Rechercher un symbole, une structure ou une lettre">
+    </div>
+    <div id="math-palette" class="math-ribbon"></div>
+    <math-field id="math-input"></math-field>
+    <div class="math-help-row">
+      <p class="math-help"><kbd>^</kbd> exposant · <kbd>_</kbd> indice · <kbd>/</kbd> fraction · <kbd>Tab</kbd> case suivante · <kbd>Entrée</kbd> valider</p>
+      <button type="button" id="math-code-toggle" class="math-code-toggle" aria-expanded="false">Code LaTeX</button>
+    </div>
+    <div id="math-code-row">
+      <textarea id="math-code" spellcheck="false" rows="2" aria-label="Code LaTeX"></textarea>
+    </div>
+    <p id="math-errors" class="math-errors" hidden></p>
+    <div class="math-options">
+      <div class="math-opt">
+        <div class="math-cap">Position</div>
+        <div class="math-seg">
+          <label><input type="radio" name="math-mode" value="inline" checked><span>Dans le texte</span></label>
+          <label><input type="radio" name="math-mode" value="block"><span>Sur sa ligne</span></label>
         </div>
       </div>
-      <div class="math-options">
-        <h3>Disposition</h3>
-        <label><input type="radio" name="math-mode" value="inline" checked> Dans le texte</label>
-        <label><input type="radio" name="math-mode" value="block"> Sur sa propre ligne</label>
-        <div class="math-block-only">
-          <h3>Alignement</h3>
-          <label><input type="radio" name="math-align" value="" checked> Centrée</label>
-          <label><input type="radio" name="math-align" value="gauche"> À gauche</label>
-          <h3>Numérotation</h3>
-          <label><input type="checkbox" id="math-numero"> Numéroter l’équation</label>
-          <label><input type="checkbox" id="math-chap"> Inclure le numéro de chapitre</label>
-          <p class="math-note">Numéro au bord droit du texte. Chapitre : titre de niveau 1.</p>
-          <h3>Commentaires</h3>
+      <div class="math-opt math-block-only">
+        <div class="math-cap">Alignement</div>
+        <div class="math-seg">
+          <label><input type="radio" name="math-align" value="" checked><span>Centrée</span></label>
+          <label><input type="radio" name="math-align" value="gauche"><span>À gauche</span></label>
+        </div>
+      </div>
+      <div class="math-opt math-block-only">
+        <div class="math-cap">Numérotation</div>
+        <div class="math-row">
+          <label title="Numéro au bord droit du texte"><input type="checkbox" id="math-numero"> Numéroter <span id="math-eq-num" class="math-eq-num"></span></label>
+          <label title="Numéro du chapitre (titre de niveau 1) devant celui de l’équation, pour tout le document"><input type="checkbox" id="math-chap"> Avec le chapitre</label>
+        </div>
+      </div>
+      <div class="math-opt">
+        <div class="math-cap">Encadrement</div>
+        <select id="math-box" aria-label="Encadrement">
+          <option value="">Aucun</option>
+          <option value="cadre">Cadre</option>
+          <option value="colore">Encadré coloré</option>
+          <option value="colore:bleu">Encadré bleu</option>
+          <option value="colore:vert">Encadré vert</option>
+          <option value="colore:ambre">Encadré ambre</option>
+          <option value="colore:rouge">Encadré rouge</option>
+          <option value="colore:violet">Encadré violet</option>
+        </select>
+      </div>
+      <div class="math-opt math-block-only math-grow">
+        <div class="math-cap">Commentaires</div>
+        <div class="math-row">
           <input type="text" id="math-com-g" class="math-com" maxlength="200" placeholder="À gauche" aria-label="Commentaire à gauche">
           <input type="text" id="math-com-d" class="math-com" maxlength="200" placeholder="À droite" aria-label="Commentaire à droite">
         </div>
-        <h3>Encadrement</h3>
-        <label><input type="radio" name="math-box" value="" checked> Aucun</label>
-        <label><input type="radio" name="math-box" value="cadre"> Cadre</label>
-        <label><input type="radio" name="math-box" value="colore"> Encadré coloré</label>
-        <select id="math-box-color" title="Couleur de l’encadré">
-          <option value="">Couleur principale</option>
-          <option value="bleu">Bleu</option>
-          <option value="vert">Vert</option>
-          <option value="ambre">Ambre</option>
-          <option value="rouge">Rouge</option>
-          <option value="violet">Violet</option>
-        </select>
-        <button type="button" id="math-default" class="math-default" title="Réglages des nouvelles équations : disposition, alignement, numérotation, encadrement. Une équation écrite dans une ligne de texte reste dans le texte.">Définir par défaut</button>
       </div>
     </div>
     <div class="modal-actions">
       <button type="button" id="math-delete" class="danger" hidden>Supprimer l’équation</button>
       <span class="spacer"></span>
+      <button type="button" id="math-default" class="math-default" title="Réglages des nouvelles équations : position, alignement, numérotation, encadrement. Une équation écrite dans une ligne de texte reste dans le texte.">Définir par défaut</button>
       <button type="button" id="math-cancel">Annuler</button>
       <button type="button" id="math-ok" class="primary">Insérer</button>
     </div>
