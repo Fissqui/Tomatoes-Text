@@ -242,7 +242,52 @@
     } finally {
       busy = false;
     }
+    if (!specs.length) cutBoxes();
     return true;
+  }
+
+  // Citations et encadrés coupés par une fin de page : leur filet, leur fond ou leur cadre ne traverse pas
+  // le bas de la page, l'espace entre les pages et le haut de la page suivante. Chacun est découpé
+  // (clip-path) à la hauteur de chaque intercalaire qu'il contient ; le texte n'est pas touché.
+  const BOX = 'blockquote, .ft-callout';
+  const cutEls = new Map(); // élément découpé → clip-path posé
+  function cutBoxes() {
+    const want = new Map();
+    if (paged && !off && !spreading()) {
+      const k = zoom();
+      const gaps = new Map(); // encadré → intercalaires
+      for (const g of mount.querySelectorAll('.ft-pg-gap:not(.ft-pg-rhead)')) {
+        for (let x = g.parentElement; x && x !== mount; x = x.parentElement) {
+          if (!x.matches(BOX) || x.closest('[' + FAR + ']')) continue;
+          if (!gaps.has(x)) gaps.set(x, []);
+          gaps.get(x).push(g);
+        }
+      }
+      for (const [el, list] of gaps) {
+        const b = el.getBoundingClientRect();
+        if (!b.height) continue;
+        const rs = list.map((g) => g.getBoundingClientRect()).filter((r) => r.height > 0.5).sort((p, q) => p.top - q.top);
+        if (!rs.length) continue;
+        // (Bandes au-dessus, entre et au-dessous des intercalaires, débordant largement sur les côtés :
+        // guillemets et ombres restent visibles.)
+        const L = -80;
+        const W = (b.width / k + 80).toFixed(1);
+        let y = L;
+        let d = '';
+        for (const r of rs) {
+          const t = (r.top - b.top) / k;
+          if (t > y + 0.5) d += `M${L} ${y.toFixed(1)}H${W}V${t.toFixed(1)}H${L}Z`;
+          y = Math.max(y, (r.bottom - b.top) / k);
+        }
+        d += `M${L} ${y.toFixed(1)}H${W}V${(b.height / k + 80).toFixed(1)}H${L}Z`;
+        want.set(el, `path('${d}')`);
+      }
+    }
+    const fixes = [];
+    // (Style de l'élément refait par le moteur : découpe perdue, reposée.)
+    for (const el of cutEls.keys()) if (!want.has(el)) fixes.push(() => { el.style.removeProperty('clip-path'); cutEls.delete(el); });
+    for (const [el, v] of want) if (cutEls.get(el) !== v || !el.style.clipPath) fixes.push(() => { el.style.clipPath = v; cutEls.set(el, v); });
+    if (fixes.length) mutate(() => { for (const f of fixes) f(); });
   }
 
   // ----- Blocs et places -----
@@ -572,6 +617,9 @@
     for (const fi of footList()) {
       const el = els[fi];
       if (el.hasAttribute(FAR)) mutate(() => el.removeAttribute(FAR));
+      // (Équations des notes encore à dessiner, document qui s'ouvre : dessinées avant la mesure, sinon
+      // une note est mesurée sans elles, trop courte, et la note suivante se pose dessus.)
+      draw(el);
       if (sepGen !== gen) {
         sepGen = gen;
         sepH = Math.round((parseFloat(getComputedStyle(el).fontSize) || 13) * 1.4);
@@ -910,7 +958,7 @@
       while (r[1] < nodes.length - 1 && els[r[1]].matches(FLOAT)) r[1]++;
     }
     const key = seq + ':' + paged + ':' + ranges.map((r) => r.join('-')).join(',');
-    if (key === lastKey && !force) { sendCount(); placeNotes(); return; }
+    if (key === lastKey && !force) { sendCount(); placeNotes(); cutBoxes(); return; }
     lastKey = key;
     busy = true;
     try {
@@ -920,6 +968,7 @@
     }
     sendCount();
     placeNotes();
+    cutBoxes();
     if (flowCheck) noteFlowing();
     for (const fn of settledFns) fn();
   }
