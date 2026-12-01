@@ -29,6 +29,7 @@
 
   // Vue de chaque équation affichée (pour y entrer au clavier).
   const views = new WeakMap();
+  const listed = new WeakMap(); // nœud d'une équation → { latex, block, eq }
   let active = null; // équation en cours de modification
 
   // ----- Équations dessinées à la demande -----
@@ -956,13 +957,19 @@
       view.focus();
       return insertNew(view, { ins, block: opts.block });
     },
-    // Équations du texte, dans l'ordre : { pos, latex, block, eq }.
+    // Équations du texte, dans l'ordre : { pos, latex, block, eq }. (Chaque équation n'est relue qu'une
+    // fois : relire le dessin de toutes à chaque modification du texte prenait plusieurs millisecondes.)
     list() {
       const out = [];
       view.state.doc.descendants((node, pos) => {
         if (isMath(node)) {
-          const el = fromHtml(node.attrs.html);
-          out.push({ pos, latex: el.dataset.latex || '', block: el.tagName === 'DIV', eq: el.dataset.eq || '' });
+          let r = listed.get(node);
+          if (!r) {
+            const el = fromHtml(node.attrs.html);
+            r = { latex: el.dataset.latex || '', block: el.tagName === 'DIV', eq: el.dataset.eq || '' };
+            listed.set(node, r);
+          }
+          out.push({ pos, ...r });
           return false;
         }
         return true;

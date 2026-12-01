@@ -1141,15 +1141,18 @@ dialog p { margin: 0 0 12px; }
 .math-row label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .math-row input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
 .math-eq-num { color: var(--text-muted); }
+/* (Pas de « + span », « label + label » ni « button + button » : un sélecteur de voisin qui finit par une
+   balise seule fait recalculer les styles de tous les span, label et button de la page à chaque bloc ajouté ou
+   retiré dans le texte, équations comprises, puis leur mise en page.) */
 .math-seg { display: inline-flex; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); overflow: hidden; background: var(--page); }
 .math-seg label { position: relative; display: flex; }
-.math-seg label + label { border-left: 1px solid var(--border); }
+.math-seg label:not(:first-child) { border-left: 1px solid var(--border); }
 .math-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .math-seg span { display: flex; align-items: center; height: 26px; padding: 0 11px; white-space: nowrap; cursor: pointer; }
 .math-seg span:hover { background: var(--btn-hover); }
-.math-seg input:checked + span { background: color-mix(in srgb, var(--accent) 16%, var(--page)); color: var(--accent); font-weight: 600; }
-.math-seg input:focus-visible + span { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
-:root[data-theme="dark"] .math-seg input:checked + span { color: var(--text); }
+.math-seg label:has(> input:checked) > span { background: color-mix(in srgb, var(--accent) 16%, var(--page)); color: var(--accent); font-weight: 600; }
+.math-seg label:has(> input:focus-visible) > span { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
+:root[data-theme="dark"] .math-seg label:has(> input:checked) > span { color: var(--text); }
 #math-dialog.math-inline-mode .math-block-only { opacity: 0.45; pointer-events: none; }
 #math-box { height: 28px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); background: var(--page); color: var(--text); padding: 0 6px; }
 .math-options input.math-com { flex: 1; min-width: 0; width: 0; height: 28px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); background: var(--page); color: var(--text); padding: 0 8px; font-size: inherit; }
@@ -2689,7 +2692,7 @@ body.tb-moving, body.tb-moving * { cursor: grabbing !important; user-select: non
 .ds-scope-label { font-size: calc(12.5px * var(--ui-scale)); color: var(--text-muted); }
 .ds-scope-buttons { display: inline-flex; border: 1px solid var(--border); border-radius: calc(7px * var(--round)); overflow: hidden; }
 .ds-scope-buttons button { border: 0; border-radius: 0; padding: 5px 12px; height: auto; min-height: 28px; font-size: calc(12.5px * var(--ui-scale)); color: var(--text); background: var(--page); }
-.ds-scope-buttons button + button { border-left: 1px solid var(--border); }
+.ds-scope-buttons button:not(:first-child) { border-left: 1px solid var(--border); }
 .ds-scope-buttons button.on { background: color-mix(in srgb, var(--accent) 18%, var(--page)); font-weight: 600; }
 .ds-scope-buttons button:disabled { color: var(--text-muted); opacity: 0.55; cursor: default; }
 .ds-help { margin: 6px 0 0; font-size: calc(12px * var(--ui-scale)); color: var(--text-muted); }

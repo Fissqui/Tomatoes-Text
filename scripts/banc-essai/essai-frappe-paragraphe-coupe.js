@@ -2,7 +2,8 @@
 // le paragraphe est mesuré sur place, sans copie (une copie se mettait en page entière à chaque lettre, et
 // le paragraphe caché puis réaffiché aussi : plusieurs dixièmes de seconde par lettre avec des équations).
 // Vérifie : aucune copie de bloc pendant la frappe, frappe aussi rapide que dans un paragraphe entier,
-// coupures de page identiques à celles d'une mise en page refaite de zéro, aucune ligne hors des pages.
+// coupures de page identiques à celles d'une mise en page refaite de zéro, aucune ligne hors des pages ;
+// Entrée et Retour arrière sans styles recalculés pour toutes les équations (2.5.42).
 // Usage : node scripts/banc-essai/run.js scripts/banc-essai/essai-frappe-paragraphe-coupe.js
 const assert = require('assert');
 
@@ -163,4 +164,28 @@ module.exports = async ({ page }) => {
   console.log(`      frappe : paragraphe coupé ${Math.round(mc)} ms, paragraphe entier ${Math.round(mp)} ms (médianes)`);
   assert(mc < mp * 2.5 + 15, `paragraphe coupé ${Math.round(mc)} ms contre ${Math.round(mp)} ms`);
   ok('frappe dans un paragraphe coupé aussi rapide que dans un paragraphe entier');
+
+  // 4. Entrée et Retour arrière (2.5.42) : seuls quelques éléments ont leurs styles recalculés. (Un sélecteur
+  // de voisin finissant par une balise seule, « input:checked + span », faisait recalculer à chaque bloc
+  // ajouté ou retiré tous les span de la page, ceux des équations compris, puis leur mise en page.)
+  assert(await place(0.6, 'plain', false), 'paragraphe entier');
+  await frames(3);
+  await page.waitForTimeout(300);
+  const spans = await v(() => document.querySelectorAll('#editor > :not([data-pm-far]) span').length);
+  const cdp = await page.context().newCDPSession(page);
+  const events = [];
+  cdp.on('Tracing.dataCollected', (d) => events.push(...d.value));
+  const traced = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['devtools.timeline'] } });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(400);
+  await cdp.send('Tracing.end');
+  await traced;
+  const restyled = Math.max(0, ...events.filter((e) => e.name === 'UpdateLayoutTree' && e.args && e.args.elementCount).map((e) => e.args.elementCount));
+  console.log(`      Entrée, Retour arrière : au plus ${restyled} éléments restylés (${spans} span affichés)`);
+  assert(spans > 500, `${spans} span affichés`);
+  assert(restyled < spans / 5, `${restyled} éléments restylés`);
+  ok('Entrée et Retour arrière : styles recalculés pour quelques éléments seulement, pas pour toutes les équations');
 };

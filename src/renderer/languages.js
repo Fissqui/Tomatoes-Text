@@ -74,31 +74,49 @@
   // document. Renvoie pour chacun [{ start, end, lang }]. Un paragraphe trop court ou ambigu (un titre,
   // une ligne) prend la langue du paragraphe précédent ; une phrase nettement dans une autre langue
   // devient un passage à part.
+  // Phrases et langues reconnues de chaque texte déjà vu (langues du document inchangées) : le correcteur
+  // redemande tout le document après chaque modification, seul le paragraphe modifié est refait.
+  const plans = new Map(); // texte -> { parts, whole, sub }
+  let plansFor = '';
   async function segment(entries) {
     if (langs.length === 1) return entries.map((e) => [{ start: 0, end: e.text.length, lang: langs[0] }]);
+    if (plansFor !== langs.join(',')) { plans.clear(); plansFor = langs.join(','); }
     const asks = [];
-    const plans = entries.map((e) => {
+    const fresh = [];
+    const list = entries.map((e) => {
       const fixed = e.fixed !== undefined ? e.fixed : fixedLang(e.block);
       if (fixed) return { fixed };
+      const known = plans.get(e.text);
+      if (known) return known;
       const parts = sentences(e.text).filter(([a, b]) => longEnough(e.text.slice(a, b)));
       if (e.text.trim()) asks.push(e.text);
       if (parts.length > 1) for (const [a, b] of parts) asks.push(e.text.slice(a, b));
-      return { parts: parts.length > 1 ? parts : [] };
+      const plan = { text: e.text, parts: parts.length > 1 ? parts : [], whole: null, sub: [] };
+      fresh.push(plan);
+      return plan;
     });
+    const sig = plansFor;
     await detectAll(asks);
+    if (langs.join(',') === sig) for (const plan of fresh) {
+      plan.whole = plan.text.trim() ? cache.get(keyOf(plan.text)) : null;
+      plan.sub = plan.parts.map(([a, b]) => cache.get(keyOf(plan.text.slice(a, b))));
+      plans.set(plan.text, plan);
+    }
+    while (plans.size > MAX_CACHE) plans.delete(plans.keys().next().value);
     let previous = langs[0];
     return entries.map((e, i) => {
-      const plan = plans[i];
+      const plan = list[i];
       if (plan.fixed) {
         previous = plan.fixed;
         return [{ start: 0, end: e.text.length, lang: plan.fixed }];
       }
-      const whole = e.text.trim() ? cache.get(keyOf(e.text)) : null;
+      const whole = plan.whole;
       const lang = whole && whole.sure ? whole.lang : previous;
       previous = lang;
       const segs = [{ start: 0, end: e.text.length, lang }];
-      for (const [a, b] of plan.parts) {
-        const r = cache.get(keyOf(e.text.slice(a, b)));
+      for (let j = 0; j < plan.parts.length; j++) {
+        const [a, b] = plan.parts[j];
+        const r = plan.sub[j];
         if (!r || !r.sure || r.lang === lang) continue;
         // La phrase coupe le passage où elle se trouve.
         const k = segs.findIndex((s) => s.start <= a && b <= s.end);
