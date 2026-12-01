@@ -141,6 +141,9 @@ nom. Le détail de chaque version publiée figure sur la
   les données des images, qui arrivent à part, prêtes à afficher, et ne sont plus renvoyées au premier
   enregistrement. Le format des fichiers ne change pas. Un chapitre de 13 Mo d'images s'ouvre en 0,16 s
   environ au lieu de 0,27 s.
+- Équations : la touche « = » d'un clavier AZERTY belge écrit « = » (elle créait une fraction) et la touche
+  « < » d'un clavier AZERTY français écrit « < » (elle passait en code LaTeX). « / », « \ » et « ² » donnent
+  une fraction, le code LaTeX et un carré sur tous les claviers.
 
 ## 2.4 « Corbarino » — novembre 2026
 

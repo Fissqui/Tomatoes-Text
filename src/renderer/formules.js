@@ -203,6 +203,16 @@
   // changent des lettres tapées (CC → ℂ, AA → ∀, alpha → α…) sont retirés : ces caractères sont dans la palette.
   const FUNCTION = /^\\(operatorname|sin|cos|tan|cot|sec|csc|arc|sinh|cosh|tanh|coth|log|ln|lg|exp|lim|liminf|limsup|det|max|min|sup|inf|gcd|deg|dim|ker|hom|arg|Pr|bmod|pmod)\b/;
   let shortcuts = null;
+  // Raccourcis de MathLive posés sur une touche d'un caractère (« / » fraction, « \ » code LaTeX, touche « < »
+  // de l'AZERTY prise pour « \ »…) : MathLive les retrouve d'après la disposition du clavier, qu'il devine, et
+  // se trompe (AZERTY belge : « = » donnait une fraction ; AZERTY français : « < » passait en code LaTeX).
+  // Retirés : le caractère tapé est écrit tel quel, et « / », « \ », « ² » sont traités ici d'après lui.
+  const CHAR_KEY = /^\[(Key[A-Z]|Digit\d|Numpad(\d|Divide|Multiply|Add|Subtract)|Slash|Backslash|IntlBackslash|IntlRo|IntlYen|Quote|Backquote|Equal|Minus|BracketLeft|BracketRight|Semicolon|Comma|Period)\]$/;
+  const charKey = (key) => {
+    const k = String(key || '').replace(/^shift\+/, '');
+    return !/(ctrl|alt|meta|cmd|win)\+/.test(k) && (k.length === 1 || CHAR_KEY.test(k));
+  };
+  let keybindings = null;
   function setupField(field, opts = {}) {
     field.mathVirtualKeyboardPolicy = 'manual';
     field.smartFence = true;
@@ -218,8 +228,18 @@
       }
     }
     field.inlineShortcuts = shortcuts;
+    if (!keybindings) keybindings = (field.keybindings || []).filter((k) => !charKey(k.key));
+    field.keybindings = keybindings;
     field.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || field.mode === 'latex') return;
+      if (field.mode === 'latex') return;
+      // « \ » : code LaTeX (AltGr+8 sur un AZERTY).
+      if (e.key === '\\' && !e.metaKey && field.mode === 'math') {
+        e.preventDefault();
+        e.stopPropagation();
+        field.executeCommand(['switchMode', 'latex', '', '\\']);
+        return;
+      }
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       // Tab : case suivante ; sans case à remplir, sortie de la structure (fraction, racine…) où est le curseur.
       if (e.key === 'Tab' && !e.shiftKey) {
         e.preventDefault();
@@ -232,6 +252,13 @@
         e.preventDefault();
         e.stopPropagation();
         field.insert('\\frac{#@}{#?}', { insertionMode: 'replaceSelection', selectionMode: 'placeholder', format: 'latex' });
+        return;
+      }
+      // Touche « ² » de l'AZERTY : carré.
+      if (e.key === '²' && field.mode === 'math') {
+        e.preventDefault();
+        e.stopPropagation();
+        field.insert('^2', { insertionMode: 'replaceSelection', selectionMode: 'after', format: 'latex' });
         return;
       }
       // Clavier français : « ^ » est une touche morte (elle attend la lettre suivante) ; ici, exposant direct.
