@@ -1,6 +1,8 @@
 // Thème du document changé (version 2.5.28) : en mode avancé, les pages sont refaites avec la police, la
 // taille et l'interligne du nouveau thème ; le texte de chaque page reste dans sa zone de texte (ni sur les
 // marges, l'en-tête ou le pied de page) et au-dessus de ses notes, avant et après une modification du texte.
+// 2.6.2 : texte devenu plus haut que sa mesure sans que rien ne le signale (style changé hors du thème) :
+// le texte d'avant une coupure ne passe pas sur la marge du bas ni sur le pied de page ; la page est refaite.
 // Usage : node scripts/banc-essai/run.js scripts/banc-essai/essai-theme-pages.js
 const assert = require('assert');
 
@@ -142,4 +144,17 @@ module.exports = async ({ page }) => {
   await frames(8);
   const n3 = await allPages('titres agrandis');
   ok(`titres agrandis par les styles du document : ${n3} pages, texte au-dessus des notes`);
+
+  // Texte agrandi sans prévenir le découpage (feuille de style ajoutée) : à l'affichage de chaque page, le
+  // texte d'avant une coupure qui dépasse sa place fait remesurer son bloc ; rien sur la marge du bas.
+  await v(() => {
+    const st = document.createElement('style');
+    st.id = 'essai-agrandi';
+    st.textContent = '#editor p { line-height: 2.3 !important; }';
+    document.head.append(st);
+  });
+  await frames(4);
+  const n5 = await allPages('texte agrandi hors du thème');
+  await v(() => document.getElementById('essai-agrandi').remove());
+  ok(`texte agrandi hors du thème : ${n5} pages, rien sur la marge du bas ni sur les notes`);
 };

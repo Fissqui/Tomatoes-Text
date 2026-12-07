@@ -62,6 +62,11 @@
   let gen = 1;
   const slots = new WeakMap();
   const meas = new WeakMap();
+  // Blocs remesurés parce que leur texte dépassait sa place avant une coupure (apply, 4.).
+  const retried = new WeakMap();
+  const OVER = 1.5;
+  let moreGen = -1;
+  let moreRuns = 0;
   const measAlt = new WeakMap(); // { m, slot, gen, shift } : mesure à la largeur d'une page tournée
   const estimates = new WeakMap();
   const lineStarts = new WeakMap(); // nœud → Map(« largeur:ligne:position du paragraphe » → position)
@@ -789,6 +794,30 @@
     });
     // (Une note dont l'appel n'est pas encore placé reste cachée.)
     setNoteDecorations(specs);
+    checkNotes(spread);
+  }
+  // Note affichée plus haute que sa mesure (style changé sans que rien ne le signale) : elle passerait sur
+  // la marge du bas. Elle est remesurée et les pages refaites ; deux fois au plus par note et par série.
+  function checkNotes(spread) {
+    if (spread || busy) return;
+    const k = zoom();
+    let again = false;
+    for (const info of noteInfo.values()) {
+      const dom = view.nodeDOM(info.pos);
+      if (!dom || dom.nodeType !== 1 || !dom.hasAttribute('data-pm-n')) continue;
+      const h = dom.getBoundingClientRect().height / k;
+      if (!h || Math.abs(h - info.h) <= OVER) continue;
+      const r = retried.get(info.node);
+      if (r && r.gen === gen && r.n >= 2) continue;
+      retried.set(info.node, { gen, n: r && r.gen === gen ? r.n + 1 : 1 });
+      noteMeas.delete(info.node);
+      again = true;
+    }
+    if (!again) return;
+    nat = null;
+    lay = null;
+    lastKey = '';
+    requestAnimationFrame(() => { if (!busy) update(); });
   }
 
   // Titres contenus dans un bloc (niveaux 1 à 5), pour reprendre leur numérotation.
@@ -962,7 +991,15 @@
     lastKey = key;
     busy = true;
     try {
-      for (let pass = 0; pass < 4; pass++) if (!apply(ranges)) break;
+      let more = true;
+      for (let pass = 0; pass < 4 && more; pass++) more = apply(ranges, pass < 3);
+      // (Découpage pas encore stable après quatre passages, par exemple des blocs remesurés : un autre
+      // tour à l'image suivante, quelques fois au plus par série de mesures.)
+      if (more && (moreGen !== gen || moreRuns < 4)) {
+        if (moreGen !== gen) { moreGen = gen; moreRuns = 0; }
+        moreRuns++;
+        requestAnimationFrame(() => { if (!busy) { lastKey = ''; update(); } });
+      } else if (!more) moreRuns = 0;
     } finally {
       busy = false;
     }
@@ -1219,7 +1256,7 @@
 
   // Un passage : blocs affichés ou retirés, coupures dessinées, mesures, places ajustées au pixel près.
   // Renvoie true si les mesures ont changé le découpage des blocs affichés (un autre passage suit).
-  function apply(ranges) {
+  function apply(ranges, canRetry) {
     const n = nodes.length;
     const k = zoom();
     const R = lay.R;
@@ -1417,12 +1454,25 @@
     const fixes = [];
     const bySpec = new Map();
     for (const s of specs) { if (!bySpec.has(s.i)) bySpec.set(s.i, []); bySpec.get(s.i).push(s); }
+    // (Texte plus haut que mesuré avant une coupure — mesure dépassée, quelle qu'en soit la cause : il
+    // passerait sur la marge du bas, le pied de page et ses notes. Le bloc est remesuré et le découpage
+    // refait ; deux fois au plus par bloc et par série de mesures.)
+    const stale = new Set();
+    const tooLow = (j) => {
+      if (!canRetry || j < 0 || looseNode(nodes[j])) return;
+      const r = retried.get(nodes[j]);
+      if (r && r.gen === gen && r.n >= 2) return;
+      stale.add(j);
+    };
+    let prev = -1;
     for (const i of list) {
       const el = els[i];
       if (el.hasAttribute(SP) && wanted.has(el)) {
         const d = R2[i] - (top.get(i) + cum);
+        if (paged && d < -OVER && prev === i - 1 && lay.push[i] > D.EPS) tooLow(prev);
         if (Math.abs(d) > 0.05) { fixes.push(() => setLen(el, SP, lenOf(el, SP) + d)); cum += d; }
       }
+      prev = i;
       for (const s of bySpec.get(i) || []) {
         const g = gapEls.get(s.key);
         if (!g || !g.isConnected) continue;
@@ -1434,8 +1484,11 @@
           got = (target.getBoundingClientRect().top - mtop) / k;
           want = s.br.target;
         } else {
-          got = (g.getBoundingClientRect().bottom - mtop) / k;
+          const gr = g.getBoundingClientRect();
+          got = (gr.bottom - mtop) / k;
           want = s.br.gapTarget;
+          // (Haut de l'intercalaire : bas du texte d'avant, à la place prévue par le découpage.)
+          if (s.kind === 'line' && (gr.top - mtop) / k + cum > s.br.target - s.br.add + OVER) tooLow(i);
         }
         const d = want - (got + cum);
         if (Math.abs(d) > 0.05) {
@@ -1456,6 +1509,16 @@
       const got = (mount.getBoundingClientRect().bottom - mtop) / k + cum;
       const d = want - got;
       if (Math.abs(d) > 0.05) fixes.push(() => setLen(els[last], SB, lenOf(els[last], SB) + d));
+    }
+    if (stale.size) {
+      for (const j of stale) {
+        const r = retried.get(nodes[j]);
+        retried.set(nodes[j], { gen, n: r && r.gen === gen ? r.n + 1 : 1 });
+        meas.delete(nodes[j]);
+        slots.delete(nodes[j]);
+      }
+      relayout();
+      return true;
     }
     if (fixes.length) mutate(() => { for (const f of fixes) f(); });
     return false;
