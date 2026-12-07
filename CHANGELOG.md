@@ -22,6 +22,10 @@ nom. Le détail de chaque version publiée figure sur la
   exports PDF, Word et EPUB. Double-clic pour le modifier ; ses données restent dans le document.
 - Les scripts peuvent poser un graphique à partir de données : `FTGraphiques.insert`, décrit en tête de
   `src/renderer/graphiques.js`.
+- Fenêtre sans barre de titre : le haut de l'interface sert à déplacer la fenêtre (double-clic pour
+  l'agrandir) et porte les boutons réduire, agrandir et fermer, aux couleurs du thème.
+- Bouton « Menu » en tête des onglets (ou touche Alt) : Fichier, Édition, Affichage et Aide réunis dans un seul
+  panneau, avec leurs raccourcis.
 
 ## 2.5 « Canestrino » — novembre 2026
 

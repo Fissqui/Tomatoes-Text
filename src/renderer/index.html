@@ -56,6 +56,9 @@
 
     <main id="main">
       <div id="view-tabs" role="tablist" aria-label="Affichage">
+        <button id="menu-btn" type="button" hidden aria-haspopup="menu" aria-expanded="false" title="Menu (Alt)">
+          <svg viewBox="0 0 16 16"><path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/></svg><span class="va-label">Menu</span>
+        </button>
         <button id="tab-document" role="tab" aria-selected="true" title="Le document ouvert">
           <svg viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.5 5v9.2H4zM9 1.8V5.2h3.5M6 8h4.5M6 10.6h4.5"/></svg>Document
         </button>
@@ -730,6 +733,7 @@
   </div>
 
   <div id="welcome" hidden role="dialog" aria-label="Accueil">
+    <div class="win-prise"></div>
     <div class="wl-box">
       <aside class="wl-side">
         <div class="wl-brand"></div>
@@ -766,6 +770,8 @@
     </div>
   </div>
 
+  <div id="win-prise" class="win-prise"></div>
+  <div id="app-menu" class="app-menu" role="menu" aria-label="Menu" hidden></div>
   <div id="context-menu" class="context-menu" hidden></div>
 
   <dialog id="modal">
@@ -1759,6 +1765,7 @@
   <script src="moteur/demarrage.js"></script>
   <script src="moteur/clic.js"></script>
   <script src="welcome.js"></script>
+  <script src="fenetre.js"></script>
   <script src="moderne-icones.js"></script>
   <script src="moderne.js"></script>
   <script src="app.js"></script>

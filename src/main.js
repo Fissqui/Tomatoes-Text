@@ -1597,6 +1597,28 @@ function buildMenu(settings) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// Entrées du menu pour l'interface : libellé, raccourci, état. (Rôles : raccourcis habituels de Windows.)
+const ROLE_KEYS = { cut: 'Ctrl+X', copy: 'Ctrl+C', paste: 'Ctrl+V', pasteandmatchstyle: 'Ctrl+Shift+V', togglefullscreen: 'F11', toggledevtools: 'Ctrl+Shift+I' };
+function menuEntries(menu) {
+  return menu.items.filter((item) => item.visible !== false).map((item) => ({
+    id: item.commandId,
+    label: item.label || '',
+    type: item.submenu ? 'submenu' : (item.type || 'normal'),
+    checked: !!item.checked,
+    enabled: item.enabled !== false,
+    key: String(item.accelerator || ROLE_KEYS[String(item.role || '').toLowerCase()] || '').replace(/CmdOrCtrl|CommandOrControl/g, 'Ctrl'),
+    ...(item.submenu ? { items: menuEntries(item.submenu) } : {})
+  }));
+}
+function menuItemByCommand(menu, id) {
+  for (const item of menu.items) {
+    if (item.commandId === id) return item;
+    const found = item.submenu && menuItemByCommand(item.submenu, id);
+    if (found) return found;
+  }
+  return null;
+}
+
 // Fermeture en cours (la fenêtre enregistre d'abord le document), et sa sécurité de 20 s.
 let closing = false;
 let closeTimer = null;
@@ -1693,16 +1715,30 @@ function keepBounds(win) {
     clearTimeout(timer);
     if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
     const n = win.getNormalBounds();
-    try { fsSync.writeFileSync(windowFile(), JSON.stringify({ ...n, maximized: win.isMaximized() })); } catch { /* sans conséquence */ }
+    try { fsSync.writeFileSync(windowFile(), JSON.stringify({ ...n, maximized: win.isMaximized(), ...(overlay ? { overlay } : {}) })); } catch { /* sans conséquence */ }
   };
   const later = () => { clearTimeout(timer); timer = setTimeout(save, 600); };
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize']) win.on(ev, later);
   win.on('close', save);
 }
 
+// Fenêtre sans barre de titre ni barre de menus : le haut de l'interface en tient lieu (fenetre.js). Les
+// boutons réduire / agrandir / fermer restent ceux du système (ancrage de Windows 11, fenêtre occupée ou
+// boîte ouverte comprise), posés sur l'interface aux couleurs du thème. Les raccourcis du menu restent actifs.
+const SANS_CADRE = process.platform !== 'darwin';
+const HEX = /^#[0-9a-f]{6}$/i;
+let overlay = null;
+function overlayColors(o) {
+  if (!o || !HEX.test(o.color) || !HEX.test(o.symbolColor)) return null;
+  return { color: o.color, symbolColor: o.symbolColor, height: Math.max(24, Math.min(64, Math.round(Number(o.height)) || 32)) };
+}
+
 function createWindow() {
   const bounds = savedBounds();
+  const dark = nativeTheme.shouldUseDarkColors;
+  overlay = overlayColors(bounds && bounds.overlay) || { color: dark ? '#1e1f22' : '#f4f1ea', symbolColor: dark ? '#e6e6e6' : '#2b2622', height: 32 };
   mainWindow = new BrowserWindow({
+    ...(SANS_CADRE ? { titleBarStyle: 'hidden', titleBarOverlay: { ...overlay } } : {}),
     width: (bounds && bounds.width) || 1200,
     height: (bounds && bounds.height) || 800,
     ...(bounds && Number.isFinite(bounds.x) ? { x: bounds.x, y: bounds.y } : {}),
@@ -1782,6 +1818,27 @@ app.whenReady().then(async () => {
     try { perso.register({ getWindow: () => mainWindow }); } catch (err) { console.error('Extension personnelle :', err); }
   }
   // Thèmes modernes de l'interface (renderer/moderne.js) : l'icône de la fenêtre suit la famille de thèmes.
+  // Couleurs des boutons de fenêtre, données par l'interface à chaque changement de thème.
+  ipcMain.handle('window:overlay', (e, o) => {
+    const next = overlayColors(o);
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!SANS_CADRE || !next || !win || typeof win.setTitleBarOverlay !== 'function') return false;
+    try { win.setTitleBarOverlay(next); } catch { return false; }
+    overlay = next;
+    return true;
+  });
+  // Menu de l'interface (bouton « Menu ») : les entrées du menu du logiciel, et l'exécution de l'une d'elles.
+  ipcMain.handle('appmenu:get', () => {
+    const menu = typeof Menu.getApplicationMenu === 'function' ? Menu.getApplicationMenu() : null;
+    return menu ? menuEntries(menu) : [];
+  });
+  ipcMain.handle('appmenu:run', (e, id) => {
+    const menu = typeof Menu.getApplicationMenu === 'function' ? Menu.getApplicationMenu() : null;
+    const item = menu && menuItemByCommand(menu, id);
+    if (!item || item.enabled === false || item.submenu) return false;
+    item.click(undefined, BrowserWindow.fromWebContents(e.sender), e.sender);
+    return true;
+  });
   ipcMain.handle('window:icon', (e, moderne) => {
     try {
       const win = BrowserWindow.fromWebContents(e.sender);

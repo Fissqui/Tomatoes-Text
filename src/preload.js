@@ -114,6 +114,11 @@ contextBridge.exposeInMainWorld('frameText', {
   closeCancelled: () => ipcRenderer.send('close-cancelled'),
   resumed: () => ipcRenderer.invoke('window:resumed'),
   windowIcon: (moderne) => ipcRenderer.invoke('window:icon', !!moderne),
+  // Fenêtre sans barre de titre (fenetre.js) : couleurs des boutons de fenêtre, menu de l'interface.
+  frameless: typeof process === 'undefined' || process.platform !== 'darwin',
+  windowOverlay: (colors) => ipcRenderer.invoke('window:overlay', colors),
+  appMenu: () => ipcRenderer.invoke('appmenu:get'),
+  appMenuRun: (id) => ipcRenderer.invoke('appmenu:run', id),
   // Extension personnelle (src/perso/, jamais publiée) : canaux « perso:… » seulement.
   perso: {
     files: () => ipcRenderer.invoke('perso:fichiers'),

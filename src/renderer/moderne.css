@@ -182,7 +182,7 @@
 /* Onglets, recherche d'un outil et boutons du haut : sur le bandeau. « Interface note / avancée » : sur une
    bande gris clair juste dessous */
 :root[data-moderne] #view-tabs {
-  display: grid; grid-template-columns: auto auto auto minmax(160px, 1fr) auto auto auto; grid-template-rows: var(--ef-band-h) auto;
+  display: grid; grid-template-columns: auto auto auto auto minmax(160px, 1fr) auto auto auto; grid-template-rows: var(--ef-band-h) auto;
   align-items: stretch; column-gap: 0; row-gap: 0; padding: 0 16px 0 20px;
   background: linear-gradient(var(--ef-band-rule), var(--ef-band-rule)) 0 calc(var(--ef-band-h) - 2px) / 100% 2px no-repeat, linear-gradient(var(--ef-band), var(--ef-band)) 0 0 / 100% var(--ef-band-h) no-repeat, var(--ef-panel); border-bottom: 1px solid var(--ef-line);
 }
@@ -196,23 +196,35 @@
 :root[data-moderne] #view-tabs .view-action { grid-row: 1; align-self: center; margin: 0 0 0 8px; height: 40px; border: 1px solid var(--ef-bandl); border-radius: 2px; background: none; color: var(--ef-band-fg2); padding: 0 12px; }
 :root[data-moderne] #view-tabs .view-action:hover { border-color: var(--ef-band-hl); color: var(--ef-band-fg); background: none; }
 :root[data-moderne] #view-tabs .view-search {
-  grid-column: 4; margin: 0 6px 0 20px; min-width: 0; height: 42px; padding: 0 12px; gap: 10px;
+  grid-column: 5; margin: 0 6px 0 20px; min-width: 0; height: 42px; padding: 0 12px; gap: 10px;
   background: var(--ef-bandk); border: 1px solid transparent; border-radius: 2px; color: var(--ef-band-mute); font-size: calc(15px * var(--ui-scale));
 }
 :root[data-moderne] #view-tabs .view-search:hover { border-color: var(--ef-band-hl2); color: var(--ef-band-fg3); background: var(--ef-bandk); }
 :root[data-moderne] #view-tabs .view-search svg { width: 15px; height: 15px; stroke-width: 2; }
 :root[data-moderne] #view-tabs .view-search kbd { background: none; border-color: var(--ef-bandl); color: var(--ef-band-mute); font-size: 11px; }
-:root[data-moderne] #view-tabs #reading-btn { grid-column: 5; }
+:root[data-moderne] #view-tabs #reading-btn { grid-column: 6; }
 :root[data-moderne] #view-tabs #reading-btn .va-label { display: none; }
 :root[data-moderne] #view-tabs #reading-btn svg { width: 19px; height: 19px; }
 :root[data-moderne] #view-tabs #reading-btn:not([hidden]) { width: 40px; padding: 0; justify-content: center; }
+/* Bouton « Menu » : premier du bandeau, encadré comme les boutons de droite. */
+:root[data-moderne] #view-tabs #menu-btn {
+  grid-row: 1; grid-column: 1; align-self: center; height: 40px; margin: 0 10px 0 -4px; padding: 0 13px; gap: 9px;
+  border: 1px solid var(--ef-bandl); border-radius: 2px; background: none; color: var(--ef-band-fg2); font: 600 calc(14px * var(--ui-scale)) / 1 var(--ef-fu);
+}
+:root[data-moderne] #view-tabs #menu-btn svg { width: 16px; height: 16px; stroke-width: 1.7; stroke-linecap: butt; }
+:root[data-moderne] #view-tabs #menu-btn:hover { border-color: var(--ef-band-hl); color: var(--ef-band-fg); background: none; }
+:root[data-moderne] #view-tabs #menu-btn.on { background: var(--ef-band-fg); border-color: var(--ef-band-fg); color: var(--ef-band); }
+@container (max-width: 1240px) {
+  :root[data-moderne] #view-tabs #menu-btn .va-label, :root[data-moderne] #view-tabs .view-search kbd { display: none; }
+  :root[data-moderne] #view-tabs #menu-btn { width: 40px; padding: 0; justify-content: center; }
+}
 /* Interrupteurs du bandeau (mode raccourcis, mode maths) : deux boutons carrés encadrés. */
 :root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) {
   grid-row: 1; align-self: center; margin: 0 0 0 8px; height: 40px; padding: 2px; gap: 0;
   border: 1px solid var(--ef-bandl); border-radius: 2px; background: none;
 }
-:root[data-moderne] #view-tabs #sidemode-switch { grid-column: 6; }
-:root[data-moderne] #view-tabs #mathmode-switch { grid-column: 7; }
+:root[data-moderne] #view-tabs #sidemode-switch { grid-column: 7; }
+:root[data-moderne] #view-tabs #mathmode-switch { grid-column: 8; }
 :root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button { height: 100%; padding: 0 8px; border-radius: 1px; color: var(--ef-band-mute); }
 :root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button:hover { color: var(--ef-band-fg); }
 :root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button[aria-pressed="true"] { color: var(--ef-band); }
@@ -240,12 +252,16 @@
 :root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) #assist-toggle { display: none; }
 :root[data-moderne] #main:has(> #toolbar:not(.tb-bas):not(.tb-gauche):not(.tb-droite):not([hidden])):not(.view-mindmap):not(.view-timeline) > #view-tabs { border-bottom-color: transparent; }
 :root[data-moderne] #main:is(.view-mindmap, .view-timeline) #view-tabs { grid-template-rows: var(--ef-band-h); background: linear-gradient(var(--ef-band-rule), var(--ef-band-rule)) 0 100% / 100% 2px no-repeat, var(--ef-band); border-bottom-color: var(--ef-band-rule); }
+/* Plus étroit encore : seul l'onglet ouvert garde son nom. */
+@container (max-width: 860px) {
+  :root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline):not([aria-selected="true"]) { font-size: 0; gap: 0; padding: 0 12px; }
+}
 /* Fenêtre étroite : la recherche passe sur la bande grise, à côté de l'interface. */
-@container (max-width: 980px) {
-  :root[data-moderne] #view-tabs { grid-template-columns: auto auto auto 1fr auto auto auto; }
-  :root[data-moderne] #view-tabs .view-search { grid-row: 2; grid-column: 4 / -1; align-self: center; height: 38px; margin: 0 0 0 12px; background: var(--ef-bg); border-color: var(--ef-line); color: var(--ef-mute); }
+@container (max-width: 1100px) {
+  :root[data-moderne] #view-tabs { grid-template-columns: auto auto auto auto 1fr auto auto auto; }
+  :root[data-moderne] #view-tabs .view-search { grid-row: 2; grid-column: 5 / -1; align-self: center; height: 38px; margin: 0 0 0 12px; background: var(--ef-bg); border-color: var(--ef-line); color: var(--ef-mute); }
   :root[data-moderne] #view-tabs .view-search:hover { background: var(--ef-bg); border-color: var(--ef-mute); color: var(--ef-ink); }
-  :root[data-moderne] #view-tabs #mode-switch { grid-column: 1 / 4; }
+  :root[data-moderne] #view-tabs #mode-switch { grid-column: 1 / 5; }
   /* La recherche commence après le bouton Aide au texte. */
   :root[data-moderne] #view-tabs:has(> #ef-assist) .view-search { grid-column: 1 / -1; margin-left: calc(var(--ef-mode-w, 300px) + var(--ef-assist-w, 140px) + 14px); }
   :root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) { padding: 0 10px; }
@@ -491,3 +507,27 @@
 :root[data-moderne] :is(#mindmap-center, #mindmap-settings-btn, #tl-settings-btn) { min-height: 34px; padding: 0 12px; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-bg); font-weight: 500; }
 :root[data-moderne] :is(#mindmap-center, #mindmap-settings-btn, #tl-settings-btn):hover { border-color: var(--ef-mute); }
 :root[data-moderne] :is(#tl-settings-btn, #mindmap-settings-btn)[aria-pressed="true"] { background: var(--ef-ink); color: var(--ef-bg); border-color: var(--ef-ink); }
+
+/* ---------- Fenêtre sans barre de titre : boutons de fenêtre sur le bandeau, menu du logiciel ---------- */
+:root[data-moderne] :is(#view-tabs, .sidebar-header) { --win-bg: var(--ef-band); --win-fg: var(--ef-band-fg2); }
+:root[data-moderne].sans-cadre #app:not(:has(> :is(#assist, #pdfpane, #srcpane).open)) #view-tabs { padding-right: calc(10px + var(--win-ctl-w)); }
+/* (La recherche descendue sur la bande grise garde toute la largeur.) */
+@container (max-width: 1100px) {
+  :root[data-moderne].sans-cadre #app:not(:has(> :is(#assist, #pdfpane, #srcpane).open)) #view-tabs .view-search { margin-right: calc(6px - var(--win-ctl-w)); }
+}
+/* Volet ouvert à droite : le bandeau se prolonge au-dessus de lui. */
+:root[data-moderne].sans-cadre #assist.open,
+:root[data-moderne].sans-cadre #app:not(:has(> #assist.open)) > #pdfpane.open,
+:root[data-moderne].sans-cadre #app:not(:has(> :is(#assist, #pdfpane).open)) > #srcpane.open {
+  --win-pane-top: var(--ef-band-h); --win-bg: var(--ef-band); --win-fg: var(--ef-band-fg2);
+  border-image: linear-gradient(to bottom, var(--ef-band) var(--ef-band-h), var(--ef-line) var(--ef-band-h)) 1;
+}
+:root[data-moderne].sans-cadre #assist.open::before,
+:root[data-moderne].sans-cadre #app:not(:has(> #assist.open)) > #pdfpane.open::before,
+:root[data-moderne].sans-cadre #app:not(:has(> :is(#assist, #pdfpane).open)) > #srcpane.open::before {
+  left: 0; right: 0; background: var(--ef-band); box-shadow: inset 0 -2px 0 var(--ef-band-rule);
+}
+:root[data-moderne] .app-menu { --panel: var(--ef-bg); --btn-hover: var(--ef-panel); --border: var(--ef-line); --text: var(--ef-ink); --text-muted: var(--ef-mute); --accent: var(--ef-red); padding: 10px 6px; border-radius: 2px; box-shadow: 0 14px 36px #0004; font-family: var(--ef-fu); }
+:root[data-moderne] .app-menu h3 { font: 700 calc(11px * var(--ui-scale)) / 1.3 var(--ef-fu); letter-spacing: 0.08em; margin-bottom: 8px; }
+:root[data-moderne] .app-menu .am-item { border-radius: 2px; padding-top: 6px; padding-bottom: 6px; }
+:root[data-moderne] .app-menu .am-key { font: 11px ui-monospace, Consolas, monospace; }

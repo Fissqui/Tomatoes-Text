@@ -4459,3 +4459,71 @@ span.ft-math:has(> .ft-math-lignes) { max-width: 100%; }
 :is(#editor, .cv-thumb) .ft-cover[data-model="ef-trait"] [data-field="soustitre"] { font-family: "Inter Tight", Inter, "Segoe UI", sans-serif; font-weight: 500; font-size: 15pt; color: color-mix(in srgb, currentColor 66%, transparent); }
 :is(#editor, .cv-thumb) .ft-cover[data-model="ef-trait"] .ft-cover-foot { border-top: 2px solid currentColor; }
 :is(#editor, .cv-thumb) .ft-cover[data-model="ef-trait"] .ft-cover-foot .ft-cover-field[data-field="mention"] { color: var(--efd-rouge); font-weight: 600; }
+
+/* ---------- Fenêtre sans barre de titre (fenetre.js) ---------- */
+/* Le haut de l'interface déplace la fenêtre (double-clic : agrandir) ; ses commandes restent cliquables. Les
+   boutons de fenêtre du système occupent l'angle supérieur droit : --win-ctl-w × --win-ctl-h. --win-bg et
+   --win-fg annoncent le fond et l'encre de cet angle là où le fond est peint par un dégradé. */
+@property --win-bg { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --win-fg { syntax: '<color>'; inherits: false; initial-value: transparent; }
+.win-prise { display: none; }
+#view-tabs #menu-btn { margin-right: 6px; color: var(--text); }
+#view-tabs #menu-btn:hover { background: var(--btn-hover); }
+#view-tabs #menu-btn.on { background: var(--panel); border-color: var(--border); }
+/* Fenêtre étroite : « Menu » en icône seule, onglets resserrés, recherche plus courte. */
+@container (max-width: 1100px) {
+  #view-tabs #menu-btn .va-label, #view-tabs .view-search kbd { display: none; }
+  #view-tabs #menu-btn { margin-right: 2px; }
+  #view-tabs > button { padding-left: 10px; padding-right: 10px; }
+  #view-tabs .view-search { min-width: calc(150px * var(--ui-scale, 1)); }
+}
+:root.sans-cadre { --win-ctl-w: 138px; --win-ctl-h: 32px; }
+:root.sans-cadre :is(.sidebar-header, #view-tabs) { -webkit-app-region: drag; app-region: drag; }
+:root.sans-cadre :is(.sidebar-header, #view-tabs) :is(button, input, select, a, .brand, .ft-switch) { -webkit-app-region: no-drag; app-region: no-drag; }
+:root.sans-cadre :is(dialog, [role="dialog"], .context-menu, .app-menu, .ft-pop, #minibar, .wl-box, #reading-bar, #goals-toast) { -webkit-app-region: no-drag; app-region: no-drag; }
+/* Accueil et mode lecture : une bande en haut de la fenêtre pour la déplacer. */
+:root.sans-cadre #welcome > .win-prise { display: block; position: absolute; top: 0; left: 0; right: var(--win-ctl-w); height: var(--win-ctl-h); -webkit-app-region: drag; app-region: drag; }
+:root.sans-cadre #app.reading-mode ~ #win-prise { display: block; position: fixed; z-index: 55; top: 0; left: 0; right: var(--win-ctl-w); height: var(--win-ctl-h); -webkit-app-region: drag; app-region: drag; }
+/* Place des boutons de fenêtre : à droite des onglets, ou en haut du volet ouvert le plus à droite. */
+:root.sans-cadre #app:not(:has(> :is(#assist, #pdfpane, #srcpane).open)) #view-tabs { padding-right: calc(12px + var(--win-ctl-w)); }
+:root.sans-cadre #assist.open,
+:root.sans-cadre #app:not(:has(> #assist.open)) > #pdfpane.open,
+:root.sans-cadre #app:not(:has(> :is(#assist, #pdfpane).open)) > #srcpane.open { position: relative; padding-top: var(--win-pane-top, var(--win-ctl-h)); }
+:root.sans-cadre #assist.open::before,
+:root.sans-cadre #app:not(:has(> #assist.open)) > #pdfpane.open::before,
+:root.sans-cadre #app:not(:has(> :is(#assist, #pdfpane).open)) > #srcpane.open::before {
+  content: ''; position: absolute; z-index: 2; top: 0; left: 6px; right: var(--win-ctl-w); height: var(--win-pane-top, var(--win-ctl-h)); -webkit-app-region: drag; app-region: drag;
+}
+/* (Une boîte haute ne passe pas sous les boutons de fenêtre.) */
+:root.sans-cadre dialog:not(.ft-moved) { max-height: calc(100vh - 2 * var(--win-ctl-h) - 8px); }
+
+/* Menu du logiciel : Fichier, Édition, Affichage et Aide côte à côte. */
+.app-menu {
+  position: fixed; z-index: 120; display: grid; grid-template-columns: repeat(4, auto); box-sizing: border-box; max-width: calc(100vw - 16px);
+  padding: 8px 6px; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: calc(10px * var(--round));
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.2); font-family: var(--ui-font); font-size: calc(13px * var(--ui-scale));
+}
+.app-menu[hidden] { display: none; }
+.app-menu .am-col { min-width: calc(190px * var(--ui-scale)); padding: 0 6px; }
+.app-menu .am-col:not(:first-child) { border-left: 1px solid var(--border); }
+.app-menu h3 { margin: 4px 8px 6px 26px; font-size: calc(11px * var(--ui-scale)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+.app-menu .am-item { display: flex; align-items: center; gap: 4px; width: 100%; padding: 5px 8px 5px 4px; text-align: left; white-space: nowrap; border-radius: calc(5px * var(--round)); }
+.app-menu .am-item:hover { background: none; }
+.app-menu .am-item.active { background: var(--btn-hover); }
+:root[data-ui-menus="plein"] .app-menu .am-item.active { background: var(--accent); color: var(--accent-text); }
+:root[data-ui-menus="plein"] .app-menu .am-item.active :is(.am-check, .am-key) { color: inherit; }
+:root[data-ui-menus="barre"] .app-menu .am-item.active { box-shadow: inset 3px 0 0 var(--accent); }
+.app-menu .am-check { flex: none; width: 18px; text-align: center; color: var(--accent); font-size: 0.92em; }
+.app-menu .am-label { flex: 1; }
+.app-menu .am-key { margin-left: 18px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.9em; color: var(--text-muted); }
+.app-menu hr { border: none; border-top: 1px solid var(--border); margin: 4px 6px 4px 26px; }
+.app-menu :is(.am-sub-title, .am-note) { padding: 5px 8px 3px 26px; font-size: 0.92em; color: var(--text-muted); white-space: nowrap; }
+.app-menu .am-sub .am-item { padding-left: 14px; }
+@media (max-width: 1180px) {
+  .app-menu { grid-template-columns: repeat(2, auto); row-gap: 10px; }
+  .app-menu .am-col:nth-child(odd) { border-left: 0; }
+}
+@media (max-width: 620px) {
+  .app-menu { grid-template-columns: auto; }
+  .app-menu .am-col { border-left: 0 !important; }
+}

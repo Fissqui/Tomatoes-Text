@@ -63,15 +63,47 @@ class BrowserWindow {
       this.destroy = () => { if (this.page) this.page.close().catch(() => {}); };
     }
   }
+  setTitleBarOverlay(o) { module.exports._test.overlay = o; } setIcon() {}
   on() {} isMinimized() { return false; } isDestroyed() { return false; } setProgressBar() {} restore() {} focus() {} loadFile() { return Promise.resolve(); } destroy() {} close() {} setFullScreen() {}
   static getAllWindows() { return BrowserWindow.all; }
   static fromWebContents() { return BrowserWindow.all[0] || null; }
 }
 BrowserWindow.all = [];
+// Menu du logiciel : entrées numérotées comme dans Electron (commandId), cases cochées au clic, rôles notés
+// dans _test.roles.
+let commandId = 0;
+function buildMenu(template) {
+  const items = template.map((def) => {
+    const item = { ...def, commandId: ++commandId, type: def.type || (def.submenu ? 'submenu' : 'normal'), checked: !!def.checked, enabled: def.enabled !== false, visible: def.visible !== false };
+    if (def.submenu) item.submenu = buildMenu(def.submenu);
+    item.click = (event, win) => {
+      if (item.type === 'checkbox') item.checked = !item.checked;
+      if (def.role) (module.exports._test.roles = module.exports._test.roles || []).push(def.role);
+      else if (def.click) def.click(item, win, event);
+    };
+    return item;
+  });
+  const menu = {
+    template, items,
+    getMenuItemById(id) {
+      for (const item of items) {
+        if (item.id === id) return item;
+        const found = item.submenu && item.submenu.getMenuItemById(id);
+        if (found) return found;
+      }
+      return null;
+    }
+  };
+  return menu;
+}
 module.exports = {
   app, ipcMain, BrowserWindow,
   dialog: { showOpenDialog: async () => ({ canceled: true, filePaths: [] }), showSaveDialog: async () => ({ canceled: true }), showErrorBox() {} },
-  Menu: { buildFromTemplate: (t) => t, setApplicationMenu(t) { module.exports._test.menuTemplate = t; } },
+  Menu: {
+    buildFromTemplate: (t) => buildMenu(t),
+    setApplicationMenu(menu) { module.exports._test.menuTemplate = menu && menu.template; module.exports._test.menu = menu; },
+    getApplicationMenu: () => module.exports._test.menu || null
+  },
   shell: { openPath: async () => '', trashItem: async (p) => fs.rmSync(p, { recursive: true, force: true }), showItemInFolder() {}, openExternal() {} },
   nativeTheme: { shouldUseDarkColors: false },
   safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from('chiffre:' + s), decryptString: (b) => b.toString().replace(/^chiffre:/, '') },
