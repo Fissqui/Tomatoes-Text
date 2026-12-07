@@ -71,14 +71,12 @@
     ['nocturne', 'Nocturne', 'Fond anthracite, titre clair centré', 'livre'],
     ['jaquette', 'Jaquette', 'Fond de couleur, titre sur un panneau clair', 'livre'],
     ['arche', 'Arche', 'Titre dans une arche de couleur', 'livre'],
-    ['cem-essai', 'Essai', 'Fond crème, sigle et organisme en haut, trait rouge', 'cem'],
-    ['cem-rouge', 'Rouge', 'Page rouge profond, textes crème', 'cem'],
-    ['cem-reserve', 'Réserve', 'Bande rouge en haut avec le sigle', 'cem'],
-    ['cem-pastille', 'Pastille', 'Centré, sigle rond au-dessus de l\'organisme', 'cem'],
-    ['cem-affiche', 'Affiche', 'Haut de page rouge, pied crème', 'cem'],
-    ['cem-aube', 'Aube', 'Grand disque dans le coin, titre en bas', 'cem']
+    ['ef-une', 'Une', 'Bandeau noir, filet rouge, grand titre à gauche', 'presse'],
+    ['ef-dossier', 'Dossier', 'Page noire, barre oblique rouge, titre en bas', 'presse'],
+    ['ef-rouge', 'Rouge', 'Page rouge, barre oblique blanche, titre en bas', 'presse'],
+    ['ef-trait', 'Trait', 'Page blanche, filets noirs, barre oblique rouge au trait', 'presse']
   ];
-  const FAMILIES = [['sobre', 'Sobres'], ['etudes', 'Études et travail'], ['pro', 'Professionnels'], ['livre', 'Livres et romans'], ['graphique', 'Graphiques'], ['creatif', 'Créatifs'], ['raffine', 'Raffinés'], ['cem', 'Essais du CEM']];
+  const FAMILIES = [['sobre', 'Sobres'], ['etudes', 'Études et travail'], ['pro', 'Professionnels'], ['livre', 'Livres et romans'], ['graphique', 'Graphiques'], ['creatif', 'Créatifs'], ['raffine', 'Raffinés'], ['presse', 'Presse']];
   // Champs, rangés en trois groupes : haut, centre, bas.
   const GROUPS = [
     ['head', [['surtitre', 'Organisme ou établissement']]],
@@ -89,9 +87,9 @@
     surtitre: 'Université de Lyon', titre: 'Titre du document', soustitre: 'Sous-titre',
     auteur: 'Prénom Nom', date: '', mention: 'Mémoire de master'
   };
-  // Essais du Cercle économique marxiste : organisme et mention donnés d'avance (champs vides seulement).
-  const CEM = { surtitre: 'Cercle économique marxiste', mention: 'Essai' };
-  const isCem = (m) => /^cem-/.test(m);
+  // Modèles ajoutés (add) : champs donnés d'avance (champs vides seulement) et modèles qui dessinent un sigle.
+  const GIVEN = new Map();
+  const LOGOS = new Set();
   const isModel = (m) => MODELS.some(([id]) => id === m);
 
   const reading = () => document.getElementById('app').classList.contains('reading-mode');
@@ -172,7 +170,7 @@
   // values : champs donnés par un modèle de mise en page (modeles.js) ; sur une page de titre qui existe,
   // ils ne remplissent que les champs vides.
   function build(model, values = {}) {
-    if (isCem(model)) values = { ...CEM, ...Object.fromEntries(Object.entries(values).filter(([, v]) => v)) };
+    if (GIVEN.has(model)) values = { ...GIVEN.get(model), ...Object.fromEntries(Object.entries(values).filter(([, v]) => v)) };
     let cover = current();
     if (cover) {
       cover.dataset.model = isModel(model) ? model : 'classique';
@@ -327,8 +325,8 @@
       const label = document.createElement('span');
       label.className = 'cv-name';
       label.textContent = name;
-      const cem = isCem(id) ? Object.fromEntries(Object.entries(CEM).filter(([k]) => !own.has(k))) : {};
-      c.append(thumb(id, { ...values, ...cem }), label);
+      const given = GIVEN.has(id) ? Object.fromEntries(Object.entries(GIVEN.get(id)).filter(([k]) => !own.has(k))) : {};
+      c.append(thumb(id, { ...values, ...given }), label);
       c.addEventListener('click', () => select(id));
       c.addEventListener('dblclick', () => { select(id); confirm(); });
       return c;
@@ -439,6 +437,20 @@
     remove,
     refresh,
     models: () => MODELS.map(([id, name]) => ({ id, name })),
+    // Famille de modèles ajoutée (sa feuille de style vient avec elle) : family = [identifiant, titre],
+    // models = [[identifiant, nom, description]…], values = champs donnés d'avance, logo = le modèle dessine
+    // un sigle en ::before du groupe du haut (redessiné en image par l'export Word).
+    add({ family, models, values, logo } = {}) {
+      if (!Array.isArray(family) || !Array.isArray(models)) return;
+      if (!FAMILIES.some(([id]) => id === family[0])) FAMILIES.push([String(family[0]), String(family[1])]);
+      for (const [id, name, hint] of models) {
+        if (isModel(id)) continue;
+        MODELS.push([String(id), String(name), String(hint || ''), String(family[0])]);
+        if (values && typeof values === 'object') GIVEN.set(id, { ...values });
+        if (logo) LOGOS.add(id);
+      }
+    },
+    hasLogo: (model) => LOGOS.has(model),
     // Modèles de mise en page (modeles.js) : page de titre posée pendant un geste du moteur, vignette.
     build,
     thumb: (model, values) => thumb(model, { ...SAMPLE, date: today(), ...values }),

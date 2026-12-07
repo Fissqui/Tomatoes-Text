@@ -113,6 +113,7 @@ contextBridge.exposeInMainWorld('frameText', {
   readyToClose: () => ipcRenderer.send('ready-to-close'),
   closeCancelled: () => ipcRenderer.send('close-cancelled'),
   resumed: () => ipcRenderer.invoke('window:resumed'),
+  windowIcon: (moderne) => ipcRenderer.invoke('window:icon', !!moderne),
   // Extension personnelle (src/perso/, jamais publiée) : canaux « perso:… » seulement.
   perso: {
     files: () => ipcRenderer.invoke('perso:fichiers'),

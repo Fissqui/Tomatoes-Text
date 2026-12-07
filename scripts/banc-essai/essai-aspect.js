@@ -102,7 +102,7 @@ module.exports = async ({ page }) => {
   ok('fond image, logo en filigrane de l’accueil (ajouté puis retiré)');
 
   // 5. Les 16 thèmes : aspect complet posé, sans erreur ; un choix personnel passe avant le thème.
-  const ids = await v(() => [...document.querySelectorAll('#custom-dialog .theme-card .theme-name')].length);
+  const ids = await v(() => [...document.querySelectorAll('#custom-panel .theme-card .theme-name')].length);
   assert(ids === 0 || ids === 16);
   for (const id of ['tomate', 'ardoise', 'foret', 'lavande', 'ocean', 'minimal', 'contraste', 'sable', 'encre', 'menthe', 'bureau', 'verre', 'retro', 'graphite', 'cerise', 'classique']) {
     await setPrefs({ theme: id });

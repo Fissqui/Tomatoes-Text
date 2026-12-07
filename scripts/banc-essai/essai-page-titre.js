@@ -35,8 +35,8 @@ module.exports = async ({ page }) => {
     ok: document.getElementById('cv-ok').textContent,
     remove: document.getElementById('cv-remove').hidden
   }));
-  assert(st.open && st.cards === 60 && st.ok === 'Insérer' && st.remove, JSON.stringify(st));
-  ok('fenêtre : 60 modèles en 8 familles, bouton « Insérer »');
+  assert(st.open && st.cards === 58 && st.ok === 'Insérer' && st.remove, JSON.stringify(st));
+  ok('fenêtre : 58 modèles en 8 familles, bouton « Insérer »');
   await page.screenshot({ path: path.join(SHOTS, 'titre-modeles.png') });
   await page.click('#cv-models .cv-card[data-model="moderne"]');
   await page.click('#cv-ok');
@@ -125,7 +125,7 @@ module.exports = async ({ page }) => {
     assert(!r.over && r.h > 500, m + ' ' + JSON.stringify(r));
   }
   await page.evaluate(() => { document.querySelector('#editor > .ft-cover').dataset.model = 'bandeau'; });
-  ok('les 60 modèles tiennent dans la page');
+  ok('les 58 modèles tiennent dans la page');
 
   // 4. Mode avancé : la page de titre occupe la première page, sans numéro ; le texte commence page 2.
   await page.click('#mode-switch button[data-mode="avance"]');
@@ -161,19 +161,19 @@ module.exports = async ({ page }) => {
 
   // 5 bis. Chaque modèle passe dans Word : textes gardés ; sur fond de couleur, un tableau d'une case
   // de la hauteur de la page porte le fond, et le texte qui suit commence page 2.
-  const FONDS = { degrade: 1, artdeco: 1, nuit: 1, botanique: 1, plan: 1, ardoise: 1, polar: 1, conte: 1, retro: 1, pop: 1, litterature: 1, nocturne: 1, jaquette: 1, arche: 1, 'cem-essai': 1, 'cem-rouge': 1, 'cem-reserve': 1, 'cem-pastille': 1, 'cem-affiche': 1, 'cem-aube': 1 };
+  const FONDS = { degrade: 1, artdeco: 1, nuit: 1, botanique: 1, plan: 1, ardoise: 1, polar: 1, conte: 1, retro: 1, pop: 1, litterature: 1, nocturne: 1, jaquette: 1, arche: 1, 'ef-dossier': 1, 'ef-rouge': 1 };
   for (const m of await page.evaluate(() => window.FTCover.models().map((x) => x.id))) {
     await page.evaluate((model) => { document.querySelector('#editor > .ft-cover').dataset.model = model; }, m);
     const x = await zipXml(await page.evaluate(async () => Array.from(await window.FTWord.exportWord())));
     const head = x.slice(x.indexOf('<w:body>'), x.indexOf('Avant-propos'));
     assert(/Laboratoire des sols/.test(head) && /Camille Martin/.test(head), m + ' : textes');
-    assert(/^cem-/.test(m) === /<w:drawing>/.test(head), m + ' : sigle');
+    assert(!/<w:drawing>/.test(head), m + ' : aucun sigle');
     if (FONDS[m]) {
       assert(/<w:tbl>/.test(head) && /<w:trHeight [^>]*w:hRule="exact"/.test(head) && /<w:tcPr>[\s\S]*w:fill="[0-9A-F]{6}"/i.test(head), m + ' : tableau de fond');
     } else assert(!/<w:tbl>/.test(head), m + ' : pas de tableau');
   }
   await page.evaluate(() => { document.querySelector('#editor > .ft-cover').dataset.model = 'bandeau'; });
-  ok('Word : les 60 modèles gardent leurs textes, sigle pour les essais du CEM ; fonds de couleur (dégradé, art déco, nuit, botanique, plan, ardoise, polar, conte, rétro, pop, littérature, nocturne, jaquette, arche, essais du CEM) sur toute la page');
+  ok('Word : les 58 modèles gardent leurs textes ; fonds de couleur (dégradé, art déco, nuit, botanique, plan, ardoise, polar, conte, rétro, pop, littérature, nocturne, jaquette, arche, Presse dossier et rouge) sur toute la page');
 
   // 6. PDF : hauteur de la page de titre, saut de page, champs vides cachés ; première page à part.
   const job = await page.evaluate(() => window.FTPdf.build());

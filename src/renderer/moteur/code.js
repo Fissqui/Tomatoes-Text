@@ -324,7 +324,9 @@
     ['solarise', 'Solarisé', { palette: 'solarise', frame: 'fond' }],
     ['sepia', 'Sépia', { palette: 'sepia', frame: 'trait' }],
     ['contraste', 'Contrasté', { palette: 'contraste' }],
-    ['nb', 'Impression noir et blanc', { palette: 'nb', frame: 'trait', num: true }]
+    ['nb', 'Impression noir et blanc', { palette: 'nb', frame: 'trait', num: true }],
+    ['ef-clair', 'Presse clair', { palette: 'clair', frame: 'trait', num: true }],
+    ['ef-noir', 'Presse noir', { palette: 'sombre', frame: 'fond', num: true }]
   ].map(([id, name, v]) => ({ id, name, value: cleanStyle(v) }));
 
   // Style → attributs du <pre> (ceux du style seulement).

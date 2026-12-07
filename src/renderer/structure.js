@@ -86,7 +86,20 @@
     { id: 'carmin', name: 'Carmin', title: h({ font: 'Archivo', size: 26, color: '#7e1119' }), headings: [
       h({ font: 'Archivo', size: 15, color: '#26292e' }), h({ font: 'Archivo', size: 11.5, color: '#7e1119' }),
       h({ font: 'Archivo', size: 9, caps: true, color: '#7e1119' }), h({ font: 'Source Serif 4', size: 11.5, bold: false, italic: true, color: '#7e1119' }),
-      h({ font: 'Source Serif 4', size: 10.5, bold: false, italic: true })] }
+      h({ font: 'Source Serif 4', size: 10.5, bold: false, italic: true })] },
+    // Presse : Inter Tight, rouge et noir.
+    { id: 'ef-article', name: 'Presse Article', title: h({ font: 'Inter Tight', size: 30 }), headings: [
+      h({ font: 'Inter Tight', size: 19 }), h({ font: 'Inter Tight', size: 14.5 }), h({ font: 'Inter Tight', size: 10.5, caps: true, color: '#c8102e' }),
+      h({ font: 'Inter Tight', size: 11.5 }), h({ font: 'Inter Tight', size: 11, bold: false, italic: true })] },
+    { id: 'ef-note', name: 'Presse Note', title: h({ font: 'Inter Tight', size: 22 }), headings: [
+      h({ font: 'Inter Tight', size: 15, number: '1' }), h({ font: 'Inter Tight', size: 12.5, number: '1.1' }), h({ font: 'Inter Tight', size: 10, caps: true, color: '#c8102e' }),
+      h({ font: 'Inter Tight', size: 10.5 }), h({ font: 'Inter Tight', size: 10.5, bold: false, italic: true })] },
+    { id: 'ef-rouge', name: 'Presse Rouge', title: h({ font: 'Inter Tight', size: 30, color: '#c8102e' }), headings: [
+      h({ font: 'Inter Tight', size: 19, color: '#c8102e', rule: true }), h({ font: 'Inter Tight', size: 14.5, color: '#c8102e' }), h({ font: 'Inter Tight', size: 10.5, caps: true }),
+      h({ font: 'Inter Tight', size: 11.5 }), h({ font: 'Inter Tight', size: 11, bold: false, italic: true })] },
+    { id: 'ef-trait', name: 'Presse Trait', title: h({ font: 'Inter Tight', size: 28 }), headings: [
+      h({ font: 'Inter Tight', size: 17, rule: true }), h({ font: 'Inter Tight', size: 13.5 }), h({ font: 'Inter Tight', size: 10, caps: true, color: '#c8102e' }),
+      h({ font: 'Inter Tight', size: 11 }), h({ font: 'Inter Tight', size: 11, bold: false, italic: true })] }
   ];
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -594,7 +607,8 @@
   const CALLOUT_COLORS = [['', 'Couleur du document'], ['gris', 'Gris'], ['brun', 'Brun'], ['bleu', 'Bleu'], ['vert', 'Vert'], ['ambre', 'Ambre'], ['rouge', 'Rouge'], ['violet', 'Violet']];
   // Formes des encadrés (attribut data-look ; sans attribut : « Cadre »).
   const CALLOUT_LOOKS = [['', 'Cadre'], ['double', 'Double cadre'], ['ombre', 'Carte ombrée'], ['trait', 'Trait à gauche'], ['fond', 'Fond coloré'],
-    ['bandeau', 'Fond et trait'], ['bande', 'Bande latérale'], ['filets', 'Filets dessus et dessous'], ['citation', 'Citation'], ['marge', 'Note en marge']];
+    ['bandeau', 'Fond et trait'], ['bande', 'Bande latérale'], ['filets', 'Filets dessus et dessous'], ['citation', 'Citation'], ['marge', 'Note en marge'],
+    ['ef-carte', 'Presse carte'], ['ef-panneau', 'Presse panneau'], ['ef-rouge', 'Presse rouge'], ['ef-trait', 'Presse trait']];
   // Styles prêts des encadrés : une forme et une couleur.
   const CALLOUT_PRESETS = [
     ['encadre', 'Encadré', { look: '', color: '' }], ['note', 'Note', { look: 'trait', color: 'bleu' }],
@@ -606,7 +620,9 @@
     ['rappel', 'Rappel', { look: 'ombre', color: 'ambre' }], ['remarque', 'Remarque', { look: 'filets', color: 'gris' }],
     ['exemple', 'Exemple', { look: 'double', color: 'vert' }],
     ['plusloin', 'Pour aller plus loin', { look: 'bande', color: '' }], ['repere', 'Repère', { look: 'fond', color: 'brun' }],
-    ['marge', 'Note en marge', { look: 'marge', color: 'gris' }]
+    ['marge', 'Note en marge', { look: 'marge', color: 'gris' }],
+    ['ef-carte', 'Presse carte', { look: 'ef-carte', color: '' }], ['ef-panneau', 'Presse panneau', { look: 'ef-panneau', color: '' }],
+    ['ef-rouge', 'Presse rouge', { look: 'ef-rouge', color: '' }], ['ef-trait', 'Presse trait', { look: 'ef-trait', color: '' }]
   ];
   // Style des nouveaux encadrés, donné par le thème du document.
   let newCallout = { look: '', color: '' };
@@ -614,7 +630,8 @@
   // Citations : un encadré de la classe ft-quote, avec ses propres formes (attribut data-qlook) et la
   // même palette de couleurs ; une ligne p.ft-quote-src donne l'auteur ou la source.
   const QUOTE_LOOKS = [['', 'Trait à gauche'], ['guillemets', 'Grands guillemets'], ['centree', 'Centrée'], ['exergue', 'Mise en exergue'],
-    ['encadree', 'Encadrée'], ['fond', 'Fond coloré'], ['epigraphe', 'Épigraphe'], ['retrait', 'Retrait simple'], ['detachee', 'Citation détachée']];
+    ['encadree', 'Encadrée'], ['fond', 'Fond coloré'], ['epigraphe', 'Épigraphe'], ['retrait', 'Retrait simple'], ['detachee', 'Citation détachée'],
+    ['ef-exergue', 'Presse exergue'], ['ef-filet', 'Presse filet'], ['ef-rouge', 'Presse rouge'], ['ef-trait', 'Presse trait']];
   const QUOTE_PRESETS = [
     ['classique', 'Classique', { look: '', color: 'gris' }], ['litteraire', 'Littéraire', { look: 'guillemets', color: '' }],
     ['exergue', 'Exergue', { look: 'exergue', color: '' }], ['epigraphe', 'Épigraphe', { look: 'epigraphe', color: 'gris' }],
@@ -624,7 +641,9 @@
     ['sobre', 'Sobre', { look: 'retrait', color: 'gris' }], ['grande', 'Grande citation', { look: 'exergue', color: 'violet' }],
     ['orateur', 'Orateur', { look: 'guillemets', color: 'rouge' }], ['lecture', 'Note de lecture', { look: 'fond', color: 'gris' }],
     ['source', 'Source encadrée', { look: 'encadree', color: 'vert' }],
-    ['detachee', 'Détachée', { look: 'detachee', color: '' }]
+    ['detachee', 'Détachée', { look: 'detachee', color: '' }],
+    ['ef-exergue', 'Presse exergue', { look: 'ef-exergue', color: '' }], ['ef-filet', 'Presse filet', { look: 'ef-filet', color: '' }],
+    ['ef-rouge', 'Presse rouge', { look: 'ef-rouge', color: '' }], ['ef-trait', 'Presse trait', { look: 'ef-trait', color: '' }]
   ];
   let newQuote = { look: '', color: 'gris' };
   function styleQuote(box, look) {
@@ -876,7 +895,8 @@
   const TABLE_THEMES = [
     ['quadrille', 'Quadrillé'], ['clair', 'Grille claire'], ['grille', 'Grille colorée'],
     ['liste', 'Liste'], ['colore', 'En-tête coloré'], ['sombre', 'Couleur pleine'],
-    ['lignes', 'Lignes'], ['raye', 'Bandes'], ['sans', 'Sans bordures'], ['edition', 'Filets éditoriaux']
+    ['lignes', 'Lignes'], ['raye', 'Bandes'], ['sans', 'Sans bordures'], ['edition', 'Filets éditoriaux'],
+    ['ef-filets', 'Presse filets'], ['ef-bandeau', 'Presse bandeau'], ['ef-rouge', 'Presse rouge'], ['ef-trait', 'Presse trait']
   ];
   const TABLE_COLORS = [
     ['', 'Automatique (selon le mode jour/nuit)'], ['theme', 'Couleur du document'], ['gris', 'Gris'], ['bleu', 'Bleu'], ['vert', 'Vert'], ['orange', 'Orange'],
@@ -919,7 +939,11 @@
     ['Score', { style: 'colore', color: 'turquoise', header: true, total: true, last: true }],
     ['Ardoise', { style: 'sombre', color: 'gris', header: true, first: true }],
     ['Carmin', { style: 'edition', color: 'theme', header: true, font: 'Archivo', size: 9.5 }],
-    ['Édition', { style: 'edition', color: 'gris', header: true, total: true }]
+    ['Édition', { style: 'edition', color: 'gris', header: true, total: true }],
+    ['Presse filets', { style: 'ef-filets', color: '', header: true, font: 'Inter', size: 10.5 }],
+    ['Presse bandeau', { style: 'ef-bandeau', color: '', header: true, bands: true, font: 'Inter', size: 10 }],
+    ['Presse rouge', { style: 'ef-rouge', color: '', header: true, bands: true, font: 'Inter', size: 10.5 }],
+    ['Presse trait', { style: 'ef-trait', color: '', header: true, font: 'Inter', size: 10.5 }]
   ];
   const presetLook = (p) => ({ ...Object.fromEntries(TABLE_OPTIONS.map((o) => [o, false])), color: '', font: '', size: 0, pad: '', ...p });
 
@@ -2184,7 +2208,11 @@
     ['doubles', 'Flèches doubles', ['⇒', '→', '–', '·', '–']],
     ['points', 'Points', ['·', '·', '·', '·', '·']],
     ['mixtes', 'Mixtes', ['■', '–', '•', '◦', '·']]
-  ].map(([id, name, syms]) => ({ id, name, value: syms.map((symbol) => ({ symbol, color: '' })) }));
+  ].map(([id, name, syms]) => ({ id, name, value: syms.map((symbol) => ({ symbol, color: '' })) })).concat([
+    // Presse : premier niveau en rouge.
+    { id: 'ef-carres', name: 'Presse carrés', value: ['▪', '–', '▫', '–', '·'].map((symbol, i) => ({ symbol, color: i ? '' : '#c8102e' })) },
+    { id: 'ef-tirets', name: 'Presse tirets', value: ['—', '–', '·', '–', '·'].map((symbol, i) => ({ symbol, color: i ? '' : '#c8102e' })) }
+  ]);
 
   // Réglages de la numérotation : value = les cinq niveaux ('1', 'i', 'I', 'a', 'A').
   const NUM_CHOICES = [['1', '1, 2, 3'], ['i', 'i, ii, iii'], ['I', 'I, II, III'], ['a', 'a, b, c'], ['A', 'A, B, C']];
@@ -2247,7 +2275,8 @@
 
   // ----- Lignes de séparation (« __ ») -----
 
-  const RULE_STYLES = [['', 'Trait fin'], ['epais', 'Trait épais'], ['double', 'Double trait'], ['pointilles', 'Pointillés'], ['court', 'Trait court, centré']];
+  const RULE_STYLES = [['', 'Trait fin'], ['epais', 'Trait épais'], ['double', 'Double trait'], ['pointilles', 'Pointillés'], ['court', 'Trait court, centré'],
+    ['ef-filet', 'Presse filet rouge'], ['ef-court', 'Presse trait court']];
 
   // La ligne prend la place du paragraphe (vide) où l'on écrivait. Il ne reste que s'il n'y a pas de
   // ligne de texte après, pour continuer à écrire ; sinon le curseur passe au début de la ligne suivante.

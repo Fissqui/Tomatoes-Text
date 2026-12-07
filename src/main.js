@@ -1,5 +1,5 @@
 // Processus principal de Tomatoes Text : crée la fenêtre et gère les fichiers sur le disque.
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, nativeTheme, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const fsSync = require('fs');
@@ -1781,6 +1781,16 @@ app.whenReady().then(async () => {
   if (perso && perso.register) {
     try { perso.register({ getWindow: () => mainWindow }); } catch (err) { console.error('Extension personnelle :', err); }
   }
+  // Thèmes modernes de l'interface (renderer/moderne.js) : l'icône de la fenêtre suit la famille de thèmes.
+  ipcMain.handle('window:icon', (e, moderne) => {
+    try {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const image = nativeImage.createFromPath(path.join(__dirname, 'assets', moderne ? 'icon-moderne.png' : 'icon.png'));
+      if (!win || typeof win.setIcon !== 'function' || image.isEmpty()) return false;
+      win.setIcon(image);
+      return true;
+    } catch { return false; }
+  });
   ipcMain.handle('perso:fichiers', () => {
     const dir = path.join(PERSO_DIR, 'renderer');
     let list = [];

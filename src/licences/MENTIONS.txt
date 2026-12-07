@@ -29,9 +29,9 @@ node-llama-cpp et llama.cpp (Aide au texte)  MIT (modules npm : MIT, ISC, BlueOa
 2. Polices
 ----------
 
-Archivo, Atkinson Hyperlegible, Caveat, Crimson Pro, EB Garamond, Inter, JetBrains Mono,
-Libre Baskerville, Literata, Lora, Merriweather, Montserrat, Nunito, Open Sans, Playfair Display,
-Roboto, Source Serif 4                   SIL Open Font License 1.1   src/renderer/fonts/LICENCES.txt
+Archivo, Atkinson Hyperlegible, Caveat, Crimson Pro, EB Garamond, Inter, Inter Tight, JetBrains Mono,
+Libre Baskerville, Literata, Lora, Merriweather, Montserrat, Newsreader, Nunito, Open Sans,
+Playfair Display, Roboto, Source Serif 4 SIL Open Font License 1.1   src/renderer/fonts/LICENCES.txt
   Le dossier statiques/ contient des graisses fixes tirées de ces polices, sous la même licence.
 STIX Two Math (lettres mathématiques)    SIL Open Font License 1.1   src/renderer/fonts/LICENCES.txt
   © The STIX Fonts Project Authors ; seules les lettres mathématiques sont gardées.

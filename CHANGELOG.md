@@ -149,6 +149,15 @@ nom. Le détail de chaque version publiée figure sur la
 - Équations : la touche « = » d'un clavier AZERTY belge écrit « = » (elle créait une fraction) et la touche
   « < » d'un clavier AZERTY français écrit « < » (elle passait en code LaTeX). « / », « \ » et « ² » donnent
   une fraction, le code LaTeX et un carré sur tous les claviers.
+- Thèmes modernes de l'interface (Affichage > Thème du logiciel… > Thèmes modernes) : bandeau en haut, angles
+  droits, blocs bordés d'un filet, jeu d'icônes au trait, police Inter ; quatre variations (Standard, Clair,
+  Rouge, Marine). Les thèmes existants deviennent les « thèmes classiques ». Avec un thème moderne, le bouton
+  Aide au texte est à côté de « Interface note / Interface avancée ».
+- Styles « Presse » pour les documents : quatre thèmes prêts (Presse Article, Note, Rouge, Trait), styles de
+  tableaux, d'encadrés, de citations, de titres, de tirets, de plans, de schémas, de blocs de code et de lignes
+  de séparation, quatre pages de titre (Une, Dossier, Rouge, Trait). Polices Inter Tight et Newsreader ajoutées.
+- Pages de titre : une famille de modèles propre à un organisme est retirée ; un document qui en utilisait
+  un prend le modèle Classique.
 
 ## 2.4 « Corbarino » — novembre 2026
 

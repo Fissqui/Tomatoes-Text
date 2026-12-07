@@ -1,0 +1,493 @@
+/* Thèmes modernes de l'interface (moderne.js). Tout est sous :root[data-moderne] : sans ce choix, rien ne
+   change. Bandeau en haut (logo, onglet actif souligné, boutons à angles droits), barres gris clair, fond gris,
+   blocs blancs bordés d'un filet, titres de rubrique en petites capitales espacées, Inter pour l'interface et
+   Inter Tight pour les titres. Jour : fond gris clair, blocs blancs ; lune : tout sombre ; crépuscule : logiciel
+   sombre, page blanche. La valeur de data-moderne nomme la variation (standard, clair, rouge, marine). */
+
+/* ---------- Choix de la famille de thèmes (Thème du logiciel), visible avec les deux familles ---------- */
+#custom-dialog .md-choice { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 14px; border: 1px solid var(--border); border-radius: calc(8px * var(--round)); background: var(--panel); }
+#custom-dialog .md-choice button { padding: 6px 16px; border: 0; border-radius: calc(6px * var(--round)); background: none; color: var(--text-muted); font-weight: 600; }
+#custom-dialog .md-choice button:hover { color: var(--text); }
+#custom-dialog .md-choice button[aria-pressed="true"] { background: var(--page); color: var(--accent); box-shadow: 0 1px 2px #0002; }
+#custom-dialog #md-panel[hidden], #custom-dialog .md-hidden { display: none; }
+#custom-dialog #md-panel .custom-help { margin: 14px 0 0; }
+:root[data-moderne] #custom-dialog .md-choice { border-radius: 3px; background: var(--ef-panel); }
+:root[data-moderne] #custom-dialog .md-choice button { border-radius: 3px; }
+:root[data-moderne] #custom-dialog .md-choice button[aria-pressed="true"] { background: var(--ef-bg); color: var(--ef-red); }
+/* Vignette d'une variation : bandeau, panneau de gauche, page. */
+.md-prev { display: grid; grid-template: 17px 1fr / 36px 1fr; height: 78px; border: 1px solid var(--m-line); overflow: hidden; background: var(--m-page); }
+.md-prev i { display: block; }
+.md-prev .md-band { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--m-band); box-shadow: inset 0 -1.5px 0 var(--m-rule); }
+.md-prev .md-band i { height: 3px; width: 16px; background: var(--m-fg); opacity: 0.5; }
+.md-prev .md-band i:first-child { width: 8px; height: 8px; border-radius: 1.5px; background: var(--m-logo); opacity: 1; }
+.md-prev .md-band i:nth-child(2) { opacity: 1; box-shadow: 0 7px 0 var(--m-under); }
+.md-prev .md-side { display: flex; flex-direction: column; gap: 5px; padding: 8px 5px; border-right: 1px solid var(--m-line); }
+.md-prev .md-side i { height: 3px; background: var(--m-ink); opacity: 0.3; }
+.md-prev .md-side i:nth-child(2) { opacity: 1; height: 9px; margin: -3px -5px; background: var(--m-bg); border-left: 2px solid var(--m-acc); }
+.md-prev .md-sheet { margin: 7px 14px 0; padding: 8px 9px; display: flex; flex-direction: column; gap: 4px; background: var(--m-bg); border: 1px solid var(--m-line); border-bottom: 0; border-top: 2px solid var(--m-acc); }
+.md-prev .md-sheet i { height: 3px; background: var(--m-ink); opacity: 0.28; }
+.md-prev .md-sheet i:first-child { width: 55%; height: 5px; opacity: 0.85; }
+.md-prev .md-sheet i:last-child { width: 70%; }
+
+/* ---------- Couleurs ---------- */
+:root[data-moderne] {
+  --ef-page: #eeeff1;
+  --ef-bg: #ffffff;
+  --ef-panel: #f4f4f6;
+  --ef-ink: #111214;
+  --ef-mute: #61646c;
+  --ef-line: #e1e2e6;
+  --ef-red: #c8102e;
+  --ef-redbg: #fbeaec;
+  --ef-up: #1e7a4a;
+  --ef-band: #0e0f11;
+  --ef-bandk: #1c1d21;
+  --ef-bandl: #34363c;
+  --ef-bandt: #a9abb2;
+  --ef-band-fg: #ffffff;
+  --ef-band-fg2: #e4e4e7;
+  --ef-band-fg3: #c9cad0;
+  --ef-band-mute: #8e9098;
+  --ef-band-hl: #6b6d74;
+  --ef-band-hl2: #55575e;
+  --ef-band-rule: var(--ef-band);
+  --ef-band-acc: #c8102e;
+  --ef-acc-day: #c8102e;
+  --ef-accbg-day: #fbeaec;
+  --ef-fu: Inter, "Segoe UI", system-ui, sans-serif;
+  --ef-fh: 'Inter Tight', Inter, "Segoe UI", sans-serif;
+  --ef-band-h: 64px;
+
+  --bg: var(--ef-page) !important;
+  --sidebar-bg: var(--ef-page) !important;
+  --sidebar-hover: var(--ef-bg) !important;
+  --sidebar-active: var(--ef-bg) !important;
+  --panel: var(--ef-panel) !important;
+  --page: var(--ef-bg) !important;
+  --page-shadow: 0 0 0 1px var(--ef-line) !important;
+  --text: var(--ef-ink) !important;
+  --text-muted: var(--ef-mute) !important;
+  --border: var(--ef-line) !important;
+  --accent: var(--ef-red) !important;
+  --accent-text: #ffffff !important;
+  --btn-hover: var(--ef-bg) !important;
+  --btn-active: var(--ef-line) !important;
+  --drop: color-mix(in srgb, var(--ef-red) 45%, var(--ef-bg)) !important;
+  --link: #1f5fbf !important;
+  --link-bg: rgba(31, 95, 191, 0.11) !important;
+  --ui-font: var(--ef-fu) !important;
+  --round: 0.4 !important;
+  --icon-weight: 1.05 !important;
+  --icon-cap: round !important;
+  --icon-join: round !important;
+  --brand-tomato: #ffffff !important;
+  --fam-gen: #61646c; --fam-txt: #c8102e; --fam-par: #2b59c3; --fam-ins: #1e8a4c; --fam-ref: #6b3fa0; --fam-rel: #e0662a;
+  color-scheme: light;
+}
+:root[data-moderne][data-theme="dark"] {
+  --ef-page: #0f1012;
+  --ef-bg: #16171a;
+  --ef-panel: #1c1d21;
+  --ef-ink: #ececee;
+  --ef-mute: #9a9ca3;
+  --ef-line: #2a2c31;
+  --ef-red: #f0485f;
+  --ef-redbg: #3a1a1f;
+  --ef-up: #58c98d;
+  --link: #8ab8ff !important;
+  --link-bg: rgba(138, 184, 255, 0.15) !important;
+  --fam-gen: #9a9ca3; --fam-txt: #f0485f; --fam-par: #6f95ea; --fam-ins: #58c98d; --fam-ref: #b48be8; --fam-rel: #f08a4b;
+  color-scheme: dark;
+}
+/* Crépuscule : logiciel sombre ; la page et son texte gardent les couleurs du jour, comme dans le style d'origine. */
+:root[data-moderne][data-theme="dark"][data-paper] { --ef-page: #0c0d0f; --ef-bg: #131417; }
+:root[data-moderne][data-theme="dark"][data-paper] #page {
+  --ef-bg: #ffffff; --ef-panel: #f4f4f6; --ef-ink: #111214; --ef-mute: #61646c; --ef-line: #e1e2e6; --ef-red: var(--ef-acc-day); --ef-redbg: var(--ef-accbg-day); --ef-up: #1e7a4a;
+  --page: #ffffff !important;
+  --panel: #f4f4f6 !important;
+  --text: #111214 !important;
+  --text-muted: #61646c !important;
+  --border: #e1e2e6 !important;
+  --accent: var(--ef-acc-day) !important;
+  --accent-text: #ffffff !important;
+  --btn-hover: #f4f4f6 !important;
+  --btn-active: #e1e2e6 !important;
+  --drop: color-mix(in srgb, var(--ef-acc-day) 45%, #ffffff) !important;
+  --link: #1f5fbf !important;
+  --link-bg: rgba(31, 95, 191, 0.11) !important;
+  --page-shadow: 0 0 0 1px #2a2c31 !important;
+  color-scheme: light !important;
+}
+
+/* ---------- Variations ---------- */
+/* Clair : bandeau blanc, souligné d'un filet d'encre. */
+:root[data-moderne="clair"] {
+  --ef-band: #ffffff; --ef-bandk: #f4f4f6; --ef-bandl: #d0d2d8; --ef-bandt: #61646c;
+  --ef-band-fg: #111214; --ef-band-fg2: #2a2c31; --ef-band-fg3: #111214; --ef-band-mute: #7a7d85;
+  --ef-band-hl: #111214; --ef-band-hl2: #b9bcc4; --ef-band-rule: #111214;
+}
+:root[data-moderne="clair"][data-theme="dark"] {
+  --ef-band: #16171a; --ef-bandk: #1f2024; --ef-bandl: #34363c; --ef-bandt: #9a9ca3;
+  --ef-band-fg: #ececee; --ef-band-fg2: #d6d7db; --ef-band-fg3: #ececee; --ef-band-mute: #8e9098;
+  --ef-band-hl: #ececee; --ef-band-hl2: #55575e; --ef-band-rule: #ececee; --ef-band-acc: #f0485f;
+}
+/* Rouge : bandeau rouge, onglet actif souligné de blanc, logo inversé. */
+:root[data-moderne="rouge"] {
+  --ef-band: #c8102e; --ef-bandk: #a90d27; --ef-bandl: #e2717f; --ef-bandt: #ffd9de;
+  --ef-band-fg: #ffffff; --ef-band-fg2: #ffffff; --ef-band-fg3: #ffffff; --ef-band-mute: #f7bcc4;
+  --ef-band-hl: #ffffff; --ef-band-hl2: #f39aa6; --ef-band-acc: #ffffff;
+}
+:root[data-moderne="rouge"][data-theme="dark"] { --ef-band: #9f0d25; --ef-bandk: #860a1f; --ef-bandl: #c85a69; }
+:root[data-moderne="rouge"] .brand-logo.ef-ic rect { fill: #ffffff; }
+:root[data-moderne="rouge"] .brand-logo.ef-ic path { fill: #c8102e; }
+/* Marine : bandeau bleu nuit, accent bleu. */
+:root[data-moderne="marine"] {
+  --ef-band: #13233f; --ef-bandk: #1c3157; --ef-bandl: #3a4f77; --ef-bandt: #aab6cc;
+  --ef-band-fg: #ffffff; --ef-band-fg2: #e3e8f1; --ef-band-fg3: #cdd5e3; --ef-band-mute: #8f9cb5;
+  --ef-band-hl: #7386aa; --ef-band-hl2: #5a6d92; --ef-band-acc: #6f9df5;
+  --ef-red: #1d55c4; --ef-redbg: #e7eefb; --ef-acc-day: #1d55c4; --ef-accbg-day: #e7eefb;
+}
+:root[data-moderne="marine"][data-theme="dark"] { --ef-band: #0e1a30; --ef-bandk: #16264a; --ef-bandl: #2f426a; --ef-red: #6f9df5; --ef-redbg: #18274a; }
+:root[data-moderne="marine"] .brand-logo.ef-ic rect { fill: #1d55c4; }
+
+/* ---------- Ensemble ---------- */
+:root[data-moderne], :root[data-moderne] body { font-family: var(--ef-fu); }
+:root[data-moderne] * { scrollbar-width: thin; scrollbar-color: var(--ef-line) transparent; }
+:root[data-moderne] :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--ef-red); outline-offset: 2px; }
+:root[data-moderne] input:is([type="checkbox"], [type="radio"], [type="range"]), :root[data-moderne] progress { accent-color: var(--ef-red); }
+:root[data-moderne] button { border-radius: 2px; }
+:root[data-moderne] button.primary { background: var(--ef-ink); color: var(--ef-bg); border-color: var(--ef-ink); font-weight: 600; }
+:root[data-moderne] button.primary:hover { filter: none; background: color-mix(in srgb, var(--ef-ink) 86%, var(--ef-bg)); }
+:root[data-moderne] :is(select, input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea) { border-radius: 3px; }
+:root[data-moderne] kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--ef-line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--ef-bg); color: var(--ef-mute); }
+
+/* ---------- Bandeau : nom du logiciel (panneau de gauche) et onglets d'affichage ---------- */
+:root[data-moderne] .sidebar-header {
+  height: var(--ef-band-h); flex: none; margin: 0 -1px 0 0; padding: 0 12px 0 16px; position: relative; z-index: 2;
+  background: var(--ef-band); color: var(--ef-band-fg); border-bottom: 0; box-shadow: inset 0 -2px 0 var(--ef-band-rule);
+}
+:root[data-moderne] .sidebar-header h1 { font: 800 calc(21px * var(--ui-scale)) / 1 var(--ef-fh); letter-spacing: -0.02em; color: var(--ef-band-fg); }
+:root[data-moderne] .brand { gap: 9px; }
+:root[data-moderne] .brand-logo { width: calc(36px * var(--ui-scale)); height: calc(36px * var(--ui-scale)); margin: -4px 0 -2px -4px; --logo-paper: #f4f4f5; --logo-line: #2a0f0a; }
+:root[data-moderne] .brand-text { gap: 3px; }
+:root[data-moderne] .brand-tomatoes { color: var(--ef-band-fg); }
+:root[data-moderne] .brand-codename { font: 500 calc(11px * var(--ui-scale)) / 1.1 var(--ef-fu); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ef-bandt); }
+:root[data-moderne] .brand-version { color: var(--ef-band-mute); }
+:root[data-moderne] #theme-toggle { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ef-bandl); border-radius: 2px; background: none; color: var(--ef-band-fg2); }
+:root[data-moderne] #theme-toggle:hover { border-color: var(--ef-band-hl); color: var(--ef-band-fg); background: none; }
+:root[data-moderne] #theme-toggle svg { width: 19px; height: 19px; stroke-width: 1.7; }
+:root[data-moderne] #theme-toggle[data-mode] { color: var(--ef-band-fg2); }
+:root[data-moderne] .sidebar-header :focus-visible, :root[data-moderne] #view-tabs :focus-visible { outline-color: var(--ef-band-fg); }
+
+/* Onglets, recherche d'un outil et boutons du haut : sur le bandeau. « Interface note / avancée » : sur une
+   bande gris clair juste dessous */
+:root[data-moderne] #view-tabs {
+  display: grid; grid-template-columns: auto auto auto minmax(160px, 1fr) auto auto auto; grid-template-rows: var(--ef-band-h) auto;
+  align-items: stretch; column-gap: 0; row-gap: 0; padding: 0 16px 0 20px;
+  background: linear-gradient(var(--ef-band-rule), var(--ef-band-rule)) 0 calc(var(--ef-band-h) - 2px) / 100% 2px no-repeat, linear-gradient(var(--ef-band), var(--ef-band)) 0 0 / 100% var(--ef-band-h) no-repeat, var(--ef-panel); border-bottom: 1px solid var(--ef-line);
+}
+:root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) {
+  grid-row: 1; margin: 0; padding: 0 14px; height: 100%; border: 0; border-radius: 0; background: none;
+  color: var(--ef-bandt); font: 500 calc(15px * var(--ui-scale)) / 1 var(--ef-fu); gap: 8px;
+}
+:root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline):hover { color: var(--ef-band-fg); background: none; }
+:root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline)[aria-selected="true"] { color: var(--ef-band-fg); font-weight: 600; background: none; box-shadow: inset 0 -3px 0 var(--ef-band-acc); }
+:root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) svg { width: 16px; height: 16px; }
+:root[data-moderne] #view-tabs .view-action { grid-row: 1; align-self: center; margin: 0 0 0 8px; height: 40px; border: 1px solid var(--ef-bandl); border-radius: 2px; background: none; color: var(--ef-band-fg2); padding: 0 12px; }
+:root[data-moderne] #view-tabs .view-action:hover { border-color: var(--ef-band-hl); color: var(--ef-band-fg); background: none; }
+:root[data-moderne] #view-tabs .view-search {
+  grid-column: 4; margin: 0 6px 0 20px; min-width: 0; height: 42px; padding: 0 12px; gap: 10px;
+  background: var(--ef-bandk); border: 1px solid transparent; border-radius: 2px; color: var(--ef-band-mute); font-size: calc(15px * var(--ui-scale));
+}
+:root[data-moderne] #view-tabs .view-search:hover { border-color: var(--ef-band-hl2); color: var(--ef-band-fg3); background: var(--ef-bandk); }
+:root[data-moderne] #view-tabs .view-search svg { width: 15px; height: 15px; stroke-width: 2; }
+:root[data-moderne] #view-tabs .view-search kbd { background: none; border-color: var(--ef-bandl); color: var(--ef-band-mute); font-size: 11px; }
+:root[data-moderne] #view-tabs #reading-btn { grid-column: 5; }
+:root[data-moderne] #view-tabs #reading-btn .va-label { display: none; }
+:root[data-moderne] #view-tabs #reading-btn svg { width: 19px; height: 19px; }
+:root[data-moderne] #view-tabs #reading-btn:not([hidden]) { width: 40px; padding: 0; justify-content: center; }
+/* Interrupteurs du bandeau (mode raccourcis, mode maths) : deux boutons carrés encadrés. */
+:root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) {
+  grid-row: 1; align-self: center; margin: 0 0 0 8px; height: 40px; padding: 2px; gap: 0;
+  border: 1px solid var(--ef-bandl); border-radius: 2px; background: none;
+}
+:root[data-moderne] #view-tabs #sidemode-switch { grid-column: 6; }
+:root[data-moderne] #view-tabs #mathmode-switch { grid-column: 7; }
+:root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button { height: 100%; padding: 0 8px; border-radius: 1px; color: var(--ef-band-mute); }
+:root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button:hover { color: var(--ef-band-fg); }
+:root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button[aria-pressed="true"] { color: var(--ef-band); }
+:root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) .ft-knob { background: var(--ef-band-fg); border-radius: 1px; }
+/* Interface note / avancée : bande gris clair sous le bandeau. */
+:root[data-moderne] #view-tabs #mode-switch {
+  grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: 8px 0 4px -4px; padding: 3px; gap: 0;
+  border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-panel);
+}
+:root[data-moderne] #view-tabs #mode-switch button { min-height: 32px; padding: 0 14px; border-radius: 3px; color: var(--ef-ink); font-weight: 600; gap: 7px; }
+:root[data-moderne] #view-tabs #mode-switch button[aria-pressed="true"] { color: var(--ef-red); }
+:root[data-moderne] #view-tabs #mode-switch .ft-knob { background: var(--ef-bg); border-radius: 3px; box-shadow: 0 1px 2px #0002; }
+/* Aide au texte : sur la bande grise, à droite du choix de l'interface (bouton posé par moderne.js). L'outil de
+   la barre est masqué dans ce style. */
+#view-tabs #ef-assist { display: none; }
+:root[data-moderne] #view-tabs #ef-assist {
+  display: inline-flex; grid-row: 2; grid-column: 1 / -1; justify-self: start; align-self: center; align-items: center; gap: 7px;
+  margin: 8px 0 4px calc(var(--ef-mode-w, 300px) + 6px); min-height: 40px; padding: 0 14px;
+  border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-panel); color: var(--ef-ink); font-weight: 600;
+}
+:root[data-moderne] #view-tabs #ef-assist:hover { background: var(--ef-bg); border-color: var(--ef-mute); }
+:root[data-moderne] #view-tabs #ef-assist[aria-pressed="true"] { background: var(--ef-bg); color: var(--ef-red); box-shadow: inset 0 -3px 0 var(--ef-red); }
+:root[data-moderne] #view-tabs #ef-assist svg.ef-ic { width: 16px; height: 16px; }
+:root[data-moderne] #main:is(.view-mindmap, .view-timeline) #ef-assist { display: none; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) #assist-toggle { display: none; }
+:root[data-moderne] #main:has(> #toolbar:not(.tb-bas):not(.tb-gauche):not(.tb-droite):not([hidden])):not(.view-mindmap):not(.view-timeline) > #view-tabs { border-bottom-color: transparent; }
+:root[data-moderne] #main:is(.view-mindmap, .view-timeline) #view-tabs { grid-template-rows: var(--ef-band-h); background: linear-gradient(var(--ef-band-rule), var(--ef-band-rule)) 0 100% / 100% 2px no-repeat, var(--ef-band); border-bottom-color: var(--ef-band-rule); }
+/* Fenêtre étroite : la recherche passe sur la bande grise, à côté de l'interface. */
+@container (max-width: 980px) {
+  :root[data-moderne] #view-tabs { grid-template-columns: auto auto auto 1fr auto auto auto; }
+  :root[data-moderne] #view-tabs .view-search { grid-row: 2; grid-column: 4 / -1; align-self: center; height: 38px; margin: 0 0 0 12px; background: var(--ef-bg); border-color: var(--ef-line); color: var(--ef-mute); }
+  :root[data-moderne] #view-tabs .view-search:hover { background: var(--ef-bg); border-color: var(--ef-mute); color: var(--ef-ink); }
+  :root[data-moderne] #view-tabs #mode-switch { grid-column: 1 / 4; }
+  /* La recherche commence après le bouton Aide au texte. */
+  :root[data-moderne] #view-tabs:has(> #ef-assist) .view-search { grid-column: 1 / -1; margin-left: calc(var(--ef-mode-w, 300px) + var(--ef-assist-w, 140px) + 14px); }
+  :root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) { padding: 0 10px; }
+}
+
+/* ---------- Panneau des projets ---------- */
+:root[data-moderne] #sidebar { background: var(--ef-page); border-right: 1px solid var(--ef-line); }
+:root[data-moderne] .project-label, :root[data-moderne] .nav-sub {
+  font: 700 calc(11.5px * var(--ui-scale)) / 1 var(--ef-fu); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ef-mute);
+}
+:root[data-moderne] .project-label { padding: 20px 16px 8px; }
+:root[data-moderne] .project-bar { padding: 0 12px 2px 16px; gap: 6px; }
+:root[data-moderne] #project-select { height: 38px; border-radius: 3px; background: var(--ef-bg); border-color: var(--ef-line); font-weight: 600; padding: 0 10px; }
+:root[data-moderne] #project-more { width: 38px; height: 38px; border: 1px solid var(--ef-line); background: var(--ef-bg); border-radius: 3px; }
+:root[data-moderne] #project-more:hover { border-color: var(--ef-mute); }
+:root[data-moderne] .sidebar-actions { padding: 10px 12px 12px 16px; gap: 8px; }
+:root[data-moderne] .sidebar-actions button { min-height: 38px; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-bg); font-weight: 500; }
+:root[data-moderne] .sidebar-actions button:hover { border-color: var(--ef-mute); }
+:root[data-moderne] .sidebar-actions button.primary { background: var(--ef-ink); color: var(--ef-bg); border-color: var(--ef-ink); font-weight: 600; }
+:root[data-moderne] .tree-search { padding: 0 12px 10px 16px; }
+:root[data-moderne] #tree-search {
+  width: 100%; height: 38px; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-bg) no-repeat 10px 50% / 14px 14px; padding: 0 10px 0 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2361646c' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E");
+}
+:root[data-moderne] #tree { padding: 4px 12px 16px 16px; }
+:root[data-moderne] .section { border-radius: 0; margin-bottom: 8px; }
+:root[data-moderne] .section[data-depth="0"] > .section-header {
+  margin: 10px 0 4px; padding: 0 4px 8px 6px; border-radius: 0; border-bottom: 1px solid var(--ef-line);
+  font: 700 calc(11.5px * var(--ui-scale)) / 1 var(--ef-fu); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ef-ink);
+}
+:root[data-moderne] .section[data-depth="0"] > .section-header:hover { background: none; color: var(--ef-red); }
+:root[data-moderne] .section-header .count { font: 500 calc(11.5px * var(--ui-scale)) var(--ef-fu); letter-spacing: 0; color: var(--ef-mute); }
+:root[data-moderne] .section:not([data-depth="0"]) > .section-header { border-radius: 0; }
+:root[data-moderne] .doc-list { padding-left: 0; }
+:root[data-moderne] .doc-item { padding: 7px 4px 7px 10px; border-radius: 0; border-left: 3px solid transparent; font-size: calc(13.5px * var(--ui-scale)); }
+:root[data-moderne] .doc-item:hover { background: var(--ef-bg); }
+:root[data-moderne] .doc-item.active { background: var(--ef-bg); border-left-color: var(--ef-red); box-shadow: inset 0 0 0 1px var(--ef-line); font-weight: 600; }
+:root[data-moderne] #tree.idle .doc-item.active:not(:hover) { background: var(--ef-bg); font-weight: 600; }
+:root[data-moderne] .section.drop-target { background: var(--ef-bg); box-shadow: inset 0 0 0 2px var(--ef-red); }
+:root[data-moderne] .sidebar-footer { margin: 0 12px 0 16px; padding: 12px 0 14px; border-top: 1px solid var(--ef-line); }
+:root[data-moderne] .link-btn { padding: 4px 0; color: var(--ef-mute); }
+:root[data-moderne] .link-btn:hover { background: none; color: var(--ef-red); text-decoration: underline; text-underline-offset: 3px; }
+:root[data-moderne] .sb-resize:hover, :root[data-moderne] #sidebar.resizing .sb-resize { background: color-mix(in srgb, var(--ef-red) 40%, transparent); }
+
+/* Volet de navigation (titres) : même sommaire. */
+:root[data-moderne] #navpane { background: var(--ef-page); border-right-color: var(--ef-line); }
+:root[data-moderne] .nav-header { padding: 18px 10px 6px 16px; }
+:root[data-moderne] .nav-title { font: 700 calc(16px * var(--ui-scale)) var(--ef-fh); letter-spacing: -0.01em; }
+:root[data-moderne] .nav-sub { padding: 0 16px 9px; }
+:root[data-moderne] #nav-list { padding: 8px 10px 14px 12px; }
+:root[data-moderne] .nav-item { border-radius: 0; border-left-width: 2px; padding-top: 2px; padding-bottom: 2px; }
+:root[data-moderne] .nav-item:hover { background: var(--ef-bg); }
+:root[data-moderne] .nav-item.current { background: var(--ef-bg); border-left-color: var(--ef-red); }
+
+/* ---------- Barres d'outils : bande gris clair, chaque groupe dans un bloc blanc bordé d'un filet
+   son nom dessous en petites capitales espacées ---------- */
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) { background: var(--ef-panel); border-color: var(--ef-line); --ef-cap: calc(17px * var(--ui-scale)); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side).tb-vertical, :root[data-moderne][data-ui-groupes="masques"] :is(#toolbar, #toolbar2, .tb-side) { --ef-cap: 0px; }
+:root[data-moderne] #main > :is(#toolbar, #toolbar2, .tb-side) { border-radius: 0; box-shadow: none; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group {
+  gap: 1px; padding: 2px 3px calc(2px + var(--ef-cap));
+  background:
+    linear-gradient(var(--ef-line), var(--ef-line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--ef-line), var(--ef-line)) 0 calc(100% - var(--ef-cap)) / 100% 1px no-repeat,
+    linear-gradient(var(--ef-line), var(--ef-line)) 0 0 / 1px calc(100% - var(--ef-cap)) no-repeat,
+    linear-gradient(var(--ef-line), var(--ef-line)) 100% 0 / 1px calc(100% - var(--ef-cap)) no-repeat,
+    linear-gradient(var(--ef-bg), var(--ef-bg)) 0 0 / 100% calc(100% - var(--ef-cap)) no-repeat;
+}
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group ~ .tb-group:not([hidden]) { margin-left: 8px; padding-left: 3px; border-left: 0; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side).tb-vertical .tb-group ~ .tb-group:not([hidden]) { margin: 8px 0 0; padding-top: 2px; border-top: 0; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group[data-caption]::after {
+  bottom: 0; padding-left: 10px; font: 600 calc(9px * var(--ui-scale)) / 1.2 var(--ef-fu); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ef-mute);
+  background: linear-gradient(var(--grp-c, var(--fam-gen)), var(--grp-c, var(--fam-gen))) 0 50% / 6px 6px no-repeat;
+}
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) button { border-radius: 1px; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) button:hover:not(:disabled) { background: var(--ef-panel); border-color: transparent; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group button.on:not(.ft-pop button):not(#color-pop button),
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) #assist-toggle.on { background: var(--ef-ink); border-color: var(--ef-ink); color: var(--ef-bg); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group button.on:not(.ft-pop button):not(#color-pop button):hover { background: color-mix(in srgb, var(--ef-ink) 86%, var(--ef-bg)); border-color: var(--ef-ink); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group > button.tb-mini { height: 30px; min-width: 30px; margin: 0; padding: 0 5px; border-radius: 1px; border-color: transparent; background: none; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group > button.tb-mini:hover { background: var(--ef-panel); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) select { border-radius: 1px; background-color: transparent; border-color: transparent; font-weight: 500; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) select:hover { background-color: var(--ef-panel); border-color: transparent; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) :is(.tb-grip, .tb-lock, .tb-fold) { margin-bottom: var(--ef-cap); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side).tb-vertical :is(.tb-grip, .tb-lock, .tb-fold) { margin-bottom: 4px; }
+/* Un bloc est au moins aussi large que son nom (mode raccourcis, fenêtre étroite) : les noms ne se touchent pas. */
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group[data-caption] { justify-content: center; min-width: calc(var(--ef-capw, 0) * 1px * var(--ui-scale)); }
+:root[data-moderne][data-ui-groupes="masques"] .tb-group[data-caption] { --ef-capw: 0 !important; }
+:root[data-moderne] .tb-group[data-group="document"] { --ef-capw: 67; }
+:root[data-moderne] .tb-group[data-group="police"] { --ef-capw: 46; }
+:root[data-moderne] .tb-group[data-group="caracteres"] { --ef-capw: 75; }
+:root[data-moderne] .tb-group[data-group="paragraphe"] { --ef-capw: 76; }
+:root[data-moderne] .tb-group[data-group="saisie"] { --ef-capw: 117; }
+:root[data-moderne] .tb-group[data-group="relecture"] { --ef-capw: 67; }
+:root[data-moderne] .tb-group[data-group="objets"] { --ef-capw: 48; }
+:root[data-moderne] .tb-group[data-group="blocs"] { --ef-capw: 44; }
+:root[data-moderne] .tb-group[data-group="symboles"] { --ef-capw: 64; }
+:root[data-moderne] .tb-group[data-group="notes"] { --ef-capw: 108; }
+:root[data-moderne] .tb-group[data-group="liens"] { --ef-capw: 40; }
+:root[data-moderne] .tb-group[data-group="parties"] { --ef-capw: 127; }
+:root[data-moderne] .tb-group[data-group="presentation"] { --ef-capw: 78; }
+:root[data-moderne] .tb-group[data-group="tags"] { --ef-capw: 36; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group[data-caption]::after { max-width: calc(100% + 4px); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+/* Fenêtre étroite : blocs plus serrés, pour tenir sur une ligne comme dans le style d'origine. */
+@container (max-width: 1460px) {
+  :root[data-moderne] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group { padding-left: 2px; padding-right: 2px; }
+  :root[data-moderne] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group ~ .tb-group:not([hidden]) { margin-left: 5px; padding-left: 2px; }
+}
+@container (max-width: 1300px) {
+  :root[data-moderne] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group { gap: 0; padding-left: 1px; padding-right: 1px; }
+  :root[data-moderne] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group ~ .tb-group:not([hidden]) { margin-left: 4px; padding-left: 1px; }
+  :root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group > button.tb-mini { min-width: 24px; padding: 0 3px; }
+}
+/* Lettres des outils (gras, italique, casse, caractères spéciaux, saisie automatique) : Inter. */
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) :is(.chars-icon, .cap-icon, .median-icon, .case-icon) { font-family: var(--ef-fu); font-weight: 500; letter-spacing: 0; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) [data-cmd] :is(b, i, u, s) { font: 600 calc(15px * var(--ui-scale)) / 1 var(--ef-fh); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) [data-cmd] b { font-weight: 800; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) [data-cmd] i { font-style: italic; }
+:root[data-moderne] .ft-switch .ft-knob { background: var(--ef-ink); }
+:root[data-moderne] #quotes-switch { border-radius: 1px; background: var(--ef-panel); border-color: transparent; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) #quotes-switch button { border-radius: 1px; font-family: var(--ef-fu); font-size: calc(14px * var(--ui-scale)); }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) #quotes-switch button[aria-pressed="true"] { color: var(--ef-bg); }
+
+/* ---------- Icônes : le jeu des thèmes modernes (moderne-icones.js), trait de 1,6 à angles droits, encre et une
+   touche de rouge ---------- */
+:root[data-moderne] { --ef-ic: 18px; }
+:root[data-moderne][data-ui-taille="petites"] { --ef-ic: 16px; }
+:root[data-moderne][data-ui-taille="grandes"] { --ef-ic: 20px; }
+:root[data-moderne] svg.ef-ic:not(.brand-logo) { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: butt; stroke-linejoin: miter; }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side, .tb-ghost, .palette-icon) svg.ef-ic { width: var(--ef-ic); height: var(--ef-ic); stroke-width: 1.6; stroke-linecap: butt; stroke-linejoin: miter; }
+@container (max-width: 1460px) { :root[data-moderne]:not([data-ui-taille="grandes"]) :is(#toolbar, #toolbar2, .tb-side) svg.ef-ic { width: 16px; height: 16px; stroke-width: 1.7; } }
+:root[data-moderne] :is(#toolbar, #toolbar2, .tb-side) .tb-group > button.tb-mini svg.ef-ic { width: var(--ef-ic); height: var(--ef-ic); }
+:root[data-moderne] svg.ef-ic .a { stroke: var(--ef-red); }
+:root[data-moderne] svg.ef-ic .fa { fill: var(--ef-red); stroke: none; }
+:root[data-moderne] svg.ef-ic .f { fill: currentColor; stroke: none; }
+:root[data-moderne] svg.ef-ic .p { stroke: var(--ef-up); }
+:root[data-moderne] svg.ef-ic .m { stroke: var(--ef-red); }
+:root[data-moderne] :is(button.on, button[aria-pressed="true"]) > svg.ef-ic :is(.a, .p, .m) { stroke: currentColor; }
+:root[data-moderne] :is(button.on, button[aria-pressed="true"]) > svg.ef-ic .fa { fill: currentColor; }
+:root[data-moderne] #view-tabs svg.ef-ic { stroke-width: 1.6; stroke-linecap: butt; stroke-linejoin: miter; }
+:root[data-moderne] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) svg.ef-ic { width: 17px; height: 17px; }
+:root[data-moderne] #view-tabs :is(#sidemode-switch, #mathmode-switch) button svg.ef-ic { width: 18px; height: 18px; stroke-width: 1.6; stroke-linejoin: miter; }
+:root[data-moderne] #view-tabs #mode-switch svg.ef-ic { width: 16px; height: 16px; }
+:root[data-moderne] #theme-toggle svg.ef-ic { stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Logo : le carré de couleur. */
+:root[data-moderne] .brand-logo.ef-ic { width: calc(32px * var(--ui-scale)); height: calc(32px * var(--ui-scale)); margin: 0; }
+
+/* ---------- Page ---------- */
+:root[data-moderne] #workspace { background: var(--ef-page); }
+:root[data-moderne] #page { border-radius: 2px; }
+:root[data-moderne] #page:not(.paged) { border-top: 3px solid var(--ef-red); }
+:root[data-moderne] :is(.pg-sheet, #dp-sheets .dp-sheet) { border-radius: 0; }
+:root[data-moderne] #doc-name { font: 600 calc(13px * var(--ui-scale)) var(--ef-fh); color: var(--ef-red); text-align: left; padding-left: 0; }
+:root[data-moderne] #doc-name::before { opacity: 0.85; }
+:root[data-moderne] #doc-name:hover { background: none; color: var(--ef-red); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Barre d'état ---------- */
+:root[data-moderne] #statusbar { background: var(--ef-bg); border-top-color: var(--ef-line); color: var(--ef-mute); font-size: calc(12.5px * var(--ui-scale)); padding: 5px 16px; }
+:root[data-moderne] #statusbar #status-update { border-radius: 2px; background: var(--ef-red); color: #ffffff; font-weight: 600; }
+:root[data-moderne] #statusbar input[type="range"] { accent-color: var(--ef-red); }
+
+/* ---------- Fenêtres, menus, info-bulles ---------- */
+:root[data-moderne] :is(dialog, .context-menu, .ft-pop, #minibar) { --panel: var(--ef-bg); --btn-hover: var(--ef-panel); --page: var(--ef-bg); }
+:root[data-moderne] dialog { background: var(--ef-bg); border: 0; border-radius: 3px; box-shadow: 0 20px 60px #0005; padding: 22px 24px 16px; }
+:root[data-moderne] dialog::backdrop { background: #0008; }
+:root[data-moderne] :is(#theme-dialog, #custom-dialog, #keys-dialog, #docstyles-dialog, #math-dialog)::backdrop { background: rgba(0, 0, 0, 0.12); }
+:root[data-moderne] dialog h2 { font-family: var(--ef-fh) !important; font-size: calc(18px * var(--ui-scale)) !important; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+:root[data-moderne] dialog h3 { font-family: var(--ef-fu); }
+:root[data-moderne] .modal-actions { padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--ef-line); }
+:root[data-moderne] .modal-actions button { min-height: 36px; padding: 0 14px; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-bg); font-weight: 500; }
+:root[data-moderne] .modal-actions button:hover { border-color: var(--ef-mute); background: var(--ef-bg); }
+:root[data-moderne] .modal-actions button.primary { background: var(--ef-ink); color: var(--ef-bg); border-color: var(--ef-ink); font-weight: 600; }
+:root[data-moderne] .modal-actions button.primary:hover { background: color-mix(in srgb, var(--ef-ink) 86%, var(--ef-bg)); }
+:root[data-moderne] dialog :is(input[type="text"], input[type="search"], input[type="number"], input:not([type]), select, textarea) { border-color: var(--ef-line); border-radius: 3px; background: var(--ef-bg); }
+/* Onglets des fenêtres : soulignés de rouge, comme le bandeau. */
+:root[data-moderne] .styles-tabs { gap: 2px; border-bottom: 1px solid var(--ef-line); }
+:root[data-moderne] .styles-tabs button { border: 0; border-radius: 0; padding: 9px 14px; margin-bottom: -1px; background: none; color: var(--ef-mute); font-weight: 600; }
+:root[data-moderne] .styles-tabs button:hover { color: var(--ef-ink); background: none; }
+:root[data-moderne] .styles-tabs button.on { background: none; color: var(--ef-ink); box-shadow: inset 0 -3px 0 var(--ef-red); }
+:root[data-moderne] .custom-help { color: var(--ef-mute); }
+:root[data-moderne] .theme-card { border-radius: 3px; background: var(--ef-bg); }
+:root[data-moderne] .theme-card.on { border-color: var(--ef-red); box-shadow: inset 0 0 0 1px var(--ef-red); }
+
+:root[data-moderne] :is(.context-menu, .ft-pop) { background: var(--ef-bg); border: 1px solid var(--ef-line); border-radius: 2px; box-shadow: 0 14px 36px #0004; }
+:root[data-moderne] .context-menu { padding: 5px; }
+:root[data-moderne] .context-menu button { border-radius: 2px; padding: 7px 10px; }
+:root[data-moderne] .context-menu button:not(:disabled):hover, :root[data-moderne] .context-menu button.has-sub.open { background: var(--ef-panel); color: var(--ef-ink); }
+:root[data-moderne] .context-menu .menu-label, :root[data-moderne] .ft-pop .pop-title { font: 700 calc(11px * var(--ui-scale)) / 1.3 var(--ef-fu); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ef-mute); }
+:root[data-moderne] .context-menu hr { border-top-color: var(--ef-line); }
+:root[data-moderne] .context-menu button.danger { color: var(--ef-red); }
+
+:root[data-moderne] #ui-tip { background: var(--ef-ink); color: var(--ef-bg); border: 0; border-radius: 3px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); font: 400 calc(12.5px * var(--ui-scale)) / 1.45 var(--ef-fu); padding: 7px 11px; }
+
+/* Mini-barre sur la sélection : barre noire. */
+:root[data-moderne] #minibar { --ef-ink: #f2f2f3; --ef-bg: #0e0f11; --ef-line: #2a2c31; --ef-panel: #2a2c31; --text: #f2f2f3; --text-muted: #9a9ca3; --border: #2a2c31; --btn-hover: #2a2c31; --page: #1c1d21; --panel: #0e0f11;
+  background: #0e0f11; color: #f2f2f3; border-color: #2a2c31; border-radius: 3px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); color-scheme: dark; }
+:root[data-moderne] #minibar button { border-radius: 2px; color: #f2f2f3; }
+:root[data-moderne] #minibar button:hover { background: #2a2c31; }
+:root[data-moderne] #minibar select { border-radius: 2px; background: #1c1d21; border-color: #2a2c31; color: #f2f2f3; }
+
+/* ---------- Aide au texte et volets de droite : colonne, rubriques en cartes ---------- */
+:root[data-moderne] :is(#assist, #srcpane, #pdfpane) { background: var(--ef-page); }
+:root[data-moderne] .assist-header h2 { font: 700 calc(17px * var(--ui-scale)) var(--ef-fh); letter-spacing: -0.01em; }
+:root[data-moderne] .assist-tabs { border-bottom-color: var(--ef-line); }
+:root[data-moderne] .assist-tabs button { border-bottom: 0; padding: 9px 8px; font-weight: 600; color: var(--ef-mute); }
+:root[data-moderne] .assist-tabs button[aria-selected="true"] { color: var(--ef-ink); box-shadow: inset 0 -3px 0 var(--ef-red); }
+:root[data-moderne] .assist-label { font: 700 calc(11.5px * var(--ui-scale)) / 1.2 var(--ef-fu); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ef-mute); }
+:root[data-moderne] #assist :is(button:not(.assist-tabs button):not(.icon-btn), select, textarea, input[type="text"], input[type="search"]) { border-radius: 3px; }
+:root[data-moderne] #assist :is(select, textarea, input[type="text"], input[type="search"]) { background: var(--ef-bg); border-color: var(--ef-line); }
+
+/* ---------- Accueil ---------- */
+:root[data-moderne] #welcome { background: var(--ef-page); }
+:root[data-moderne] .wl-box { background: var(--ef-bg); border: 1px solid var(--ef-line); border-top: 3px solid var(--ef-red); border-radius: 2px; }
+:root[data-moderne] .wl-brand .brand-name { font: 800 calc(26px * var(--ui-scale)) / 1.05 var(--ef-fh); letter-spacing: -0.02em; color: var(--ef-ink); }
+:root[data-moderne] .wl-brand .brand-tomatoes { color: var(--ef-ink); }
+:root[data-moderne] .wl-brand .brand-codename { color: var(--ef-red); text-transform: uppercase; letter-spacing: 0.06em; font-style: normal; font-weight: 600; }
+:root[data-moderne] .wl-brand .brand-version { color: var(--ef-mute); }
+:root[data-moderne] .wl-actions button { min-height: 42px; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-bg); font-weight: 500; }
+:root[data-moderne] .wl-actions button:hover { border-color: var(--ef-mute); background: var(--ef-bg); }
+:root[data-moderne] .wl-actions button.primary { background: var(--ef-ink); color: var(--ef-bg); border-color: var(--ef-ink); font-weight: 600; }
+:root[data-moderne] .wl-actions button.primary:hover { background: color-mix(in srgb, var(--ef-ink) 86%, var(--ef-bg)); filter: none; }
+:root[data-moderne] :is(.wl-main h2, .wl-field) { font: 700 calc(11.5px * var(--ui-scale)) / 1.2 var(--ef-fu); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ef-mute); }
+:root[data-moderne] .wl-main h2 { padding-bottom: 9px; border-bottom: 1px solid var(--ef-line); }
+:root[data-moderne] .wl-head { padding-bottom: 8px; border-bottom: 1px solid var(--ef-line); }
+:root[data-moderne] .wl-head h2 { padding: 0; border: 0; }
+:root[data-moderne] #wl-search { height: 36px; border-radius: 3px; background: var(--ef-bg); border-color: var(--ef-line); }
+:root[data-moderne] .wl-field select { border-radius: 3px; background: var(--ef-bg); min-height: 38px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+:root[data-moderne] .wl-doc { border-radius: 0; border-left: 3px solid transparent; }
+:root[data-moderne] .wl-doc:hover, :root[data-moderne] .wl-doc:focus-visible { background: var(--ef-panel); border-color: transparent; border-left-color: var(--ef-red); }
+:root[data-moderne] .wl-doc-big { background: var(--ef-bg); border: 1px solid var(--ef-line); border-left: 3px solid var(--ef-red); box-shadow: none; border-radius: 0; }
+:root[data-moderne] .wl-doc-big:hover { background: var(--ef-panel); }
+:root[data-moderne] .wl-doc-icon { color: var(--ef-red); }
+:root[data-moderne] .wl-doc-title { font-family: var(--ef-fh); font-weight: 650; }
+:root[data-moderne] .wl-link { color: var(--ef-red); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Mindmap et carte du temps ---------- */
+:root[data-moderne] :is(#mindmap, #timeline) { background: var(--ef-page); }
+:root[data-moderne] #mindmap-filter { background: var(--ef-bg); border: 1px solid var(--ef-line); border-radius: 2px; box-shadow: none; }
+:root[data-moderne] :is(#mindmap-filter, .tl-head) input[type="search"] { border-radius: 3px; background: var(--ef-bg); border-color: var(--ef-line); }
+:root[data-moderne] :is(.mm-seg, .tl-zoom) { padding: 3px; gap: 0; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-panel); }
+:root[data-moderne] :is(.mm-seg, .tl-zoom) button { border-radius: 3px; padding: 4px 10px; font-weight: 600; color: var(--ef-ink); }
+:root[data-moderne] .mm-seg button[aria-pressed="true"] { background: var(--ef-bg); color: var(--ef-red); box-shadow: 0 1px 2px #0002; }
+:root[data-moderne] :is(#mindmap-center, #mindmap-settings-btn, #tl-settings-btn) { min-height: 34px; padding: 0 12px; border: 1px solid var(--ef-line); border-radius: 3px; background: var(--ef-bg); font-weight: 500; }
+:root[data-moderne] :is(#mindmap-center, #mindmap-settings-btn, #tl-settings-btn):hover { border-color: var(--ef-mute); }
+:root[data-moderne] :is(#tl-settings-btn, #mindmap-settings-btn)[aria-pressed="true"] { background: var(--ef-ink); color: var(--ef-bg); border-color: var(--ef-ink); }

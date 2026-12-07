@@ -102,8 +102,8 @@
   const DASHES = [['', 'Plein'], ['tirets', 'Tirets'], ['points', 'Pointillés'], ['mixte', 'Tiret-point']];
   // Polices du système, puis celles livrées avec le logiciel (posées dans le dessin, voir withFonts).
   const SYSTEM_FONTS = ['Segoe UI', 'Arial', 'Calibri', 'Verdana', 'Georgia', 'Times New Roman', 'Garamond', 'Trebuchet MS', 'Comic Sans MS', 'Consolas'];
-  const BUILTIN_FONTS = ['Archivo', 'Atkinson Hyperlegible', 'Caveat', 'Crimson Pro', 'EB Garamond', 'Inter', 'JetBrains Mono', 'Libre Baskerville',
-    'Literata', 'Lora', 'Merriweather', 'Montserrat', 'Nunito', 'Open Sans', 'Playfair Display', 'Roboto', 'Source Serif 4'];
+  const BUILTIN_FONTS = ['Archivo', 'Atkinson Hyperlegible', 'Caveat', 'Crimson Pro', 'EB Garamond', 'Inter', 'Inter Tight', 'JetBrains Mono', 'Libre Baskerville',
+    'Literata', 'Lora', 'Merriweather', 'Montserrat', 'Newsreader', 'Nunito', 'Open Sans', 'Playfair Display', 'Roboto', 'Source Serif 4'];
   const FONTS = [...SYSTEM_FONTS, ...BUILTIN_FONTS];
   const PALETTE = ['#ffffff', '#f2f2f2', '#d9d9d9', '#7f7f7f', '#262626', '#fde2e1', '#f8b4ae', '#e74c3c', '#fdebd0', '#f5c28b', '#e67e22',
     '#fcf3cf', '#f7dc6f', '#d4ac0d', '#d5f5e3', '#82e0aa', '#27ae60', '#d6eaf8', '#85c1e9', '#2e86c1', '#e8daef', '#bb8fce', '#8e44ad', '#1f3a93'];
@@ -2330,7 +2330,11 @@
     ['violet', 'Violet', { fill: '#e8daef', stroke: '#8e44ad', textColor: '#4a235a', link: '#8e44ad' }],
     ['ardoise', 'Ardoise', { fill: '#eef1f5', stroke: '#4a5560', textColor: '#1f2933', link: '#4a5560', font: 'Verdana', strokeWidth: 1 }],
     ['carmin', 'Carmin', { fill: '#f7e6e4', stroke: '#af1d26', textColor: '#7e1119', link: '#af1d26', font: 'Arial', strokeWidth: 1.5 }],
-    ['contraste', 'Contraste', { fill: '#ffd23f', stroke: '#000000', textColor: '#000000', link: '#000000', strokeWidth: 2, font: 'Arial' }]
+    ['contraste', 'Contraste', { fill: '#ffd23f', stroke: '#000000', textColor: '#000000', link: '#000000', strokeWidth: 2, font: 'Arial' }],
+    // Presse : Inter, rouge et noir.
+    ['ef-clair', 'Presse clair', { fill: '#ffffff', stroke: '#0e0f11', textColor: '#111214', link: '#c8102e', font: 'Inter', strokeWidth: 1.5 }],
+    ['ef-noir', 'Presse noir', { fill: '#0e0f11', stroke: '#0e0f11', textColor: '#ffffff', link: '#c8102e', font: 'Inter', strokeWidth: 1.5 }],
+    ['ef-rouge', 'Presse rouge', { fill: '#fbeaec', stroke: '#c8102e', textColor: '#7d0a1d', link: '#c8102e', font: 'Inter', strokeWidth: 1.5 }]
   ];
   const PALETTE_STYLES = QUICK.slice(1, 7);
   const cleanStyle = (st) => {

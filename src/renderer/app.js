@@ -1761,6 +1761,7 @@
     }
   }
   api.onMenu(menuAction);
+  if (window.FTModerne) window.FTModerne.refresh();
   // Extension personnelle : feuilles de style et scripts de src/perso/renderer/, s'il existe.
   if (api.perso) {
     api.perso.files().then((files) => {

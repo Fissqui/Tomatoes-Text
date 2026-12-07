@@ -566,7 +566,7 @@
   function cover(el, ctx, out) {
     const filled = (f) => f.textContent.trim() || f.querySelector('img');
     const fields = [...el.querySelectorAll('.ft-cover-field')].filter(filled);
-    // Sigle dessiné par le modèle (essais du CEM) : une image devant l'organisme, ou seule à sa place.
+    // Sigle dessiné par le modèle (cover.js, add) : une image devant l'organisme, ou seule à sa place.
     const logo = ctx.state.coverLogo && ctx.state.coverLogo.el === el ? ctx.state.coverLogo : null;
     const head = logo && el.querySelector('.ft-cover-head');
     if (logo && !fields.some((f) => f.parentElement === head)) fields.unshift(head);
@@ -891,10 +891,11 @@
     return { type: 'png', data: new Uint8Array(await png.arrayBuffer()) };
   }
 
-  // Sigle d'une page de titre des essais du CEM (cover.js) : image de fond du ::before du groupe du haut,
-  // redessinée en PNG à sa taille à l'écran.
+  // Sigle d'une page de titre dont le modèle en dessine un (cover.js, hasLogo) : image de fond du ::before
+  // du groupe du haut, redessinée en PNG à sa taille à l'écran.
   async function coverLogo() {
-    const el = editor.querySelector(':scope > .ft-cover[data-model^="cem-"]');
+    const cover = editor.querySelector(':scope > .ft-cover');
+    const el = cover && window.FTCover && window.FTCover.hasLogo(cover.dataset.model) ? cover : null;
     const head = el && el.querySelector('.ft-cover-head');
     if (!head) return null;
     const ps = getComputedStyle(head, '::before');

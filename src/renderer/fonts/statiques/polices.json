@@ -99,6 +99,25 @@
    ]
   }
  },
+ "Inter Tight": {
+  "slug": "inter-tight",
+  "styles": {
+   "normal": [
+    400,
+    500,
+    600,
+    700,
+    800
+   ],
+   "italic": [
+    400,
+    500,
+    600,
+    700,
+    800
+   ]
+  }
+ },
  "JetBrains Mono": {
   "slug": "jetbrains-mono",
   "styles": {
@@ -188,6 +207,25 @@
  },
  "Montserrat": {
   "slug": "montserrat",
+  "styles": {
+   "normal": [
+    400,
+    500,
+    600,
+    700,
+    800
+   ],
+   "italic": [
+    400,
+    500,
+    600,
+    700,
+    800
+   ]
+  }
+ },
+ "Newsreader": {
+  "slug": "newsreader",
   "styles": {
    "normal": [
     400,

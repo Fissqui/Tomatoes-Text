@@ -7,8 +7,8 @@
 (function () {
   // Polices livrées avec le logiciel (voir fonts/fonts.css) : disponibles sur tous les ordinateurs.
   const BUILTIN_FONTS = [
-    'Archivo', 'Atkinson Hyperlegible', 'Caveat', 'Crimson Pro', 'EB Garamond', 'Inter',
-    'JetBrains Mono', 'Libre Baskerville', 'Literata', 'Lora', 'Merriweather', 'Montserrat',
+    'Archivo', 'Atkinson Hyperlegible', 'Caveat', 'Crimson Pro', 'EB Garamond', 'Inter', 'Inter Tight',
+    'JetBrains Mono', 'Libre Baskerville', 'Literata', 'Lora', 'Merriweather', 'Montserrat', 'Newsreader',
     'Nunito', 'Open Sans', 'Playfair Display', 'Roboto', 'Source Serif 4'
   ];
   // Polices courantes de Windows, Office et macOS, proposées si elles sont présentes sur l'ordinateur.

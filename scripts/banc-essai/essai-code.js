@@ -285,7 +285,7 @@ module.exports = async ({ page }) => {
   assert.ok(dlg.open);
   assert.strictEqual(dlg.tab, 'Blocs de code');
   assert.strictEqual(dlg.scope, 'Ce bloc de code');
-  assert.deepStrictEqual(dlg.presets, ['Clair', 'Clair numéroté', 'Sombre', 'Monokai', 'Nord', 'Solarisé', 'Sépia', 'Contrasté', 'Impression noir et blanc']);
+  assert.deepStrictEqual(dlg.presets, ['Clair', 'Clair numéroté', 'Sombre', 'Monokai', 'Nord', 'Solarisé', 'Sépia', 'Contrasté', 'Impression noir et blanc', 'Presse clair', 'Presse noir']);
   assert.deepStrictEqual(dlg.sections, ['Styles prêts', 'Couleurs', 'Cadre', 'Texte', 'Saisie du code (tous les documents)']);
   assert.strictEqual(dlg.widths, 7);
   if (process.env.FT_SHOT) await page.screenshot({ path: path.join(process.env.FT_SHOT, 'code-styles.png') });

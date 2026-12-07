@@ -31,7 +31,12 @@
     ['minimal', 'Minimal', { showTitle: false, frame: 'aucun', levels: 2, number: 'aucun', leaders: false, docTitle: false }],
     ['nature', 'Nature', { title: 'Sommaire', titleStyle: 'majuscules', frame: 'fond', color: '#2e7d32', number: 'titres' }],
     ['carmin', 'Carmin', { title: 'Sommaire', titleStyle: 'gras', font: 'Archivo', color: '#7e1119', frame: 'aucun', number: 'I', docTitle: false }],
-    ['carte', 'Carte', { title: 'Au programme', titleStyle: 'italique', titleAlign: 'centre', font: 'Playfair Display', frame: 'double', color: '#8c3b1f', levels: 2, docTitle: false }]
+    ['carte', 'Carte', { title: 'Au programme', titleStyle: 'italique', titleAlign: 'centre', font: 'Playfair Display', frame: 'double', color: '#8c3b1f', levels: 2, docTitle: false }],
+    // Presse : Inter, rouge et noir.
+    ['ef-sommaire', 'Presse sommaire', { title: 'Sommaire', titleStyle: 'majuscules', font: 'Inter', color: '#c8102e', frame: 'filets', number: 'aucun', leaders: false, docTitle: false }],
+    ['ef-numerote', 'Presse numéroté', { title: 'Sommaire', titleStyle: 'gras', font: 'Inter', size: 10, color: '#c8102e', frame: 'trait', number: '1.1', docTitle: false }],
+    ['ef-rouge', 'Presse rouge', { title: 'Sommaire', titleStyle: 'majuscules', font: 'Inter', color: '#c8102e', frame: 'fond', number: 'aucun', docTitle: false }],
+    ['ef-trait', 'Presse trait', { title: 'Sommaire', titleStyle: 'majuscules', font: 'Inter', frame: 'filets', number: 'aucun', docTitle: false }]
   ];
   // Style des nouveaux plans, donné par le thème du document (theme.js).
   let newConfig = null;

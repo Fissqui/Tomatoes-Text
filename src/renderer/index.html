@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="vendor/prosemirror/prosemirror.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="moteur/moteur.css">
+  <link rel="stylesheet" href="moderne.css">
 </head>
 <body class="ft-starting">
   <div id="app">
@@ -1237,6 +1238,14 @@
 
   <dialog id="custom-dialog">
     <h2>Thème du logiciel</h2>
+    <div class="md-choice" role="group" aria-label="Famille de thèmes">
+      <button type="button" data-famille="classique" aria-pressed="true" title="Thème global, aspect, police et couleurs au choix">Thèmes classiques</button>
+      <button type="button" data-famille="moderne" aria-pressed="false" title="Bandeau, angles droits, blocs bordés d'un filet, police Inter">Thèmes modernes</button>
+    </div>
+    <div id="md-panel" hidden>
+      <div class="theme-grid" id="md-grid"></div>
+      <p class="custom-help">La disposition des barres, la densité et la taille des icônes se règlent dans les thèmes classiques, onglet Aspect.</p>
+    </div>
     <div class="styles-tabs">
       <button type="button" data-tab="theme">Thème global</button>
       <button type="button" data-tab="aspect">Aspect</button>
@@ -1744,6 +1753,8 @@
   <script src="moteur/demarrage.js"></script>
   <script src="moteur/clic.js"></script>
   <script src="welcome.js"></script>
+  <script src="moderne-icones.js"></script>
+  <script src="moderne.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -67,12 +67,15 @@
       quote: { look: '', color: 'gris', ...(o.quote || {}) },
       toc: window.FTToc.presetConfig(o.toc || 'moderne'),
       diagram: window.FTDiagram.cleanStyle((window.FTDiagram.presets().find((p) => p.id === o.diagram) || window.FTDiagram.presets()[0]).value),
+      ...(o.code ? { code: { ...o.code } } : {}),
       margins: o.margins || null
     };
   }
 
   // Thèmes prêts : chacun accorde la police, les titres, les tableaux, les encadrés et le plan.
   function builtins() {
+    // Tirets d'un style prêt de structure.js.
+    const bullets = (id) => (s) => { const p = S().bulletPresets().find((b) => b.id === id); if (p) s.bullets = p.value; };
     const H = (o) => ({ font: '', size: 12, bold: true, italic: false, underline: false, caps: false, smallcaps: false, color: '', align: '', rule: false, number: '', ...o });
     return [
       make('classique', 'Classique', 'Georgia, titres en gras, tableaux quadrillés.', {
@@ -162,6 +165,31 @@
         table: { style: 'edition', color: 'theme', header: true, font: 'Archivo', size: 9.5 },
         callout: { look: 'bande', color: '' }, quote: { look: 'detachee', color: '' }, toc: 'carmin', diagram: 'carmin',
         margins: { top: 22, bottom: 20, left: 22, right: 17 }
+      }),
+      // Presse : rouge et noir, Newsreader ou Inter pour le texte, Inter Tight pour les titres.
+      make('presse-article', 'Presse Article', 'Newsreader et Inter Tight, rouge et noir.', {
+        text: { font: 'Newsreader', size: 12.5, line: 1.55, space: 0.7 }, accent: '#c8102e',
+        styles: headingStyles('ef-article', bullets('ef-carres')),
+        table: { style: 'ef-filets', header: true, font: 'Inter', size: 10.5 }, callout: { look: 'ef-carte' }, quote: { look: 'ef-exergue', color: '' },
+        toc: 'ef-sommaire', diagram: 'ef-clair', code: { palette: 'clair', frame: 'trait', num: true }
+      }),
+      make('presse-note', 'Presse Note', 'Inter, compact, bandeaux noirs.', {
+        text: { font: 'Inter', size: 10.5, line: 1.5, space: 0.6 }, accent: '#c8102e',
+        styles: headingStyles('ef-note', bullets('ef-tirets')),
+        table: { style: 'ef-bandeau', header: true, bands: true, font: 'Inter', size: 10 }, callout: { look: 'ef-panneau' }, quote: { look: 'ef-filet', color: '' },
+        toc: 'ef-numerote', diagram: 'ef-noir', code: { palette: 'sombre', frame: 'fond', num: true }
+      }),
+      make('presse-rouge', 'Presse Rouge', 'Newsreader, dominante rouge et gris clair.', {
+        text: { font: 'Newsreader', size: 12, line: 1.6, space: 0.7 }, accent: '#c8102e',
+        styles: headingStyles('ef-rouge', bullets('ef-carres')),
+        table: { style: 'ef-rouge', header: true, bands: true, font: 'Inter', size: 10.5 }, callout: { look: 'ef-rouge' }, quote: { look: 'ef-rouge', color: '' },
+        toc: 'ef-rouge', diagram: 'ef-rouge', code: { palette: 'clair', frame: 'trait', num: true }
+      }),
+      make('presse-trait', 'Presse Trait', 'Inter, noir et rouge au trait, sans fond de couleur.', {
+        text: { font: 'Inter', size: 11, line: 1.6, space: 0.7 }, accent: '#c8102e',
+        styles: headingStyles('ef-trait', bullets('ef-tirets')),
+        table: { style: 'ef-trait', header: true, font: 'Inter', size: 10.5 }, callout: { look: 'ef-trait' }, quote: { look: 'ef-trait', color: '' },
+        toc: 'ef-trait', diagram: 'ef-clair', code: { palette: 'nb', frame: 'trait', num: true }
       })
     ];
   }

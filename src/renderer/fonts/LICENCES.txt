@@ -5,8 +5,9 @@ Ces polices sont distribuées sous la licence SIL Open Font License 1.1
 Fichiers obtenus via le projet Fontsource (https://fontsource.org).
 
 Archivo, Atkinson Hyperlegible, Caveat, Crimson Pro, EB Garamond, Inter,
-JetBrains Mono, Libre Baskerville, Literata, Lora, Merriweather, Montserrat,
-Nunito, Open Sans, Playfair Display, Roboto, Source Serif 4.
+Inter Tight, JetBrains Mono, Libre Baskerville, Literata, Lora, Merriweather,
+Montserrat, Newsreader, Nunito, Open Sans, Playfair Display, Roboto,
+Source Serif 4.
 
 Le dossier statiques/ contient des graisses fixes tirées de ces mêmes polices
 (scripts/polices-statiques.py), sous la même licence : elles servent aux

@@ -20,7 +20,7 @@ ligne nécessaire.
 ## Fonctionnalités
 
 **Écriture et mise en forme**
-- Mise en forme complète : polices (17 polices libres intégrées), tailles, couleurs, surlignage, petites
+- Mise en forme complète : polices (19 polices libres intégrées), tailles, couleurs, surlignage, petites
   capitales, lettrine, alignements, colonnes.
 - Titres, listes, encadrés, citations, tableaux, images, équations (modifiables dans le texte, numérotées), schémas, graphiques, code
   avec coloration syntaxique.
@@ -58,7 +58,8 @@ ligne nécessaire.
 - Export Word (.docx), PDF, livre imprimable (marges de reliure, fonds perdus) et EPUB.
 
 **Apparence**
-- Modes jour, crépuscule et nuit ; seize thèmes du logiciel et de nombreux réglages d'aspect.
+- Modes jour, crépuscule et nuit ; seize thèmes classiques du logiciel, de nombreux réglages d'aspect, et
+  des thèmes modernes (Standard, Clair, Rouge, Marine).
 - Mode lecture, double page, mode concentration, zoom de 25 à 300 %.
 
 ![Six des thèmes du logiciel](docs/captures/themes.png)
