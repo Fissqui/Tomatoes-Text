@@ -33,6 +33,7 @@
     table: '<rect x="2.5" y="3.5" width="15" height="13" rx="1"/><path d="M2.5 12.2h15M7.5 3.5v13M12.5 7.8v8.7"/><path class="a" d="M2.5 7.8h15"/>',
     image: '<rect x="2.5" y="3.5" width="15" height="13" rx="1"/><path d="M2.5 14.2l4.4-4.4 3.6 3.6 2.4-2.4 4.6 4.6"/><circle class="fa" cx="13.2" cy="7.4" r="1.5"/>',
     diagram: '<rect x="7" y="2.5" width="6" height="4.5" rx=".5"/><rect x="2.5" y="13" width="6" height="4.5" rx=".5"/><rect x="11.5" y="13" width="6" height="4.5" rx=".5"/><path class="a" d="M10 7v3M5.5 13v-3h9v3"/>',
+    chart: '<path d="M3 2.8v14.2h14.2"/><path d="M6.6 14v-4.2M10.2 14V7.4"/><path class="a" d="M13.8 14V4.4"/>',
     math: '<path d="M2.2 11.4l2.1-.9 2.7 6.3L10.6 3.6h7"/><path class="a" d="M11.6 9.6l4.8 6.2M16.4 9.6l-4.8 6.2"/>',
     bio: '<rect x="2.5" y="3.5" width="15" height="13" rx="1"/><circle cx="7.4" cy="8.4" r="2"/><path d="M4.2 14.1c.5-2 1.6-3 3.2-3s2.7 1 3.2 3"/><path class="a" d="M12.6 7.6h2.6M12.6 10.6h2.6"/>',
     quote: '<path class="fa" d="M3.5 4.8h5v5.4l-2.4 4.6H3.9l1.9-4.6H3.5zM11.2 4.8h5v5.4l-2.4 4.6h-2.2l1.9-4.6h-2.3z"/>',

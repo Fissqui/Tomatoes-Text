@@ -1338,6 +1338,7 @@
       ] },
       '-',
       ...((window.FTCaptions && window.FTCaptions.tableItems(dom)) || []),
+      ...(window.FTGraphiques && window.FTGraphiques.selectionRows() ? [{ text: T.mergeCells(view.state) ? 'Graphique des cellules choisies…' : 'Graphique du tableau…', action: () => window.FTGraphiques.open(null) }] : []),
       { text: 'Style…', action: () => window.FTStyles.open('tableaux', view.nodeDOM(tableAt(view.state.selection.$from).pos)) },
       { text: check(!!a['data-header'], "Ligne d'en-tête"), action: () => setTableData('data-header') },
       { text: check(!!a['data-header'] && !!a['data-repeat'], "Répéter l'en-tête sur chaque page"), action: () => setTableAttrs((x) => {

@@ -1503,6 +1503,7 @@
     niveau: svg('<rect class="fill" x="1.5" y="4" width="6" height="6.5"/><path d="M1.5 1.8h13M9.5 4.5h5M9.5 7.2h5M9.5 10h5M1.5 13h13"/>'),
     derriere: svg('<rect class="fill" x="4" y="2.5" width="8" height="11"/><path d="M1.5 5h13M1.5 8h13M1.5 11h13"/>'),
     encadrage: svg('<rect x="1.8" y="1.5" width="12.4" height="13" rx="0.8"/><rect class="fill" x="4.2" y="3.8" width="7.6" height="5.4"/><path d="M4.6 11.6h6.8"/>'),
+    graphique: svg('<path d="M2 2v12h12"/><path class="fill" d="M4.5 14V9h2.2v5zM8 14V5.5h2.2V14zM11.5 14v-4h2.2v4z"/>'),
     supprimer: svg('<path d="M2.5 4.2h11M6.2 4.2V2.5h3.6v1.7M4 4.2l.8 9.3h6.4l.8-9.3M6.6 6.6v4.6M9.4 6.6v4.6"/>')
   };
   const MOVES = [['ligne', 'Déplacement par ligne'], ['libre', 'Déplacement libre']];
@@ -1552,8 +1553,10 @@
     }
     parts.push(sep());
     parts.push(button({ id: 'encadrage', html: ICONS.encadrage, title: 'Encadrage : légende et cadre', on: !!(cur.a['data-caption'] || cur.a['data-frame']), action: (b) => togglePop(b) }));
+    // Graphique : ses données et ses réglages (graphiques.js).
+    if (cur.a['data-chart'] !== undefined && window.FTGraphiques) parts.push(button({ id: 'graphique', html: ICONS.graphique, title: 'Modifier le graphique (données, type, réglages)', action: () => { const el = view.nodeDOM(cur.pos); if (el) window.FTGraphiques.open(el); } }));
     parts.push(sep());
-    parts.push(button({ id: 'supprimer', html: ICONS.supprimer, title: cur.a['data-diagram'] !== undefined ? 'Supprimer le schéma' : "Supprimer l'image", action: remove }));
+    parts.push(button({ id: 'supprimer', html: ICONS.supprimer, title: cur.a['data-diagram'] !== undefined ? 'Supprimer le schéma' : cur.a['data-chart'] !== undefined ? 'Supprimer le graphique' : "Supprimer l'image", action: remove }));
     bar.replaceChildren(...parts);
   }
   function hideBar() { bar.hidden = true; }
@@ -1871,13 +1874,14 @@
     if (a['data-diagram'] !== undefined && window.FTDiagram) {
       items.push({ text: 'Modifier le schéma…', action: () => window.FTDiagram.open(dom) }, { text: 'Style…', action: () => window.FTStyles.open('schemas', dom) }, '-');
     }
+    if (a['data-chart'] !== undefined && window.FTGraphiques) items.push({ text: 'Modifier le graphique…', action: () => window.FTGraphiques.open(dom) }, '-');
     items.push({ label: 'Déplacement' }, { icons: strip(moves) }, { label: 'Ancrage' }, { icons: strip(anchors) }, { label: 'Centrage' }, { icons: strip(aligns) });
     if (moveOf(a) === 'libre') items.push({ label: 'Superposition' }, { icons: strip(layers) });
     const w = widthOf(a);
     items.push({ label: 'Largeur' }, { icons: WIDTHS.map((p) => ({ html: `${p} %`, title: `${p} % de la largeur du texte`, on: w !== null && Math.round(w) === p, action: () => setWidth(p) })) });
     if (sv(a, '--ar')) items.push({ text: "Proportions d'origine", action: resetRatio });
     items.push('-', { text: 'Encadrage…', action: () => openPop(point) });
-    items.push('-', { text: a['data-diagram'] !== undefined ? 'Supprimer le schéma' : "Supprimer l'image", danger: true, action: remove });
+    items.push('-', { text: a['data-diagram'] !== undefined ? 'Supprimer le schéma' : a['data-chart'] !== undefined ? 'Supprimer le graphique' : "Supprimer l'image", danger: true, action: remove });
     if (window.FTObjets) items.push('-', ...window.FTObjets.insertItems(point.x, point.y));
     return items;
   }

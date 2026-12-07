@@ -26,9 +26,14 @@ ligne nécessaire.
   avec coloration syntaxique.
 - Typographie française automatique : majuscule en début de phrase, guillemets, ordinaux (19ᵉ, 1ᵉʳ), espaces
   insécables, point médian.
+- Graphiques de données (courbes, aires, colonnes, barres, combiné, histogramme, secteurs, anneau, nuage de
+  points) tracés à partir d'un tableau du document, de données collées ou d'un fichier CSV : type conseillé,
+  deux échelles, styles, réglages par série et par axe ; le graphique se place et s'exporte comme une image.
 - Mini-barre de mise en forme sur la sélection, palette de commandes (Ctrl+K), raccourcis personnalisables.
 
 ![Schémas, graphiques et titres numérotés dans une page](docs/captures/schemas-et-graphiques.png)
+
+![L'outil Graphiques : données reprises d'un tableau du document, deux échelles](docs/captures/graphiques.png)
 
 **Organisation**
 - Projets et sections dans le panneau latéral, tags, recherche.

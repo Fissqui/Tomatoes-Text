@@ -87,6 +87,7 @@
     ['Insertion', 'note', 'Note de bas de page', '', 'action', click('#note-btn')],
     ['Insertion', 'chars', 'Caractères spéciaux', '', 'action', click('#chars-btn')],
     ['Insertion', 'diagram', 'Schéma', '', 'action', click('#diagram-btn')],
+    ['Insertion', 'chart', 'Graphique', '', 'action', click('#chart-btn')],
     ['Insertion', 'bio', 'Repère biographique', '', 'action', click('#bio-btn')],
     ['Insertion', 'lettrine', 'Lettrine', '', 'action', click('#lettrine-btn')],
     ['Insertion', 'date', 'Date du jour', '', 'action', () => window.FTCite.insertDate()],

@@ -1798,6 +1798,7 @@
         { text: 'Image…', action: click('image-btn') },
         { text: 'Tableau', action: at(() => (engine ? window.FTBlocs.insertTable() : insertTable(newLook))) },
         { text: 'Schéma…', action: click('diagram-btn') },
+        { text: 'Graphique…', action: click('chart-btn') },
         ...(window.FTBio ? [{ text: 'Repère biographique…', action: click('bio-btn') }] : []),
         { text: 'Équation…', action: click('math-btn') },
         { text: 'Symbole…', action: click('chars-btn') },

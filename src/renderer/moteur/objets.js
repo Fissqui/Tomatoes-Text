@@ -1019,6 +1019,13 @@
             window.FTDiagram.open(diagram);
             return true;
           }
+          const chart = e.target.closest && e.target.closest('.ft-image[data-chart]');
+          if (chart && window.FTGraphiques) {
+            e.preventDefault();
+            selectObject(chart);
+            window.FTGraphiques.open(chart);
+            return true;
+          }
           const obj = objectOf(e.target);
           if (!obj || e.target.closest('.ft-toc-label')) return false;
           if (e.target === obj || window.getSelection().toString().trim() === '') {

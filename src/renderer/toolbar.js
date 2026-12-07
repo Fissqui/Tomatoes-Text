@@ -18,7 +18,7 @@
   // Barres latérales du mode raccourcis : leurs groupes et les outils qu'elles reçoivent d'origine.
   const SIDE = [
     ['tb-side-l', 'Insertion', [
-      ['objets', ['table', 'image', 'diagram', 'math', 'bio']],
+      ['objets', ['table', 'image', 'diagram', 'chart', 'math', 'bio']],
       ['blocs', ['quote', 'callout', 'code']],
       ['symboles', ['chars', 'date']],
       ['notes', ['note', 'endnote', 'cite']],
@@ -82,11 +82,25 @@
   let onChange = () => {};
 
   // Contenu des barres latérales : celui des réglages (outils connus, chacun une seule fois) ou celui d'origine.
-  function cleanSide(saved) {
+  // Un outil apparu depuis ces réglages (absent de « known », la liste des outils connus quand ils ont été
+  // enregistrés) prend sa place d'origine, après son voisin.
+  const SIDE_IDS = Object.values(SIDE_DEFAULT).flat();
+  const SIDE_LATER = ['chart'];
+  function cleanSide(saved, known) {
     if (!saved || typeof saved !== 'object') return JSON.parse(JSON.stringify(SIDE_DEFAULT));
     const seen = new Set();
-    return Object.fromEntries(Object.keys(SIDE_DEFAULT).map((name) => [name, (Array.isArray(saved[name]) ? saved[name] : [])
+    const out = Object.fromEntries(Object.keys(SIDE_DEFAULT).map((name) => [name, (Array.isArray(saved[name]) ? saved[name] : [])
       .filter((id) => typeof id === 'string' && !seen.has(id) && seen.add(id))]));
+    const before = Array.isArray(known) ? known : SIDE_IDS.filter((id) => !SIDE_LATER.includes(id));
+    for (const [name, ids] of Object.entries(SIDE_DEFAULT)) {
+      ids.forEach((id, i) => {
+        if (before.includes(id) || seen.has(id)) return;
+        const at = out[name].indexOf(ids[i - 1]);
+        out[name].splice(at < 0 ? out[name].length : at + 1, 0, id);
+        seen.add(id);
+      });
+    }
+    return out;
   }
   const sideLists = () => (sideOn
     ? Object.fromEntries(sideGroups().map((g) => [g.dataset.side, [...g.children].map((c) => c.dataset.tb).filter(Boolean)]))
@@ -99,7 +113,7 @@
     linked,
     folded,
     groups: Object.fromEntries(groups().map((g) => [g.dataset.group, [...g.children].map((c) => c.dataset.tb || c.dataset.home).filter(Boolean)])),
-    side: { on: sideOn, groups: sideLists() }
+    side: { on: sideOn, groups: sideLists(), known: SIDE_IDS }
   });
   const save = () => onChange(layout());
   const tidy = () => [...groups(), ...sideGroups()].forEach((g) => { g.hidden = ![...g.children].some((c) => !isHome(c)); });
@@ -333,6 +347,16 @@
           if (el) g.append(el);
         });
       }
+      // Outil apparu depuis ce rangement : après son voisin d'origine.
+      const placed = new Set(Object.values(saved.groups).flat());
+      for (const [name, ids] of DEFAULT) {
+        ids.forEach((id, i) => {
+          const el = byId(id);
+          if (!el || placed.has(id)) return;
+          const prev = i > 0 ? byId(ids[i - 1]) : null;
+          if (prev) prev.after(el); else groupNamed(name).prepend(el);
+        });
+      }
     }
     tidy();
     linked = !saved || saved.linked !== false;
@@ -340,7 +364,7 @@
     pos[0] = valid(saved && saved.pos);
     pos[1] = linked ? pos[0] : valid(saved && saved.pos2);
     const side = saved && saved.side && typeof saved.side === 'object' ? saved.side : null;
-    sideSaved = cleanSide(side && side.groups);
+    sideSaved = cleanSide(side && side.groups, side && side.known);
     if (side && side.on) enterSide();
     tidy();
     place();

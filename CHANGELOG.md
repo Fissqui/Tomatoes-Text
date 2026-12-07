@@ -4,6 +4,25 @@ Chaque version majeure porte le nom d'une variété de tomate ; ses versions cor
 nom. Le détail de chaque version publiée figure sur la
 [page des versions](https://github.com/Fissqui/Tomatoes-Text/releases).
 
+## 2.6 « Pachino » — décembre 2026
+
+- Outil Graphiques, à côté de l'outil Schéma : courbes, aires, colonnes, barres, graphique combiné, histogramme,
+  secteurs, anneau et nuage de points, dessinés à partir de données saisies, collées (tableur, Word, page web)
+  ou importées (CSV).
+- Données du document : avec le curseur dans un tableau, ou des cases ou des lignes sélectionnées, l'outil
+  s'ouvre sur ces données ; clic droit sur un tableau > « Graphique du tableau… ».
+- Type conseillé selon les données (dates, parts d'un total, grandeurs d'ordres différents) et seconde échelle
+  proposée quand deux séries n'ont pas le même ordre de grandeur.
+- Réglages : titre, sous-titre, source, neuf styles et neuf palettes, police et tailles, fonds, cadre ; par
+  série, couleur, tracé (courbe, colonnes, aire, points), épaisseur, tirets, marques, lissage, étiquettes de
+  valeurs, courbe de tendance, échelle de gauche ou de droite ; par axe, titre, bornes, pas, unité, décimales,
+  échelle logarithmique, quadrillage, ligne de repère ; légende placée sur l'un des quatre côtés ou dans le
+  tracé. Un clic sur une partie de l'aperçu ouvre son réglage.
+- Le graphique est un objet du document comme une image : déplacement, taille, habillage, légende numérotée,
+  exports PDF, Word et EPUB. Double-clic pour le modifier ; ses données restent dans le document.
+- Les scripts peuvent poser un graphique à partir de données : `FTGraphiques.insert`, décrit en tête de
+  `src/renderer/graphiques.js`.
+
 ## 2.5 « Canestrino » — novembre 2026
 
 - Images entièrement refaites. Chaque image a cinq réglages, dans sa barre et son menu du clic droit :
