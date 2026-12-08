@@ -4478,8 +4478,8 @@ span.ft-math:has(> .ft-math-lignes) { max-width: 100%; }
   #view-tabs .view-search { min-width: calc(150px * var(--ui-scale, 1)); }
 }
 :root.sans-cadre { --win-ctl-w: 138px; --win-ctl-h: 32px; }
-:root.sans-cadre :is(.sidebar-header, #view-tabs) { -webkit-app-region: drag; app-region: drag; }
-:root.sans-cadre :is(.sidebar-header, #view-tabs) :is(button, input, select, a, .brand, .ft-switch) { -webkit-app-region: no-drag; app-region: no-drag; }
+:root.sans-cadre :is(.sidebar-header, #view-tabs, .nav-header) { -webkit-app-region: drag; app-region: drag; }
+:root.sans-cadre :is(.sidebar-header, #view-tabs, .nav-header) :is(button, input, select, a, .brand, .ft-switch) { -webkit-app-region: no-drag; app-region: no-drag; }
 :root.sans-cadre :is(dialog, [role="dialog"], .context-menu, .app-menu, .ft-pop, #minibar, .wl-box, #reading-bar, #goals-toast) { -webkit-app-region: no-drag; app-region: no-drag; }
 /* Accueil et mode lecture : une bande en haut de la fenêtre pour la déplacer. */
 :root.sans-cadre #welcome > .win-prise { display: block; position: absolute; top: 0; left: 0; right: var(--win-ctl-w); height: var(--win-ctl-h); -webkit-app-region: drag; app-region: drag; }

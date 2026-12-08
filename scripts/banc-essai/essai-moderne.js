@@ -2,10 +2,11 @@
 // moderne Standard pour une nouvelle installation, thème classique gardé par une installation qui l'avait réglé
 // (le banc part des thèmes classiques, run.js) ; icône du logiciel (fenêtre et raccourcis, raccourcis.js) ; avec les thèmes modernes, couleurs, police et bandeau, réglages visuels de l'aspect
 // remplacés (et remis quand le thème les repose, en mode lune par exemple) ; variations (Standard, Clair, Rouge,
-// Marine) ; « Thèmes classiques » rend le thème choisi ; le choix est conservé au redémarrage. Jeu d'icônes et
+// Marine… Papier, douze) ; personnalisation d'une variation ; volet de navigation sous le bandeau ; « Thèmes classiques » rend le thème choisi ; le choix est conservé au redémarrage. Jeu d'icônes et
 // logo, crépuscule à page blanche.
 // Usage : node scripts/banc-essai/run.js scripts/banc-essai/essai-moderne.js
 const assert = require('assert');
+const NAMES = ['Standard', 'Clair', 'Rouge', 'Marine', 'Ardoise', 'Pétrole', 'Forêt', 'Bordeaux', 'Aubergine', 'Graphite', 'Sable', 'Papier'];
 module.exports = async ({ page }) => {
   const v = (fn, arg) => page.evaluate(fn, arg);
   await page.waitForTimeout(400);
@@ -32,7 +33,7 @@ module.exports = async ({ page }) => {
   }));
   assert.deepStrictEqual(await choice(), {
     families: [['Thèmes modernes', 'true'], ['Thèmes classiques', 'false']],
-    cards: [['Standard', true], ['Clair', false], ['Rouge', false], ['Marine', false]], panel: true, classic: false
+    cards: NAMES.map((n) => [n, n === 'Standard']), panel: true, classic: false
   });
   // variations : le bandeau et l'accent changent, le choix est gardé
   const band = () => v(() => ({ v: document.documentElement.dataset.moderne, band: getComputedStyle(document.querySelector('.sidebar-header')).backgroundColor, ink: getComputedStyle(document.querySelector('.sidebar-header h1')).color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }));
@@ -44,7 +45,7 @@ module.exports = async ({ page }) => {
   assert.deepStrictEqual(seen.Clair, { v: 'clair', band: 'rgb(255, 255, 255)', ink: 'rgb(17, 18, 20)', accent: '#c8102e' });
   assert.deepStrictEqual(seen.Rouge, { v: 'rouge', band: 'rgb(200, 16, 46)', ink: 'rgb(255, 255, 255)', accent: '#c8102e' });
   assert.deepStrictEqual(seen.Marine, { v: 'marine', band: 'rgb(19, 35, 63)', ink: 'rgb(255, 255, 255)', accent: '#1d55c4' });
-  assert.deepStrictEqual((await choice()).cards, [['Standard', false], ['Clair', false], ['Rouge', false], ['Marine', true]]);
+  assert.deepStrictEqual((await choice()).cards, NAMES.map((n) => [n, n === 'Marine']));
   assert.deepStrictEqual(await v(() => JSON.parse(localStorage.getItem('tomatoes-theme-moderne'))), { on: true, variant: 'marine' });
   await page.click('#md-grid .theme-card[data-variant="standard"]');
   await v(() => document.querySelector('#custom-dialog .md-choice [data-famille="classique"]').click());
@@ -110,18 +111,18 @@ module.exports = async ({ page }) => {
   assert.strictEqual(await v(() => 'moderne' in document.documentElement.dataset), false);
   console.log('  OK  thème moderne par défaut, thème classique réglé gardé, choix respecté');
 
-  // icône du logiciel : moderne par défaut ; « Tomate » change la fenêtre et l'enregistre
+  // icône du logiciel : moderne par défaut ; « Classique » change la fenêtre et l'enregistre
   const electron = require('electron');
   const fs = require('fs');
   const path = require('path');
   const userData = electron._test.paths.userData;
   await v(() => window.FTCustomize.open());
   const pressed = () => v(() => [...document.querySelectorAll('#custom-dialog .md-icone button')].map((b) => [b.dataset.icone, b.getAttribute('aria-pressed'), b.querySelector('img').naturalWidth > 0]));
-  assert.deepStrictEqual(await pressed(), [['moderne', 'true', true], ['classique', 'false', true]]);
+  assert.deepStrictEqual(await pressed(), [['classique', 'false', true], ['moderne', 'true', true]]);
   assert.strictEqual(await v(() => window.frameText.appIcon()), 'moderne');
   await page.click('#custom-dialog .md-icone [data-icone="classique"]');
   await page.waitForTimeout(200);
-  assert.deepStrictEqual(await pressed(), [['moderne', 'false', true], ['classique', 'true', true]]);
+  assert.deepStrictEqual(await pressed(), [['classique', 'true', true], ['moderne', 'false', true]]);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(userData, 'icone.json'), 'utf8')), { icone: 'classique' });
   assert.match(String(electron._test.icon), /assets[\\/]icon\.png$/);
   await page.click('#custom-dialog .md-icone [data-icone="moderne"]');
@@ -149,4 +150,85 @@ module.exports = async ({ page }) => {
   assert.deepStrictEqual(icone.shortcutDirs((k) => '/' + k).map((d) => d.split(path.sep).slice(-2).join('/')), ['/desktop', 'Start Menu/Programs', 'Internet Explorer/Quick Launch', 'User Pinned/TaskBar', 'User Pinned/StartMenu']);
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('  OK  icône du logiciel : choix, fenêtre, raccourcis');
+
+  // variations calculées (Forêt) : couleurs posées sur :root, recalculées la nuit ; volet de navigation sur le bandeau
+  await v(() => window.FTModerne.set(true, 'foret'));
+  await v(() => document.getElementById('navpane-toggle').click());
+  await page.waitForTimeout(500);
+  const bands = () => v(() => ({
+    side: getComputedStyle(document.querySelector('.sidebar-header')).backgroundColor,
+    nav: getComputedStyle(document.querySelector('#navpane .nav-header')).backgroundColor,
+    navH: document.querySelector('#navpane .nav-header').getBoundingClientRect().height,
+    sideH: document.querySelector('.sidebar-header').getBoundingClientRect().height,
+    title: getComputedStyle(document.querySelector('#navpane .nav-title')).color,
+    accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+  }));
+  const day = await bands();
+  assert.deepStrictEqual(day, { side: 'rgb(24, 58, 43)', nav: 'rgb(24, 58, 43)', navH: 64, sideH: 64, title: 'rgb(255, 255, 255)', accent: '#2c7a4b' });
+  await v(() => document.getElementById('theme-toggle').click());
+  await v(() => document.getElementById('theme-toggle').click());
+  const night = await bands();
+  assert.strictEqual(night.nav, night.side); assert.notStrictEqual(night.side, day.side); assert.notStrictEqual(night.accent, day.accent);
+  await v(() => document.getElementById('theme-toggle').click());
+  // classiques : plus de couleurs posées
+  await v(() => window.FTModerne.set(false));
+  assert.strictEqual(await v(() => document.documentElement.style.getPropertyValue('--ef-band')), '');
+  await v(() => window.FTModerne.set(true, 'standard'));
+  assert.strictEqual(await v(() => document.documentElement.style.getPropertyValue('--ef-band')), '', 'Standard : couleurs de moderne.css');
+  assert.strictEqual((await bands()).nav, 'rgb(14, 15, 17)');
+  console.log('  OK  douze variations, couleurs calculées jour et nuit, volet de navigation sur le bandeau');
+
+  // personnaliser Standard : bandeau, accent, hauteur, police ; gardé au redémarrage ; « Rétablir »
+  await v(() => window.FTCustomize.open());
+  const setField = (k, val) => v(([k, val]) => {
+    const el = document.querySelector(`#md-perso [data-k="${k}"]`);
+    el.value = val;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [k, val]);
+  assert.strictEqual(await v(() => document.querySelector('#md-perso .md-perso-title').textContent), 'Personnaliser « Standard »');
+  assert.strictEqual(await v(() => document.querySelector('#md-perso .md-reset').disabled), true);
+  await setField('band', '#203040');
+  await setField('accent', '#008060');
+  await setField('hauteur', 'compacte');
+  await setField('police', 'Roboto');
+  const custom = () => v(() => ({
+    band: getComputedStyle(document.querySelector('.sidebar-header')).backgroundColor,
+    h: document.querySelector('.sidebar-header').getBoundingClientRect().height,
+    navH: document.querySelector('#navpane .nav-header').getBoundingClientRect().height,
+    accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+    font: getComputedStyle(document.body).fontFamily,
+    thumb: document.querySelector('#md-grid [data-variant="standard"] .md-prev').style.getPropertyValue('--m-band'),
+    reset: document.querySelector('#md-perso .md-reset').disabled,
+    stored: JSON.parse(localStorage.getItem('tomatoes-theme-moderne'))
+  }));
+  const c1 = await custom();
+  assert.deepStrictEqual(c1, {
+    band: 'rgb(32, 48, 64)', h: 52, navH: 52, accent: '#008060', font: c1.font, thumb: '#203040', reset: false,
+    stored: { on: true, variant: 'standard', custom: { standard: { band: '#203040', accent: '#008060', hauteur: 'compacte', police: 'Roboto' } } }
+  });
+  assert.match(c1.font, /^"?Roboto/);
+  // valeur d'origine choisie : réglage retiré
+  await setField('police', 'Inter');
+  assert.deepStrictEqual((await custom()).stored.custom.standard, { band: '#203040', accent: '#008060', hauteur: 'compacte' });
+  // les autres variations gardent leurs couleurs
+  await page.click('#md-grid .theme-card[data-variant="clair"]');
+  assert.strictEqual(await v(() => document.querySelector('#md-perso [data-k="band"]').value), '#ffffff');
+  assert.strictEqual((await custom()).band, 'rgb(255, 255, 255)');
+  await page.click('#md-grid .theme-card[data-variant="standard"]');
+  await v(() => document.getElementById('custom-dialog').close());
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  const c2 = await custom();
+  assert.strictEqual(c2.band, 'rgb(32, 48, 64)'); assert.strictEqual(c2.h, 52); assert.strictEqual(c2.accent, '#008060');
+  await v(() => window.FTCustomize.open());
+  assert.strictEqual(await v(() => document.querySelector('#md-perso [data-k="hauteur"]').value), 'compacte');
+  await page.click('#md-perso .md-reset');
+  const c3 = await custom();
+  assert.strictEqual(c3.band, 'rgb(14, 15, 17)'); assert.strictEqual(c3.h, 64); assert.strictEqual(c3.reset, true);
+  assert.deepStrictEqual(c3.stored, { on: true, variant: 'standard' });
+  assert(!/--ef-/.test(await v(() => document.documentElement.getAttribute('style') || '')), 'aucune variable --ef- restée');
+  await v(() => document.getElementById('custom-dialog').close());
+  console.log('  OK  personnalisation : bandeau, accent, hauteur, police, par variation, gardée au redémarrage, Rétablir');
 };

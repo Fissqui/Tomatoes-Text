@@ -9,13 +9,92 @@
   const root = document.documentElement;
   if (window.FTModerne) return;
 
-  // [identifiant, nom, description, couleurs de la vignette : bandeau, texte du bandeau, filet, soulignement, logo, accent]
+  // [identifiant, nom, description, base : bandeau, accent, fond (FONDS), filet sous le bandeau (aucun, encre,
+  // accent)]. Les quatre premières ont leurs couleurs dans moderne.css (vignette donnée : bandeau, texte du
+  // bandeau, filet, soulignement, logo, accent) ; les autres, et toute variation personnalisée, sont calculées
+  // ici (tokens) et posées sur :root.
   const VARIANTS = [
-    ['standard', 'Standard', 'Bandeau noir, accent rouge.', ['#0e0f11', '#ffffff', '#0e0f11', '#c8102e', '#c8102e', '#c8102e']],
-    ['clair', 'Clair', 'Bandeau blanc souligné d\'un filet, accent rouge.', ['#ffffff', '#111214', '#111214', '#c8102e', '#c8102e', '#c8102e']],
-    ['rouge', 'Rouge', 'Bandeau rouge, onglet souligné de blanc.', ['#c8102e', '#ffffff', '#c8102e', '#ffffff', '#ffffff', '#c8102e']],
-    ['marine', 'Marine', 'Bandeau bleu nuit, accent bleu.', ['#13233f', '#ffffff', '#13233f', '#6f9df5', '#1d55c4', '#1d55c4']]
+    ['standard', 'Standard', 'Bandeau noir, accent rouge.', { band: '#0e0f11', accent: '#c8102e', fond: 'gris', filet: 'aucun', css: ['#0e0f11', '#ffffff', '#0e0f11', '#c8102e', '#c8102e', '#c8102e'] }],
+    ['clair', 'Clair', 'Bandeau blanc souligné d\'un filet, accent rouge.', { band: '#ffffff', accent: '#c8102e', fond: 'gris', filet: 'encre', css: ['#ffffff', '#111214', '#111214', '#c8102e', '#c8102e', '#c8102e'] }],
+    ['rouge', 'Rouge', 'Bandeau rouge, onglet souligné de blanc.', { band: '#c8102e', accent: '#c8102e', fond: 'gris', filet: 'aucun', css: ['#c8102e', '#ffffff', '#c8102e', '#ffffff', '#ffffff', '#c8102e'] }],
+    ['marine', 'Marine', 'Bandeau bleu nuit, accent bleu.', { band: '#13233f', accent: '#1d55c4', fond: 'gris', filet: 'aucun', css: ['#13233f', '#ffffff', '#13233f', '#6f9df5', '#1d55c4', '#1d55c4'] }],
+    ['ardoise', 'Ardoise', 'Bandeau gris bleu, accent bleu acier.', { band: '#2a3340', accent: '#2f6fb0', fond: 'bleute', filet: 'aucun' }],
+    ['petrole', 'Pétrole', 'Bandeau bleu-vert profond, accent sarcelle.', { band: '#0c3b46', accent: '#0d7c8a', fond: 'bleute', filet: 'aucun' }],
+    ['foret', 'Forêt', 'Bandeau vert sombre, fond chaud.', { band: '#183a2b', accent: '#2c7a4b', fond: 'chaud', filet: 'aucun' }],
+    ['bordeaux', 'Bordeaux', 'Bandeau lie-de-vin, accent grenat.', { band: '#5c1022', accent: '#a51d3a', fond: 'chaud', filet: 'aucun' }],
+    ['aubergine', 'Aubergine', 'Bandeau violet sombre, accent violet.', { band: '#2a1d3d', accent: '#6d3fc4', fond: 'gris', filet: 'aucun' }],
+    ['graphite', 'Graphite', 'Bandeau gris anthracite, accent orange.', { band: '#3b3d43', accent: '#c4541a', fond: 'gris', filet: 'aucun' }],
+    ['sable', 'Sable', 'Bandeau crème souligné d\'un filet, accent terre cuite.', { band: '#efe9dd', accent: '#b04a1a', fond: 'chaud', filet: 'encre' }],
+    ['papier', 'Papier', 'Tout blanc, filet rouge sous le bandeau.', { band: '#ffffff', accent: '#c8102e', fond: 'blanc', filet: 'accent' }]
   ];
+  const specOf = (id) => (VARIANTS.find(([v]) => v === id) || VARIANTS[0])[3];
+
+  // Tons du fond (page, blocs, panneaux, filets, texte), le jour et la nuit.
+  const FONDS = {
+    gris: ['Gris', { page: '#eeeff1', bg: '#ffffff', panel: '#f4f4f6', line: '#e1e2e6', ink: '#111214', mute: '#61646c' }, { page: '#0f1012', bg: '#16171a', panel: '#1c1d21', line: '#2a2c31', ink: '#ececee', mute: '#9a9ca3' }],
+    chaud: ['Chaud', { page: '#f1eee8', bg: '#fffdf9', panel: '#f7f4ee', line: '#e5e0d6', ink: '#1c1a17', mute: '#6b665d' }, { page: '#12110f', bg: '#1a1816', panel: '#201e1b', line: '#2f2c28', ink: '#eeebe6', mute: '#a29d94' }],
+    bleute: ['Bleuté', { page: '#ecf0f4', bg: '#ffffff', panel: '#f3f6f9', line: '#dde3ea', ink: '#10151c', mute: '#5d6773' }, { page: '#0e1116', bg: '#151a21', panel: '#1b2129', line: '#28303b', ink: '#e8edf3', mute: '#96a0ad' }],
+    blanc: ['Blanc', { page: '#f8f8f9', bg: '#ffffff', panel: '#fafafb', line: '#e6e7ea', ink: '#111214', mute: '#61646c' }, { page: '#0f1012', bg: '#16171a', panel: '#1c1d21', line: '#2a2c31', ink: '#ececee', mute: '#9a9ca3' }]
+  };
+  const FILETS = [['aucun', 'Aucun'], ['encre', 'Encre'], ['accent', 'Accent']];
+  const HAUTEURS = [['compacte', 'Compacte', 52], ['normale', 'Normale', 64], ['haute', 'Haute', 76]];
+  const POLICES = ['Inter', 'Inter Tight', 'Roboto', 'Open Sans', 'Nunito', 'Montserrat', 'Archivo', 'Atkinson Hyperlegible', 'Segoe UI', 'Source Serif 4', 'Lora'];
+  const TITRES = ['Inter Tight', 'Inter', 'Montserrat', 'Archivo', 'Roboto', 'Playfair Display', 'Newsreader', 'Source Serif 4', 'Lora'];
+  const fontStack = (name) => `"${name}", Inter, "Segoe UI", system-ui, sans-serif`;
+
+  // Calcul des couleurs : #rrggbb, mélange, luminance et contraste (WCAG).
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const toHex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const B = rgb(b); return toHex(rgb(a).map((v, i) => v + (B[i] - v) * t)); };
+  const lum = (h) => {
+    const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+  // Variables --ef-… d'une base (bandeau, accent, fond, filet), le jour ou la nuit.
+  function tokens(spec, dark) {
+    const F = (FONDS[spec.fond] || FONDS.gris)[dark ? 2 : 1];
+    const A = spec.accent;
+    const acc = dark ? mix(A, '#ffffff', 0.3) : A;
+    const light = lum(spec.band) > 0.4;
+    // La nuit, un bandeau clair prend la couleur des blocs et un bandeau coloré s'assombrit.
+    const B = !dark ? spec.band : light ? F.bg : lum(spec.band) < 0.02 ? spec.band : mix(spec.band, '#000000', 0.2);
+    const fg = lum(B) > 0.4 ? '#111214' : dark ? '#ececee' : '#ffffff';
+    let under = acc;
+    if (contrast(under, B) < 3) under = mix(acc, lum(B) > 0.4 ? '#000000' : '#ffffff', 0.35);
+    if (contrast(under, B) < 3) under = fg;
+    const logo = contrast(A, B) >= 2.5 ? A : fg;
+    const logoInk = logo === fg ? B : contrast(logo, '#ffffff') >= 2.5 ? '#ffffff' : '#111214';
+    const accbg = mix('#ffffff', A, 0.09);
+    return {
+      '--ef-page': F.page, '--ef-bg': F.bg, '--ef-panel': F.panel, '--ef-line': F.line, '--ef-ink': F.ink, '--ef-mute': F.mute,
+      '--ef-red': acc, '--ef-redbg': dark ? mix(F.bg, acc, 0.18) : accbg, '--ef-acc-day': A, '--ef-accbg-day': accbg,
+      '--ef-band': B, '--ef-bandk': mix(B, fg, 0.08), '--ef-bandl': mix(B, fg, 0.2), '--ef-bandt': mix(B, fg, 0.66),
+      '--ef-band-fg': fg, '--ef-band-fg2': mix(B, fg, 0.9), '--ef-band-fg3': mix(B, fg, 0.8), '--ef-band-mute': mix(B, fg, 0.55),
+      '--ef-band-hl': mix(B, fg, 0.42), '--ef-band-hl2': mix(B, fg, 0.3),
+      '--ef-band-rule': spec.filet === 'encre' ? fg : spec.filet === 'accent' ? acc : B,
+      '--ef-band-acc': under, '--ef-logo': logo, '--ef-logo-ink': logoInk
+    };
+  }
+  // Vignette d'une variation : bandeau, texte du bandeau, filet, soulignement, logo, accent.
+  function thumb(spec) {
+    if (spec.css) return spec.css;
+    const t = tokens(spec, false);
+    return [t['--ef-band'], t['--ef-band-fg'], t['--ef-band-rule'], t['--ef-band-acc'], t['--ef-logo'], spec.accent];
+  }
+  // (Réglages personnels compris.)
+  function paintThumb(prev, id) {
+    const base = specOf(id);
+    const own = custom[id] || {};
+    const colours = ['band', 'accent', 'fond', 'filet'].some((k) => own[k]);
+    const spec = colours ? { ...base, ...own, css: null } : base;
+    const c = thumb(spec);
+    const F = (FONDS[spec.fond] || FONDS.gris)[1];
+    const vars = { band: c[0], fg: c[1], rule: c[2], under: c[3], logo: c[4], acc: c[5], page: F.page, bg: F.bg, ink: F.ink, line: F.line };
+    for (const [k, v] of Object.entries(vars)) prev.style.setProperty('--m-' + k, v);
+  }
   const isVariant = (id) => VARIANTS.some(([v]) => v === id);
 
   // Réglages visuels de l'onglet « Aspect » remplacés tant qu'un thème moderne est choisi (ceux de disposition,
@@ -31,14 +110,52 @@
   let on = true;
   let variant = 'standard';
   let chosen = false;
+  // Réglages personnels, par variation : { band, accent, fond, filet, hauteur, police, titres }.
+  let custom = {};
+  const cleanCustom = (c) => {
+    const o = {};
+    if (!c || typeof c !== 'object') return o;
+    for (const k of ['band', 'accent']) if (HEX.test(c[k] || '')) o[k] = c[k].toLowerCase();
+    if (FONDS[c.fond]) o.fond = c.fond;
+    if (FILETS.some(([v]) => v === c.filet)) o.filet = c.filet;
+    if (HAUTEURS.some(([v]) => v === c.hauteur)) o.hauteur = c.hauteur;
+    if (POLICES.includes(c.police)) o.police = c.police;
+    if (TITRES.includes(c.titres)) o.titres = c.titres;
+    return o;
+  };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && typeof saved === 'object') {
       chosen = true;
       on = !!saved.on;
       if (isVariant(saved.variant)) variant = saved.variant;
+      if (saved.custom && typeof saved.custom === 'object') {
+        for (const [id, c] of Object.entries(saved.custom)) if (isVariant(id) && Object.keys(cleanCustom(c)).length) custom[id] = cleanCustom(c);
+      }
     }
   } catch { /* stockage indisponible */ }
+
+  // Variables posées sur :root pour la variation en cours (rien pour une des quatre premières sans réglage
+  // de couleur : moderne.css les donne).
+  let inline = [];
+  function paint() {
+    const style = {};
+    if (on) {
+      const base = specOf(variant);
+      const own = custom[variant] || {};
+      const spec = { ...base, ...own };
+      if (!base.css || ['band', 'accent', 'fond', 'filet'].some((k) => own[k])) Object.assign(style, tokens(spec, root.dataset.theme === 'dark'));
+      const h = HAUTEURS.find(([v]) => v === own.hauteur);
+      if (h) style['--ef-band-h'] = h[2] + 'px';
+      if (own.police) style['--ef-fu'] = fontStack(own.police);
+      if (own.titres) style['--ef-fh'] = fontStack(own.titres);
+    }
+    for (const k of inline) if (!(k in style)) root.style.removeProperty(k);
+    for (const [k, v] of Object.entries(style)) root.style.setProperty(k, v);
+    inline = Object.keys(style);
+  }
+  // Mode jour / nuit : couleurs recalculées.
+  new MutationObserver(() => { if (inline.length) paint(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   function forceLook() {
     if (!on) return;
@@ -52,6 +169,7 @@
   function apply() {
     if (on) root.dataset.moderne = variant;
     else delete root.dataset.moderne;
+    paint();
     if (on) forceLook();
     else if (started && window.FTCustomize) window.FTCustomize.apply();
     started = true;
@@ -61,7 +179,9 @@
 
   function save() {
     chosen = true;
-    try { localStorage.setItem(KEY, JSON.stringify({ on, variant })); } catch { /* stockage indisponible */ }
+    const out = { on, variant };
+    if (Object.keys(custom).length) out.custom = custom;
+    try { localStorage.setItem(KEY, JSON.stringify(out)); } catch { /* stockage indisponible */ }
   }
   // Premier lancement de 2.6.3 ou plus, sans choix enregistré : une installation qui avait réglé un thème
   // classique (thème global, police, couleurs, aspect, image) le garde ; les autres passent au thème moderne.
@@ -85,7 +205,7 @@
   const panel = document.getElementById('md-panel');
   const grid = document.getElementById('md-grid');
   if (choice && panel && grid) {
-    for (const [id, name, hint, c] of VARIANTS) {
+    for (const [id, name, hint] of VARIANTS) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'theme-card';
@@ -93,8 +213,7 @@
       const prev = document.createElement('span');
       prev.className = 'md-prev';
       prev.setAttribute('aria-hidden', 'true');
-      const vars = { band: c[0], fg: c[1], rule: c[2], under: c[3], logo: c[4], acc: c[5], page: '#eeeff1', bg: '#ffffff', ink: '#111214', line: '#d9dade' };
-      for (const [k, v] of Object.entries(vars)) prev.style.setProperty('--m-' + k, v);
+      paintThumb(prev, id);
       prev.innerHTML = '<span class="md-band"><i></i><i></i><i></i></span><span class="md-side"><i></i><i></i><i></i><i></i></span><span class="md-sheet"><i></i><i></i><i></i><i></i></span>';
       const label = document.createElement('span');
       label.className = 'theme-name';
@@ -121,8 +240,66 @@
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   }
 
+  // ----- Personnaliser la variation en cours -----
+  const perso = document.getElementById('md-perso');
+  const persoTitle = perso && perso.querySelector('.md-perso-title');
+  const DEFAULTS = { hauteur: 'normale', police: 'Inter', titres: 'Inter Tight' };
+  if (perso) {
+    const fields = perso.querySelector('.md-perso-grid');
+    const field = (label, k, control) => {
+      control.dataset.k = k;
+      const l = document.createElement('label');
+      l.className = 'custom-field';
+      l.append(label, control);
+      fields.append(l);
+    };
+    const select = (list) => {
+      const sel = document.createElement('select');
+      for (const [v, t] of list) sel.append(new Option(t, v));
+      return sel;
+    };
+    const colour = () => { const i = document.createElement('input'); i.type = 'color'; return i; };
+    field('Bandeau', 'band', colour());
+    field('Accent', 'accent', colour());
+    field('Fond', 'fond', select(Object.entries(FONDS).map(([v, f]) => [v, f[0]])));
+    field('Filet sous le bandeau', 'filet', select(FILETS));
+    field('Hauteur du bandeau', 'hauteur', select(HAUTEURS));
+    field('Police de l\'interface', 'police', select(POLICES.map((f) => [f, f])));
+    field('Police des titres', 'titres', select(TITRES.map((f) => [f, f])));
+    const update = (e, store) => {
+      const k = e.target.dataset.k;
+      if (!k) return;
+      const base = { ...DEFAULTS, ...specOf(variant) };
+      const own = { ...(custom[variant] || {}) };
+      if (e.target.value === base[k]) delete own[k];
+      else own[k] = e.target.value;
+      if (Object.keys(cleanCustom(own)).length) custom[variant] = cleanCustom(own);
+      else delete custom[variant];
+      paint();
+      renderChoice();
+      if (store) save();
+    };
+    perso.addEventListener('input', (e) => update(e, false));
+    perso.addEventListener('change', (e) => update(e, true));
+    perso.querySelector('.md-reset').addEventListener('click', () => {
+      delete custom[variant];
+      save();
+      apply();
+    });
+  }
+  function renderPerso() {
+    if (!perso) return;
+    const name = (VARIANTS.find(([v]) => v === variant) || VARIANTS[0])[1];
+    persoTitle.textContent = `Personnaliser « ${name} »`;
+    const values = { ...DEFAULTS, ...specOf(variant), ...(custom[variant] || {}) };
+    for (const c of perso.querySelectorAll('[data-k]')) if (document.activeElement !== c) c.value = values[c.dataset.k];
+    perso.querySelector('.md-reset').disabled = !custom[variant];
+  }
+
   function renderChoice() {
     if (!choice || !panel) return;
+    for (const b of grid.querySelectorAll('button[data-variant]')) paintThumb(b.querySelector('.md-prev'), b.dataset.variant);
+    renderPerso();
     for (const b of choice.querySelectorAll('button[data-famille]')) b.setAttribute('aria-pressed', String((b.dataset.famille === 'moderne') === on));
     for (const b of grid.querySelectorAll('button[data-variant]')) {
       const current = on && b.dataset.variant === variant;
@@ -186,6 +363,8 @@
     get: () => on,
     variant: () => variant,
     variants: () => VARIANTS.map(([id, name]) => ({ id, name })),
+    // Réglages personnels de la variation en cours ({} si aucun).
+    custom: () => ({ ...(custom[variant] || {}) }),
     firstChoice,
     // Après le démarrage (app.js) : les icônes des outils posés entre-temps.
     refresh() { if (on && window.FTModerneIcones) window.FTModerneIcones.apply(true); }

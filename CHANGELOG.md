@@ -29,8 +29,12 @@ nom. Le détail de chaque version publiée figure sur la
 - Thème moderne Standard (bandeau noir) par défaut ; une installation qui avait réglé un thème classique le
   garde.
 - Nouvelle icône du logiciel pour la fenêtre, le fichier .exe et les raccourcis (Bureau, menu Démarrer, barre
-  des tâches) ; l'icône tomate reste au choix dans Thème du logiciel > Icône du logiciel.
+  des tâches) ; l'icône classique (la tomate) reste au choix dans Thème du logiciel > Icône du logiciel.
 - Nouvelle icône des documents .tmtx dans l'Explorateur, accordée à l'icône du logiciel.
+- Thèmes modernes : huit variations de plus (Ardoise, Pétrole, Forêt, Bordeaux, Aubergine, Graphite, Sable,
+  Papier) et réglages propres à chaque variation : couleur du bandeau et de l'accent, fond, filet sous le
+  bandeau, hauteur du bandeau, polices de l'interface et des titres.
+- Thèmes modernes : le haut du volet de navigation fait partie du bandeau.
 
 ## 2.5 « Canestrino » — novembre 2026
 
