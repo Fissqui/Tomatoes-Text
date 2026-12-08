@@ -65,7 +65,7 @@ async function main() {
   const setup = path.join(dist, `Tomatoes-Text-Installation-${pkg.version}.exe`);
   // Paramètres régionaux UTF-8 : sans eux, makensis s'arrête sur les noms de fichiers accentués (tutoriel).
   execFileSync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${pkg.version}`, `-DSOURCE=${out}`, `-DSORTIE=${setup}`,
-    `-DICONE=${path.join(root, 'build', 'icon.ico')}`, path.join(root, 'installer', 'tomatoes-text.nsi')], { stdio: 'inherit', env: { ...process.env, LC_ALL: 'C.UTF-8' } });
+    `-DICONE=${path.join(root, 'build', 'icon-moderne.ico')}`, path.join(root, 'installer', 'tomatoes-text.nsi')], { stdio: 'inherit', env: { ...process.env, LC_ALL: 'C.UTF-8' } });
   console.log(`Programme d'installation : ${setup}`);
 
   fs.rmSync(ltDir, { recursive: true, force: true });
@@ -189,7 +189,8 @@ function splitForInstaller(zipFile) {
   fs.copyFileSync(path.join(root, 'installer', 'Installer-Tomatoes-Text.bat'), path.join(outDir, 'Installer-Tomatoes-Text.bat'));
 }
 
-// Icône et informations (nom, version) affichées par Windows pour le .exe.
+// Icône (la moderne : les raccourcis prennent la tomate si elle est choisie dans Thème du logiciel) et
+// informations (nom, version) affichées par Windows pour le .exe.
 async function setExeDetails(exe) {
   const ResEdit = await import('resedit');
   const PELibrary = await import('pe-library');
@@ -197,7 +198,7 @@ async function setExeDetails(exe) {
   const executable = PELibrary.NtExecutable.from(data);
   const res = PELibrary.NtExecutableResource.from(executable);
 
-  const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(path.join(root, 'build', 'icon.ico')));
+  const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(path.join(root, 'build', 'icon-moderne.ico')));
   const groups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
   ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
     res.entries, groups.length ? groups[0].id : 1, groups.length ? groups[0].lang : 1033,

@@ -84,7 +84,7 @@
   };
 
   // Logo : un carré rouge, un T (pied coupé le long de l'oblique) et une barre oblique. Même dessin que
-  // build/icon-moderne.svg (icône de la fenêtre).
+  // build/icon-moderne.svg (icône du logiciel, scripts/icone-logiciel.js).
   const LOGO = '<rect width="512" height="512" rx="80" fill="#c8102e"/><path fill="#fff" d="M68 96h224v56H68zM152 152h56v126l-56 84zM377.33 72h64L196 440h-64z"/>';
 
   const saved = new WeakMap();

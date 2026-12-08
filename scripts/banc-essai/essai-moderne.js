@@ -1,5 +1,6 @@
-// Essai des thèmes modernes de l'interface (renderer/moderne.css, moderne.js, moderne-icones.js) : thèmes
-// classiques par défaut ; avec les thèmes modernes, couleurs, police et bandeau, réglages visuels de l'aspect
+// Essai des thèmes modernes de l'interface (renderer/moderne.css, moderne.js, moderne-icones.js) : thème
+// moderne Standard pour une nouvelle installation, thème classique gardé par une installation qui l'avait réglé
+// (le banc part des thèmes classiques, run.js) ; icône du logiciel (fenêtre et raccourcis, raccourcis.js) ; avec les thèmes modernes, couleurs, police et bandeau, réglages visuels de l'aspect
 // remplacés (et remis quand le thème les repose, en mode lune par exemple) ; variations (Standard, Clair, Rouge,
 // Marine) ; « Thèmes classiques » rend le thème choisi ; le choix est conservé au redémarrage. Jeu d'icônes et
 // logo, crépuscule à page blanche.
@@ -9,7 +10,7 @@ module.exports = async ({ page }) => {
   const v = (fn, arg) => page.evaluate(fn, arg);
   await page.waitForTimeout(400);
   const before = await v(() => ({ ds: { ...document.documentElement.dataset }, bg: getComputedStyle(document.body).backgroundColor, font: getComputedStyle(document.body).fontFamily }));
-  assert(!('moderne' in before.ds), 'désactivé par défaut');
+  assert(!('moderne' in before.ds), 'thèmes classiques enregistrés (banc)');
   await v(() => window.FTCustomize.init({ theme: 'cerise' }, () => {}));
   const cerise = await v(() => ({ ...document.documentElement.dataset }));
   await v(() => window.FTModerne.set(true));
@@ -30,7 +31,7 @@ module.exports = async ({ page }) => {
     panel: !document.getElementById('md-panel').hidden, classic: getComputedStyle(document.getElementById('custom-panel')).display !== 'none' && getComputedStyle(document.querySelector('#custom-dialog .styles-tabs')).display !== 'none'
   }));
   assert.deepStrictEqual(await choice(), {
-    families: [['Thèmes classiques', 'false'], ['Thèmes modernes', 'true']],
+    families: [['Thèmes modernes', 'true'], ['Thèmes classiques', 'false']],
     cards: [['Standard', true], ['Clair', false], ['Rouge', false], ['Marine', false]], panel: true, classic: false
   });
   // variations : le bandeau et l'accent changent, le choix est gardé
@@ -77,9 +78,75 @@ module.exports = async ({ page }) => {
   console.log('  OK  icônes et logo posés puis remis, crépuscule à page blanche');
   // conservé au redémarrage
   await v(() => window.FTModerne.set(true, 'clair'));
+  await page.waitForTimeout(800);
   await page.reload();
   await page.waitForTimeout(1500);
   const re = await v(() => ({ v: document.documentElement.dataset.moderne, icons: document.querySelectorAll(':is(#toolbar, #toolbar2) svg.ef-ic').length, logo: document.querySelector('.brand-logo').getAttribute('viewBox'), look: document.documentElement.dataset.uiButtons }));
   assert.strictEqual(re.v, 'clair', 'variation conservée'); assert(re.icons >= 45, 'icônes au démarrage : ' + re.icons); assert.strictEqual(re.logo, '0 0 512 512'); assert.strictEqual(re.look, 'plats');
   console.log('  OK  conservé au redémarrage');
+
+  // nouvelle installation (aucun choix enregistré) : thème moderne Standard, choix enregistré
+  // (localStorage est enregistré un peu après l'écriture : attente avant de recharger la page.)
+  await v(() => { localStorage.removeItem('tomatoes-theme-moderne'); });
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  const fresh = await v(() => ({ v: document.documentElement.dataset.moderne, logo: document.querySelector('.brand-logo').getAttribute('viewBox'), band: getComputedStyle(document.querySelector('.sidebar-header')).backgroundColor, stored: JSON.parse(localStorage.getItem('tomatoes-theme-moderne')) }));
+  assert.deepStrictEqual(fresh, { v: 'standard', logo: '0 0 512 512', band: 'rgb(14, 15, 17)', stored: { on: true, variant: 'standard' } });
+  // installation antérieure sans choix, avec un thème classique réglé : il reste
+  await v(async () => {
+    const s = await window.frameText.loadSettings();
+    await window.frameText.saveSettings({ ...s, appearance: { theme: 'cerise', font: '', size: 0, colors: { light: {}, dark: {} }, look: {}, image: '' } });
+    localStorage.removeItem('tomatoes-theme-moderne');
+  });
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  const kept = await v(() => ({ moderne: 'moderne' in document.documentElement.dataset, stored: JSON.parse(localStorage.getItem('tomatoes-theme-moderne')) }));
+  assert.deepStrictEqual(kept, { moderne: false, stored: { on: false, variant: 'standard' } });
+  // choix enregistré : jamais remplacé
+  await page.reload();
+  await page.waitForTimeout(1200);
+  assert.strictEqual(await v(() => 'moderne' in document.documentElement.dataset), false);
+  console.log('  OK  thème moderne par défaut, thème classique réglé gardé, choix respecté');
+
+  // icône du logiciel : moderne par défaut ; « Tomate » change la fenêtre et l'enregistre
+  const electron = require('electron');
+  const fs = require('fs');
+  const path = require('path');
+  const userData = electron._test.paths.userData;
+  await v(() => window.FTCustomize.open());
+  const pressed = () => v(() => [...document.querySelectorAll('#custom-dialog .md-icone button')].map((b) => [b.dataset.icone, b.getAttribute('aria-pressed'), b.querySelector('img').naturalWidth > 0]));
+  assert.deepStrictEqual(await pressed(), [['moderne', 'true', true], ['classique', 'false', true]]);
+  assert.strictEqual(await v(() => window.frameText.appIcon()), 'moderne');
+  await page.click('#custom-dialog .md-icone [data-icone="classique"]');
+  await page.waitForTimeout(200);
+  assert.deepStrictEqual(await pressed(), [['moderne', 'false', true], ['classique', 'true', true]]);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(userData, 'icone.json'), 'utf8')), { icone: 'classique' });
+  assert.match(String(electron._test.icon), /assets[\\/]icon\.png$/);
+  await page.click('#custom-dialog .md-icone [data-icone="moderne"]');
+  await page.waitForTimeout(200);
+  assert.match(String(electron._test.icon), /assets[\\/]icon-moderne\.png$/);
+  assert.strictEqual(await v(() => window.frameText.appIcon()), 'moderne');
+  await v(() => document.getElementById('custom-dialog').close());
+  // raccourcis de Windows (faux shell) : seuls ceux qui lancent le logiciel changent d'icône, une fois
+  const icone = require(path.join(process.env.FT_SRC || path.join(__dirname, '..', '..', 'src'), 'raccourcis.js'));
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ft-lnk-'));
+  const links = { 'Tomatoes Text.lnk': { target: 'C:\\App\\Tomatoes Text.exe' }, 'Autre.lnk': { target: 'C:\\Autre\\autre.exe' }, 'Copie.lnk': { target: 'C:\\App\\Tomatoes Text.exe', icon: 'C:\\x.ico', iconIndex: 0 } };
+  for (const n of Object.keys(links)) fs.writeFileSync(path.join(tmp, n), '');
+  fs.writeFileSync(path.join(tmp, 'note.txt'), '');
+  const writes = [];
+  const shell = {
+    readShortcutLink: (f) => ({ ...links[path.basename(f)] }),
+    writeShortcutLink: (f, op, o) => { writes.push([path.basename(f), op, o.icon, o.iconIndex, o.target]); Object.assign(links[path.basename(f)], o); return true; }
+  };
+  const files = icone.iconFiles('C:\\App\\resources\\app\\src\\assets', 'moderne');
+  assert.strictEqual(icone.syncShortcuts({ dirs: [tmp, path.join(tmp, 'absent')], exe: 'C:\\App\\Tomatoes Text.exe', ico: files.ico, shell }), 2);
+  assert.deepStrictEqual(writes.map((w) => w[0]).sort(), ['Copie.lnk', 'Tomatoes Text.lnk']);
+  assert(writes.every((w) => w[1] === 'update' && /icon-moderne\.ico$/.test(w[2]) && w[3] === 0 && w[4] === 'C:\\App\\Tomatoes Text.exe'));
+  assert.strictEqual(icone.syncShortcuts({ dirs: [tmp], exe: 'C:\\App\\Tomatoes Text.exe', ico: files.ico, shell }), 0, 'rien à refaire');
+  assert.strictEqual(icone.syncShortcuts({ dirs: [tmp], exe: 'C:\\App\\Tomatoes Text.exe', ico: icone.iconFiles('C:\\A', 'classique').ico, shell }), 2);
+  assert.deepStrictEqual(icone.shortcutDirs((k) => '/' + k).map((d) => d.split(path.sep).slice(-2).join('/')), ['/desktop', 'Start Menu/Programs', 'Internet Explorer/Quick Launch', 'User Pinned/TaskBar', 'User Pinned/StartMenu']);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('  OK  icône du logiciel : choix, fenêtre, raccourcis');
 };

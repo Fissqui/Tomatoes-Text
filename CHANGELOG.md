@@ -26,6 +26,10 @@ nom. Le détail de chaque version publiée figure sur la
   l'agrandir) et porte les boutons réduire, agrandir et fermer, aux couleurs du thème.
 - Bouton « Menu » en tête des onglets (ou touche Alt) : Fichier, Édition, Affichage et Aide réunis dans un seul
   panneau, avec leurs raccourcis.
+- Thème moderne Standard (bandeau noir) par défaut ; une installation qui avait réglé un thème classique le
+  garde.
+- Nouvelle icône du logiciel pour la fenêtre, le fichier .exe et les raccourcis (Bureau, menu Démarrer, barre
+  des tâches) ; l'icône tomate reste au choix dans Thème du logiciel > Icône du logiciel.
 
 ## 2.5 « Canestrino » — novembre 2026
 

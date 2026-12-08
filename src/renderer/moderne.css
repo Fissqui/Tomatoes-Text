@@ -14,6 +14,16 @@
 :root[data-moderne] #custom-dialog .md-choice { border-radius: 3px; background: var(--ef-panel); }
 :root[data-moderne] #custom-dialog .md-choice button { border-radius: 3px; }
 :root[data-moderne] #custom-dialog .md-choice button[aria-pressed="true"] { background: var(--ef-bg); color: var(--ef-red); }
+/* Icône du logiciel (fenêtre et raccourcis), en bas de la fenêtre, avec les deux familles. */
+#custom-dialog .md-icone { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
+#custom-dialog .md-icone[hidden] { display: none; }
+#custom-dialog .md-icone > span { margin-right: 6px; }
+#custom-dialog .md-icone button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid transparent; background: none; color: var(--text-muted); }
+#custom-dialog .md-icone button:hover { color: var(--text); }
+#custom-dialog .md-icone button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+#custom-dialog .md-icone img { width: 20px; height: 20px; }
+:root[data-moderne] #custom-dialog .md-icone button { border-radius: 3px; }
+:root[data-moderne] #custom-dialog .md-icone button[aria-pressed="true"] { border-color: var(--ef-red); }
 /* Vignette d'une variation : bandeau, panneau de gauche, page. */
 .md-prev { display: grid; grid-template: 17px 1fr / 36px 1fr; height: 78px; border: 1px solid var(--m-line); overflow: hidden; background: var(--m-page); }
 .md-prev i { display: block; }

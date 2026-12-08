@@ -1,6 +1,9 @@
-// Icône du logiciel : build/icon.svg → build/icon.ico (fichier .exe), src/assets/icon.ico (raccourcis)
-// et src/assets/icon.png (fenêtre, 512 px).
-// Lancer : node scripts/icone-logiciel.js (Playwright et Chromium nécessaires).
+// Icônes du logiciel, au choix dans Thème du logiciel (moderne par défaut) :
+// - moderne : build/icon-moderne.svg → build/icon-moderne.ico (fichier .exe et programme d'installation),
+//   src/assets/icon-moderne.ico (raccourcis) et src/assets/icon-moderne.png (fenêtre, 512 px) ;
+// - classique (la tomate) : build/icon.svg → build/icon.ico, src/assets/icon.ico et src/assets/icon.png.
+// Lancer : node scripts/icone-logiciel.js [moderne|classique] (les deux sans argument ; Playwright et
+// Chromium nécessaires).
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -31,9 +34,10 @@ function bmpEntry(raw, s) {
   return Buffer.concat([head, px, mask]);
 }
 
-(async () => {
-  const root = path.join(__dirname, '..');
-  const svg = fs.readFileSync(path.join(root, 'build', 'icon.svg'), 'utf8');
+const root = path.join(__dirname, '..');
+
+async function build(name) {
+  const svg = fs.readFileSync(path.join(root, 'build', name + '.svg'), 'utf8');
   const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -60,7 +64,7 @@ function bmpEntry(raw, s) {
     const png = await shot(s);
     images.push(s >= 256 ? png : bmpEntry(Buffer.from(await pixels(png, s)), s));
   }
-  fs.writeFileSync(path.join(root, 'src', 'assets', 'icon.png'), await shot(512));
+  fs.writeFileSync(path.join(root, 'src', 'assets', name + '.png'), await shot(512));
   await browser.close();
 
   const head = Buffer.alloc(6);
@@ -79,8 +83,14 @@ function bmpEntry(raw, s) {
     offset += images[i].length;
   });
   const ico = Buffer.concat([head, dir, ...images]);
-  for (const out of [path.join(root, 'build', 'icon.ico'), path.join(root, 'src', 'assets', 'icon.ico')]) {
+  for (const out of [path.join(root, 'build', name + '.ico'), path.join(root, 'src', 'assets', name + '.ico')]) {
     fs.writeFileSync(out, ico);
     console.log('Écrit :', out, ico.length, 'octets');
   }
+}
+
+(async () => {
+  const which = process.argv[2];
+  if (!which || which === 'moderne') await build('icon-moderne');
+  if (!which || which === 'classique') await build('icon');
 })();

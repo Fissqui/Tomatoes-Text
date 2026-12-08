@@ -55,6 +55,7 @@ const { registerVersions, beforeSave: keepVersion } = require('./versions');
 const { registerSummary } = require('./summary');
 const { registerCoherence } = require('./coherence');
 const { registerUpdater, updatesEnabled } = require('./updater');
+const icone = require('./raccourcis');
 const { mergePdfs } = require('./pdf-merge');
 const { registerLivre } = require('./livre');
 const { readJson, writeJson, fichiers } = require('./json-files');
@@ -1148,6 +1149,19 @@ async function registerFileType() {
   await run('ie4uinit.exe', ['-show']);
 }
 
+// Raccourcis de Windows qui lancent le logiciel (Bureau, menu Démarrer, barre des tâches) : icône choisie
+// dans Thème du logiciel (moderne par défaut), vérifiée à chaque lancement (un raccourci épinglé depuis
+// garde sinon l'icône du .exe, la tomate dans les installations antérieures à 2.6.3).
+async function syncShortcutIcons() {
+  if (process.platform !== 'win32' || !app.isPackaged || typeof shell.readShortcutLink !== 'function') return;
+  const { ico } = icone.iconFiles(path.join(__dirname, 'assets'), icone.readChoice(app.getPath('userData')));
+  const changed = icone.syncShortcuts({ dirs: icone.shortcutDirs((k) => app.getPath(k)), exe: process.execPath, ico, shell });
+  if (!changed) return;
+  // L'Explorateur relit les icônes.
+  const { execFile } = require('child_process');
+  await new Promise((resolve) => execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => resolve()));
+}
+
 // ---------- Réglages (mode nuit, etc.) ----------
 
 // Sources du projet (citations et bibliographie, citations.js) : <projet>\sources.json.
@@ -1746,7 +1760,7 @@ function createWindow() {
     minWidth: 700,
     minHeight: 450,
     title: APP_NAME,
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: icone.iconFiles(path.join(__dirname, 'assets'), icone.readChoice(app.getPath('userData'))).png,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1f22' : '#f4f1ea',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1817,7 +1831,6 @@ app.whenReady().then(async () => {
   if (perso && perso.register) {
     try { perso.register({ getWindow: () => mainWindow }); } catch (err) { console.error('Extension personnelle :', err); }
   }
-  // Thèmes modernes de l'interface (renderer/moderne.js) : l'icône de la fenêtre suit la famille de thèmes.
   // Couleurs des boutons de fenêtre, données par l'interface à chaque changement de thème.
   ipcMain.handle('window:overlay', (e, o) => {
     const next = overlayColors(o);
@@ -1839,14 +1852,18 @@ app.whenReady().then(async () => {
     item.click(undefined, BrowserWindow.fromWebContents(e.sender), e.sender);
     return true;
   });
-  ipcMain.handle('window:icon', (e, moderne) => {
+  // Icône du logiciel (raccourcis.js) : fenêtre et raccourcis de Windows.
+  ipcMain.handle('appicon:get', () => icone.readChoice(app.getPath('userData')));
+  ipcMain.handle('appicon:set', (e, choice) => {
+    if (!icone.CHOICES.includes(choice)) return false;
+    icone.writeChoice(app.getPath('userData'), choice);
+    const win = BrowserWindow.fromWebContents(e.sender);
     try {
-      const win = BrowserWindow.fromWebContents(e.sender);
-      const image = nativeImage.createFromPath(path.join(__dirname, 'assets', moderne ? 'icon-moderne.png' : 'icon.png'));
-      if (!win || typeof win.setIcon !== 'function' || image.isEmpty()) return false;
-      win.setIcon(image);
-      return true;
-    } catch { return false; }
+      const image = nativeImage.createFromPath(icone.iconFiles(path.join(__dirname, 'assets'), choice).png);
+      if (win && typeof win.setIcon === 'function' && !image.isEmpty()) win.setIcon(image);
+    } catch { /* fenêtre fermée */ }
+    syncShortcutIcons().catch(() => {});
+    return true;
   });
   ipcMain.handle('perso:fichiers', () => {
     const dir = path.join(PERSO_DIR, 'renderer');
@@ -1868,6 +1885,7 @@ app.whenReady().then(async () => {
   buildMenu(await readJson(settingsPath(), {}));
   createWindow();
   registerFileType().catch(() => {});
+  syncShortcutIcons().catch(() => {});
   // Après l'ouverture, pour ne pas ralentir le démarrage.
   setTimeout(() => lightenInstall().catch((err) => journal.write('allègement', err)), 20000).unref();
   app.on('activate', () => {

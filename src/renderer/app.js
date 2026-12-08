@@ -1807,6 +1807,7 @@
       settings.appearance = appearance;
       api.saveSettings(settings);
     });
+    if (window.FTModerne) window.FTModerne.firstChoice(settings.appearance);
     applyTheme();
     window.FTGoals.init(settings.goals, (goals) => {
       settings.goals = goals;

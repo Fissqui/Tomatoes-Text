@@ -76,6 +76,13 @@ async function boot({ scenario }) {
     });
     ${preload}
   })();`);
+  // Les essais ont été écrits pour les thèmes classiques : ce choix est enregistré avant le premier lancement
+  // (essai-moderne.js l'efface pour voir le thème d'une nouvelle installation). Les fichiers locaux
+  // partagent le même stockage.
+  const vide = path.join(require('os').tmpdir(), 'ft-banc-vide.html');
+  fs.writeFileSync(vide, '<!doctype html><title>banc</title>');
+  await page.goto('file://' + vide);
+  await page.evaluate(() => localStorage.setItem('tomatoes-theme-moderne', JSON.stringify({ on: false, variant: 'standard' })));
   await page.goto('file://' + path.join(SRC, 'renderer', 'index.html'));
   await page.waitForTimeout(1500);
   // Moteur 2.0 : les essais des versions 1.x posent le texte par #editor.innerHTML ; ce texte passe par

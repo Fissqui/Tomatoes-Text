@@ -113,7 +113,9 @@ contextBridge.exposeInMainWorld('frameText', {
   readyToClose: () => ipcRenderer.send('ready-to-close'),
   closeCancelled: () => ipcRenderer.send('close-cancelled'),
   resumed: () => ipcRenderer.invoke('window:resumed'),
-  windowIcon: (moderne) => ipcRenderer.invoke('window:icon', !!moderne),
+  // Icône du logiciel (fenêtre et raccourcis de Windows) : 'moderne' ou 'classique'.
+  appIcon: () => ipcRenderer.invoke('appicon:get'),
+  setAppIcon: (choice) => ipcRenderer.invoke('appicon:set', choice),
   // Fenêtre sans barre de titre (fenetre.js) : couleurs des boutons de fenêtre, menu de l'interface.
   frameless: typeof process === 'undefined' || process.platform !== 'darwin',
   windowOverlay: (colors) => ipcRenderer.invoke('window:overlay', colors),

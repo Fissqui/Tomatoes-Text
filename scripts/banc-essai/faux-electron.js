@@ -63,7 +63,7 @@ class BrowserWindow {
       this.destroy = () => { if (this.page) this.page.close().catch(() => {}); };
     }
   }
-  setTitleBarOverlay(o) { module.exports._test.overlay = o; } setIcon() {}
+  setTitleBarOverlay(o) { module.exports._test.overlay = o; } setIcon(img) { module.exports._test.icon = img && img.path; }
   on() {} isMinimized() { return false; } isDestroyed() { return false; } setProgressBar() {} restore() {} focus() {} loadFile() { return Promise.resolve(); } destroy() {} close() {} setFullScreen() {}
   static getAllWindows() { return BrowserWindow.all; }
   static fromWebContents() { return BrowserWindow.all[0] || null; }
@@ -106,6 +106,7 @@ module.exports = {
   },
   shell: { openPath: async () => '', trashItem: async (p) => fs.rmSync(p, { recursive: true, force: true }), showItemInFolder() {}, openExternal() {} },
   nativeTheme: { shouldUseDarkColors: false },
+  nativeImage: { createFromPath: (p) => ({ path: p, isEmpty: () => !fs.existsSync(p) }) },
   safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from('chiffre:' + s), decryptString: (b) => b.toString().replace(/^chiffre:/, '') },
   _test: { handlers, listeners, sent, root, paths }
 };

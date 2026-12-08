@@ -1,7 +1,8 @@
 // Thèmes modernes de l'interface : bandeau en haut, onglet actif souligné, gris clair, angles droits, Inter et
 // Inter Tight, jeu d'icônes au trait (moderne-icones.js). Choix dans Affichage > Thème du logiciel… :
 // « Thèmes classiques » (thème global, aspect, police et couleurs, customize.js) ou « Thèmes modernes », avec
-// leurs variations. Enregistré sur cet ordinateur. Le texte des documents garde sa propre police.
+// leurs variations. Par défaut (depuis 2.6.3) : thème moderne Standard. Enregistré sur cet ordinateur. Le
+// texte des documents garde sa propre police. Même fenêtre : icône du logiciel (fenêtre et raccourcis).
 // Feuille de style : moderne.css (règles sous :root[data-moderne], la valeur nomme la variation).
 (function () {
   const KEY = 'tomatoes-theme-moderne';
@@ -25,12 +26,15 @@
     uiDefil: 'fines', uiMenus: 'doux', uiControles: 'theme', uiLogo: 'couleurs'
   };
 
-  let on = false;
+  // Sans choix enregistré : thème moderne Standard (voir aussi firstChoice, pour les installations
+  // antérieures qui avaient réglé un thème classique).
+  let on = true;
   let variant = 'standard';
-  let iconSet = false;
+  let chosen = false;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && typeof saved === 'object') {
+      chosen = true;
       on = !!saved.on;
       if (isVariant(saved.variant)) variant = saved.variant;
     }
@@ -52,14 +56,21 @@
     else if (started && window.FTCustomize) window.FTCustomize.apply();
     started = true;
     if (window.FTModerneIcones) window.FTModerneIcones.apply(on);
-    // Icône de la fenêtre : celle de la famille (sans effet si elle était déjà la bonne).
-    const api = window.frameText;
-    if (api && api.windowIcon && (on || iconSet)) { iconSet = on; api.windowIcon(on).catch(() => {}); }
     renderChoice();
   }
 
   function save() {
+    chosen = true;
     try { localStorage.setItem(KEY, JSON.stringify({ on, variant })); } catch { /* stockage indisponible */ }
+  }
+  // Premier lancement de 2.6.3 ou plus, sans choix enregistré : une installation qui avait réglé un thème
+  // classique (thème global, police, couleurs, aspect, image) le garde ; les autres passent au thème moderne.
+  function firstChoice(appearance) {
+    if (chosen) return;
+    const a = appearance && typeof appearance === 'object' ? appearance : null;
+    const tuned = !!a && ((a.theme && a.theme !== 'classique') || !!a.font || Number(a.size) > 0 || !!a.image
+      || Object.keys(a.look || {}).length > 0 || ['light', 'dark'].some((m) => Object.keys((a.colors || {})[m] || {}).length > 0));
+    set(!tuned);
   }
   function set(value, id) {
     on = !!value;
@@ -153,12 +164,29 @@
     place();
   }
 
+  // ----- Icône du logiciel (fenêtre, raccourcis du Bureau, du menu Démarrer et de la barre des tâches) -----
+  const iconGroup = dialog && dialog.querySelector('.md-icone');
+  const api = window.frameText;
+  if (iconGroup && api && api.appIcon && api.setAppIcon) {
+    const show = (choice) => {
+      for (const b of iconGroup.querySelectorAll('button[data-icone]')) b.setAttribute('aria-pressed', String(b.dataset.icone === choice));
+    };
+    api.appIcon().then(show).catch(() => {});
+    iconGroup.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-icone]');
+      if (!b) return;
+      show(b.dataset.icone);
+      api.setAppIcon(b.dataset.icone).catch(() => {});
+    });
+  } else if (iconGroup) iconGroup.hidden = true;
+
   apply();
   window.FTModerne = {
     set,
     get: () => on,
     variant: () => variant,
     variants: () => VARIANTS.map(([id, name]) => ({ id, name })),
+    firstChoice,
     // Après le démarrage (app.js) : les icônes des outils posés entre-temps.
     refresh() { if (on && window.FTModerneIcones) window.FTModerneIcones.apply(true); }
   };

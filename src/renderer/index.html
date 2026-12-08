@@ -1249,8 +1249,8 @@
   <dialog id="custom-dialog">
     <h2>Thème du logiciel</h2>
     <div class="md-choice" role="group" aria-label="Famille de thèmes">
-      <button type="button" data-famille="classique" aria-pressed="true" title="Thème global, aspect, police et couleurs au choix">Thèmes classiques</button>
-      <button type="button" data-famille="moderne" aria-pressed="false" title="Bandeau, angles droits, blocs bordés d'un filet, police Inter">Thèmes modernes</button>
+      <button type="button" data-famille="moderne" aria-pressed="true" title="Bandeau, angles droits, blocs bordés d'un filet, police Inter">Thèmes modernes</button>
+      <button type="button" data-famille="classique" aria-pressed="false" title="Thème global, aspect, police et couleurs au choix">Thèmes classiques</button>
     </div>
     <div id="md-panel" hidden>
       <div class="theme-grid" id="md-grid"></div>
@@ -1264,6 +1264,11 @@
     </div>
     <div id="custom-panel"></div>
     <div class="modal-actions">
+      <div class="md-icone" role="group" aria-label="Icône du logiciel">
+        <span>Icône du logiciel</span>
+        <button type="button" data-icone="moderne" aria-pressed="true" title="Icône de la fenêtre et des raccourcis : moderne"><img src="../assets/icon-moderne.png" alt="">Moderne</button>
+        <button type="button" data-icone="classique" aria-pressed="false" title="Icône de la fenêtre et des raccourcis : tomate"><img src="../assets/icon.png" alt="">Tomate</button>
+      </div>
       <span class="spacer"></span>
       <button type="button" id="custom-close" class="primary">Fermer</button>
     </div>
