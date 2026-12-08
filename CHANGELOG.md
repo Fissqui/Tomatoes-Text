@@ -30,6 +30,7 @@ nom. Le détail de chaque version publiée figure sur la
   garde.
 - Nouvelle icône du logiciel pour la fenêtre, le fichier .exe et les raccourcis (Bureau, menu Démarrer, barre
   des tâches) ; l'icône tomate reste au choix dans Thème du logiciel > Icône du logiciel.
+- Nouvelle icône des documents .tmtx dans l'Explorateur, accordée à l'icône du logiciel.
 
 ## 2.5 « Canestrino » — novembre 2026
 

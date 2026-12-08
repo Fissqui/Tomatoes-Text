@@ -1123,7 +1123,7 @@ async function registerFileType() {
   const icon = path.join(__dirname, 'assets', 'tmtx.ico');
   const mark = path.join(app.getPath('userData'), 'association.json');
   // v : à monter quand l'icône change (l'Explorateur la relit alors).
-  const want = { v: 3, exe, icon };
+  const want = { v: 4, exe, icon };
   const have = await readJson(mark, {});
   if (have.v === want.v && have.exe === exe && have.icon === icon) return;
   const { execFile } = require('child_process');
