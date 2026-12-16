@@ -1346,6 +1346,9 @@ dialog p { margin: 0 0 12px; }
 /* Image glissée au début d'un élément de liste : la puce reste collée au texte, pas avant l'image. */
 #editor li:has(> [data-wrap="gauche"]:first-child) { list-style-position: inside; }
 #editor [data-wrap="droite"] { float: right; margin: 0.3em var(--mx, 0px) 0.7em 1.3em; }
+/* Objet à côté du texte : au-dessus des blocs que le moteur met en position relative (éléments de liste).
+   Avant la 2.6.7, une liste à côté d'une image ou d'un schéma passait dessus et prenait les clics. */
+#editor [data-wrap="gauche"], #editor [data-wrap="droite"] { position: relative; z-index: 1; }
 /* (Bloc de code à côté du texte : même écart que les autres objets, malgré ses propres marges.) */
 #editor pre.ft-code[data-wrap="gauche"] { margin: 0.3em 1.3em 0.7em var(--mx, 0px); }
 #editor pre.ft-code[data-wrap="droite"] { margin: 0.3em var(--mx, 0px) 0.7em 1.3em; }

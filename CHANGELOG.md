@@ -42,6 +42,8 @@ nom. Le détail de chaque version publiée figure sur la
   avec angle θ, triangle rectangle, segments cosinus, sinus et tangente, valeurs remarquables en radians ou
   en degrés, droites y = x et y = −x, angles associés (π − θ, π + θ, −θ, π/2 − θ, π/2 + θ).
 - Schémas : « Insérer le schéma » placé avant « Annuler ».
+- Image, schéma ou graphique à côté du texte : sélectionnable sur toute sa surface quand une liste passe à côté
+  (seul un coin répondait au clic).
 
 ## 2.5 « Canestrino » — novembre 2026
 
