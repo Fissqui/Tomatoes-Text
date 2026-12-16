@@ -34,6 +34,9 @@
     ['g-offre-demande', 'Offre et demande'], ['g-laffer', 'Courbe de Laffer'], ['g-lorenz', 'Courbe de Lorenz'], ['g-tendance', 'Tendance et cycle']
   ];
   const isGraph = (n) => !!n && /^g-/.test(n.shape);
+  // Figures de géométrie (triangle, cercle, cercle trigonométrique) : diagram-geometrie.js.
+  const G = window.FTDiagramGeo;
+  const isGeo = (n) => G.isGeo(n);
   // Graphes répétitifs : nombre de motifs (n.count), avec leur nom et leur nombre par défaut.
   const REPEATS = {
     'g-scie': ['Nombre de dents', 4],
@@ -690,6 +693,11 @@
   }
 
   function nodeSvg(n, d) {
+    // Figure de géométrie : dessinée à l'échelle dans sa boîte ; la boîte vide laisse passer le clic (pick).
+    if (isGeo(n)) {
+      const r = G.render(n, (d && d.background) || '#ffffff');
+      return `<g data-node="${n.id}" opacity="${n.opacity ?? 1}"><rect class="dg-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/>${r.svg}</g>`;
+    }
     const graph = isGraph(n);
     // (Zone de texte : fond et cadre facultatifs, cadre fin.)
     const txt = n.shape === 'texte';
@@ -767,6 +775,8 @@
     const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
     for (const n of d.nodes) {
       add(n.x, n.y); add(n.x + n.w, n.y + n.h + (n.shadow ? 6 : 0));
+      // Figure de géométrie : ses textes autour (noms, longueurs, mesures).
+      if (isGeo(n)) { const b = G.render(n, '#ffffff').box; if (b) { add(b.x, b.y); add(b.x + b.w, b.y + b.h); } continue; }
       if (n.text && (n.shape === 'acteur')) { add(n.x - 20, n.y + n.h + 6); add(n.x + n.w + 20, n.y + n.h + 6); }
       // Zone de texte inclinée : le cercle autour de sa boîte.
       if (n.shape === 'texte' && n.angle) {
@@ -895,6 +905,8 @@
   let lastStyle = clone(NODE);
   let lastLink = clone(LINK);
   let lastGraph = { stroke: '#2e86c1', strokeWidth: 2.5, dash: '' };
+  let lastGeo = {};         // apparence de la dernière figure de géométrie (trait, texte, unité…)
+  let geoError = '';        // réglage refusé (triangle impossible), affiché dans le panneau
   let savedRange = null;
 
   const dialog = document.createElement('dialog');
@@ -936,8 +948,8 @@
       </div>
       <span class="dg-spacer"></span>
       <button type="button" data-act="maximize" class="dg-max-btn" title="Agrandir la fenêtre à tout l'écran (ou la remettre à sa taille). Le coin en bas à droite de la fenêtre permet aussi de la redimensionner.">${icon('M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4')}</button>
-      <button type="button" data-act="cancel">Annuler</button>
       <button type="button" data-act="ok" class="primary">Insérer le schéma</button>
+      <button type="button" data-act="cancel">Annuler</button>
     </div>
     <div class="dg-body">
       <div class="dg-palette">
@@ -945,12 +957,15 @@
         <div class="dg-shapes"></div>
         <div class="dg-title">Graphes</div>
         <div class="dg-graphs"></div>
+        <div class="dg-title">Géométrie</div>
+        <div class="dg-geo"></div>
         <div class="dg-title">Modèles</div>
         <div class="dg-templates"></div>
         <div class="dg-title">Styles rapides</div>
         <div class="dg-quick"></div>
         <p class="dg-help">Cliquez sur une forme pour l'ajouter, ou glissez-la sur la feuille.<br><br>
         Graphes : axes et courbes à glisser sur la feuille ; forme, réglages, remplissage et trait dans le panneau de droite. Zone de texte : du texte libre, placé où l'on veut.<br><br>
+        Géométrie : triangles, cercle et cercle trigonométrique ; côtés, angles, mesures et textes dans le panneau de droite.<br><br>
         Pour relier deux formes, glissez un des petits ronds qui apparaissent au survol d'une forme. Lâché dans le vide, il crée une nouvelle forme reliée.<br><br>
         Double-clic : écrire dans une forme ou sur un connecteur.</p>
       </div>
@@ -1003,6 +1018,15 @@
     b.innerHTML = '<svg viewBox="0 0 40 34"><path d="M5,9H35V25H5Z" stroke-dasharray="2,2"/><text x="20" y="21" text-anchor="middle" font-size="11" fill="currentColor" stroke="none">Abc</text></svg>';
     b.addEventListener('pointerdown', (e) => startPaletteDrag(e, 'texte'));
     $('.dg-graphs').append(b);
+  }
+  for (const [id, name, , , svg] of G.PALETTE) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = name;
+    b.draggable = false;
+    b.innerHTML = `<svg viewBox="0 0 40 34">${svg}</svg>`;
+    b.addEventListener('pointerdown', (e) => startPaletteDrag(e, id));
+    $('.dg-geo').append(b);
   }
   for (const [id, name] of TEMPLATES) {
     const b = document.createElement('button');
@@ -1321,11 +1345,100 @@
   }
   const setLinks = (key) => (v) => { record(); selLinks().forEach((l) => { l[key] = v; }); if (key !== 'label') lastLink[key] = v; render(); };
 
+  // ----- Figures de géométrie : réglages (le panneau est construit par diagram-geometrie.js) -----
+
+  const GEO_LOOK = new Set(G.LOOK_KEYS);
+  // Réglage des figures sélectionnées ; refusé (message dans le panneau) s'il rend un triangle impossible.
+  // La figure garde sa taille à l'écran : même longueur pour son plus grand côté, ou pour son rayon.
+  function setGeoMany(obj) {
+    const ns = selNodes().filter(isGeo);
+    const err = ns.map((n) => G.check({ ...n, ...obj })).find(Boolean);
+    if (err) { geoError = err; renderProps(); geoError = ''; return; }
+    record();
+    for (const n of ns) { const px = G.unitPx(n); Object.assign(n, obj); G.refit(n, px); }
+    for (const k of Object.keys(obj)) if (GEO_LOOK.has(k)) lastGeo[k] = obj[k];
+    render();
+  }
+  function geoProps(ns) {
+    const n = ns[0];
+    const text = (v, ph, cb) => {
+      const t = document.createElement('input');
+      t.type = 'text';
+      t.value = v ?? '';
+      t.placeholder = ph || '';
+      t.addEventListener('change', () => cb(t.value));
+      return t;
+    };
+    const ui = {
+      error: geoError,
+      fonts: FONTS,
+      select,
+      number,
+      text,
+      section: (t) => props.append(section(t)),
+      // (wide : nom au-dessus, liste sur toute la largeur.)
+      field: (label, control, wide) => { const f = field(label, control); if (wide) f.classList.add('dg-wide'); props.append(f); },
+      toggles: (items) => props.append(toggles(items)),
+      colors: (v, cb, none) => props.append(colors(v, cb, none)),
+      color: (v, cb) => {
+        const c = document.createElement('input');
+        c.type = 'color';
+        c.value = /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#888888';
+        c.addEventListener('change', () => cb(c.value));
+        return c;
+      },
+      help: (html, cls) => {
+        const p = document.createElement('p');
+        p.className = 'dg-help' + (cls ? ' ' + cls : '');
+        p.innerHTML = html;
+        props.append(p);
+      },
+      set: (key) => (v) => setGeoMany({ [key]: v }),
+      setMany: setGeoMany,
+      // Noms des sommets : trois cases côte à côte.
+      names: (items) => {
+        const row = document.createElement('div');
+        row.className = 'dg-names';
+        for (const [key, v] of items) row.append(text(v, '', (val) => setGeoMany({ [key]: val.trim().slice(0, 12) })));
+        props.append(field('Noms', row));
+      },
+      pair: (l1, c1, l2, c2) => {
+        const grid2 = document.createElement('div');
+        grid2.className = 'dg-pos';
+        grid2.append(field(l1, c1), field(l2, c2));
+        props.append(grid2);
+      },
+      // Position et taille : la figure reste à l'échelle (largeur et hauteur changent ensemble).
+      position: () => {
+        props.append(section('Position et taille'));
+        const grid2 = document.createElement('div');
+        grid2.className = 'dg-pos';
+        const pos = (key, min) => number(Math.round(n[key]), min, 5000, 1, (v) => {
+          record();
+          if (key === 'w' || key === 'h') { const k = v / n[key]; n.w = Math.round(n.w * k); n.h = Math.round(n.h * k); } else n[key] = v;
+          render();
+        });
+        grid2.append(field('X', pos('x', -5000)), field('Y', pos('y', -5000)), field('Largeur', pos('w', 20)), field('Hauteur', pos('h', 20)));
+        props.append(grid2);
+      }
+    };
+    G.panel(ns, ui);
+  }
+
   function renderProps() {
     props.replaceChildren();
     const ns = selNodes();
     const ls = selLinks();
-    if (ns.length && ns.every(isGraph)) graphProps(ns);
+    if (ns.length && ns.every(isGeo) && ns.every((x) => x.shape === ns[0].shape)) geoProps(ns);
+    else if (ns.length && ns.some(isGeo)) {
+      // (Figures de géométrie avec d'autres formes : grouper, superposer.)
+      props.append(section(`${ns.length} formes`));
+      const grouped = ns.length > 1 && ns.every((x) => x.group && x.group === ns[0].group);
+      props.append(toggles([
+        ['Grouper', 'Les formes sélectionnées se déplacent ensemble', grouped, groupSelection],
+        ['Dissocier', 'Les formes du groupe redeviennent indépendantes', false, ungroupSelection]
+      ]));
+    } else if (ns.length && ns.every(isGraph)) graphProps(ns);
     else if (ns.length) {
       const n = ns[0];
       props.append(section(ns.length > 1 ? `${ns.length} formes` : 'Forme'));
@@ -1441,6 +1554,16 @@
   // ----- Ajout, suppression, copie -----
 
   function addNode(shape, x, y) {
+    if (G.isPreset(shape)) {
+      record();
+      const n = { ...G.create(shape, { ...lastGeo, font: lastGeo.font || lastStyle.font }), id: newId('n') };
+      n.x = snap(x - n.w / 2);
+      n.y = snap(y - n.h / 2);
+      data.nodes.push(n);
+      selection = [n.id];
+      render();
+      return n;
+    }
     record();
     const base = clone(lastStyle);
     const n = { ...base, id: newId('n'), shape, text: shape === 'texte' ? 'Texte' : '' };
@@ -1590,7 +1713,7 @@
 
   function arrange(dir) {
     let ns = selNodes();
-    if (ns.length < 2) ns = data.nodes.filter((n) => n.shape !== 'cadre' && !isGraph(n));
+    if (ns.length < 2) ns = data.nodes.filter((n) => n.shape !== 'cadre' && !isGraph(n) && !isGeo(n));
     if (ns.length < 2) return;
     record();
     const ids = new Set(ns.map((n) => n.id));
@@ -2012,6 +2135,13 @@
       if (h.includes('w')) { const nx = Math.min(snap(o.x + dx), o.x + o.w - 20); w = o.x + o.w - nx; x = nx; }
       if (h.includes('n')) { const ny = Math.min(snap(o.y + dy), o.y + o.h - 16); hh = o.y + o.h - ny; y = ny; }
       if (e.shiftKey && h.length === 2) { const k = Math.max(w / o.w, hh / o.h); w = o.w * k; hh = o.h * k; if (h.includes('w')) x = o.x + o.w - w; if (h.includes('n')) y = o.y + o.h - hh; }
+      // Figure de géométrie : toujours à l'échelle (un bord tiré : l'autre sens suit, centré).
+      if (isGeo(n)) {
+        const k = Math.max(0.1, h.length === 2 ? Math.max(w / o.w, hh / o.h) : /[ew]/.test(h) ? w / o.w : hh / o.h);
+        w = Math.round(o.w * k); hh = Math.round(o.h * k);
+        x = h.includes('w') ? o.x + o.w - w : h.includes('e') ? o.x : Math.round(o.x + (o.w - w) / 2);
+        y = h.includes('n') ? o.y + o.h - hh : h.includes('s') ? o.y : Math.round(o.y + (o.h - hh) / 2);
+      }
       Object.assign(n, { x, y, w, h: hh });
       content.innerHTML = contentSvg(data);
       drawOverlay();
@@ -2134,7 +2264,7 @@
 
   let editing = null;
   function editText(item) {
-    if (!item) return;
+    if (!item || isGeo(item)) return;
     editing = item;
     selection = [item.id];
     render();
@@ -2351,6 +2481,8 @@
   function paintData(d, st) {
     d.nodes.forEach((n, i) => {
       const [fill, stroke, textColor] = st.palette ? PALETTE_STYLES[i % PALETTE_STYLES.length] : [st.fill, st.stroke, st.textColor];
+      // (Figure de géométrie : trait et police seulement ; ses textes restent lisibles sur le fond.)
+      if (isGeo(n)) { Object.assign(n, { stroke, font: st.font }); return; }
       if (isGraph(n)) n.stroke = stroke;
       else if (n.shape !== 'texte') Object.assign(n, { fill, stroke, strokeWidth: st.strokeWidth, shadow: st.shadow });
       Object.assign(n, { textColor, font: st.font });
@@ -2409,6 +2541,8 @@
   window.FTDiagram = {
     open,
     current: () => (data ? clone(data) : null),
+    // Réglages des figures de géométrie sélectionnées (essais, scripts) : { clé: valeur… }.
+    setGeo: (obj) => setGeoMany(obj),
     exportSvg,
     presets: () => STYLE_PRESETS.map(([id, name, v]) => ({ id, name, value: cleanStyle({ ...STYLE, ...v }) })),
     fonts: () => FONTS.slice(),

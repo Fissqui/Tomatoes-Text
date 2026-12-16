@@ -29,6 +29,9 @@ ligne nécessaire.
 - Graphiques de données (courbes, aires, colonnes, barres, combiné, histogramme, secteurs, anneau, nuage de
   points) tracés à partir d'un tableau du document, de données collées ou d'un fichier CSV : type conseillé,
   deux échelles, styles, réglages par série et par axe ; le graphique se place et s'exporte comme une image.
+- Figures de géométrie dans les schémas : triangle construit par ses côtés ou ses angles (hauteur, noms des
+  côtés, hypoténuse, adjacent, opposé), cercle (rayon, périmètre, aire, secteur), cercle trigonométrique
+  (cosinus, sinus, tangente, valeurs remarquables en radians, angles associés).
 - Mini-barre de mise en forme sur la sélection, palette de commandes (Ctrl+K), raccourcis personnalisables.
 
 ![Schémas, graphiques et titres numérotés dans une page](docs/captures/schemas-et-graphiques.png)

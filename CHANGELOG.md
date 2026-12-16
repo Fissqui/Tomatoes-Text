@@ -35,6 +35,13 @@ nom. Le détail de chaque version publiée figure sur la
   Papier) et réglages propres à chaque variation : couleur du bandeau et de l'accent, fond, filet sous le
   bandeau, hauteur du bandeau, polices de l'interface et des titres.
 - Thèmes modernes : le haut du volet de navigation fait partie du bandeau.
+- Schémas, figures de géométrie : triangle construit par trois côtés, deux côtés et un angle, un côté et deux
+  angles, rectangle, isocèle ou équilatéral, avec noms des sommets, longueurs, angles, hauteur en pointillés,
+  noms des côtés (c₁, c₂, c₃ ; a, b, c ; hypoténuse, adjacent, opposé), périmètre et aire ; cercle avec centre,
+  rayon, diamètre, secteur, périmètre, circonférence et aire (formules et valeurs) ; cercle trigonométrique
+  avec angle θ, triangle rectangle, segments cosinus, sinus et tangente, valeurs remarquables en radians ou
+  en degrés, droites y = x et y = −x, angles associés (π − θ, π + θ, −θ, π/2 − θ, π/2 + θ).
+- Schémas : « Insérer le schéma » placé avant « Annuler ».
 
 ## 2.5 « Canestrino » — novembre 2026
 
