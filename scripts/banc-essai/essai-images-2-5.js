@@ -26,6 +26,8 @@ function unzipText(buf, wanted) {
 
 module.exports = async ({ page }) => {
   const ok = (m) => console.log('  OK  ' + m);
+  // (Fenêtre assez large pour que les barres d'outils tiennent sur une rangée : les gestes visent des lignes.)
+  await page.setViewportSize({ width: 1400, height: 850 });
   await page.evaluate(() => window.FTLayout.setCapitalize(false));
   const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ';
   const para = (n) => '<p>' + LOREM.repeat(n) + '</p>';

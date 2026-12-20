@@ -18,7 +18,7 @@
   // Barres latérales du mode raccourcis : leurs groupes et les outils qu'elles reçoivent d'origine.
   const SIDE = [
     ['tb-side-l', 'Insertion', [
-      ['objets', ['table', 'image', 'diagram', 'chart', 'math', 'bio']],
+      ['objets', ['table', 'image', 'textbox', 'diagram', 'chart', 'math', 'bio']],
       ['blocs', ['quote', 'callout', 'code']],
       ['symboles', ['chars', 'date']],
       ['notes', ['note', 'endnote', 'cite']],
@@ -85,7 +85,7 @@
   // Un outil apparu depuis ces réglages (absent de « known », la liste des outils connus quand ils ont été
   // enregistrés) prend sa place d'origine, après son voisin.
   const SIDE_IDS = Object.values(SIDE_DEFAULT).flat();
-  const SIDE_LATER = ['chart'];
+  const SIDE_LATER = ['chart', 'textbox'];
   function cleanSide(saved, known) {
     if (!saved || typeof saved !== 'object') return JSON.parse(JSON.stringify(SIDE_DEFAULT));
     const seen = new Set();

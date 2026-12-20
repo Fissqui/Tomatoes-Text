@@ -342,6 +342,8 @@
   const isFree = (obj) => obj.dataset.wrap === 'devant' || obj.dataset.wrap === 'derriere';
   const isFloat = (obj) => obj.dataset.wrap === 'gauche' || obj.dataset.wrap === 'droite';
   const isInline = (obj) => obj.dataset.wrap === 'ligne';
+  // Zone de texte (moteur/zones-texte.js) : peut aller dans les marges, jusqu'à 0,5 cm du bord de la feuille.
+  const isTextbox = (obj) => obj.classList.contains('ft-textbox');
   const isContainer = (el) => el === editor || S().isZone(el);
 
   // Position et habillage d'un objet (les anciens documents n'ont que data-wrap et data-anchor).
@@ -364,16 +366,48 @@
     const k = Z();
     left /= k;
     top /= k;
-    // L'objet reste dans la largeur du texte.
-    const width = obj.getBoundingClientRect().width / k;
-    left = Math.max(0, Math.min(editor.clientWidth - width, left));
-    top = Math.max(0, top);
+    // L'objet reste dans la largeur du texte (une zone de texte : dans la feuille).
+    const rect = obj.getBoundingClientRect();
+    const width = rect.width / k;
+    const lim = isTextbox(obj) ? sheetBounds(top + rect.height / k / 2) : null;
+    if (lim) {
+      left = Math.max(lim.left, Math.min(lim.right - width, left));
+      top = Math.max(lim.top, Math.min(lim.bottom - rect.height / k, top));
+    } else {
+      left = Math.max(0, Math.min(editor.clientWidth - width, left));
+      top = Math.max(0, top);
+    }
     obj.style.setProperty('--x', '0px');
     obj.style.setProperty('--y', '0px');
     const e = editor.getBoundingClientRect();
     const r = obj.getBoundingClientRect();
     obj.style.setProperty('--x', Math.round(left - (r.left - e.left) / k) + 'px');
     obj.style.setProperty('--y', Math.round(top - (r.top - e.top) / k) + 'px');
+  }
+
+  // Feuille où se trouve la hauteur y (px depuis le haut de la zone d'écriture, sans zoom), moins 0,5 cm de
+  // chaque côté, dans les mêmes unités. Interface note : la page.
+  function sheetBounds(y) {
+    const k = Z();
+    const e = editor.getBoundingClientRect();
+    const sheets = page.classList.contains('paged') ? [...page.querySelectorAll('#pg-sheets > .pg-sheet')] : [];
+    let best = null;
+    for (const el of sheets.length ? sheets : [page]) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const top = (r.top - e.top) / k;
+      const bottom = (r.bottom - e.top) / k;
+      const d = y < top ? top - y : y > bottom ? y - bottom : 0;
+      if (!best || d < best.d) best = { d, r, top, bottom };
+    }
+    if (!best) return null;
+    const m = 0.5 * CM;
+    return {
+      left: (best.r.left - e.left) / k + m,
+      right: (best.r.right - e.left) / k - m,
+      top: best.top + m,
+      bottom: sheets.length ? best.bottom - m : Infinity
+    };
   }
 
   function offsetInEditor(obj) {
@@ -390,6 +424,8 @@
     let target = null;
     for (const b of editor.children) {
       if (b === obj || b.classList.contains('ft-footnotes') || (b.matches('.ft-image, table, blockquote') && isFree(b))) continue;
+      // (Zone de texte : jamais entre les morceaux d'un paragraphe coupé autour d'un objet.)
+      if (isTextbox(obj) && b.hasAttribute('data-suite')) continue;
       if (b.getBoundingClientRect().top - e.top <= top + 2) target = b;
       else break;
     }
@@ -1353,6 +1389,9 @@
         showMenu(r.left, r.bottom + 4, layoutItems(obj));
       } }]);
     }
+    if (isTextbox(obj) && window.FTZonesTexte) {
+      groups.push([{ html: ICONS.cadre, title: 'Contour et fond', action: (b) => window.FTZonesTexte.openPop(obj, b) }]);
+    }
     if (isImage(obj)) {
       groups.push([
         { html: ICONS.legende, title: 'Légende', on: !!captionOf(obj), action: (b) => openImagePop(obj, 'legende', b) },
@@ -1364,7 +1403,7 @@
       parts.push(...group.map(toolButton));
     }
     parts.push(Object.assign(document.createElement('span'), { className: 'sep' }));
-    const what = obj.dataset.diagram ? 'Supprimer le schéma' : isImage(obj) ? "Supprimer l'image" : obj.tagName === 'TABLE' ? 'Supprimer le tableau' : obj.tagName === 'PRE' ? 'Supprimer le bloc de code' : "Supprimer l'encadré";
+    const what = obj.dataset.diagram ? 'Supprimer le schéma' : isImage(obj) ? "Supprimer l'image" : obj.tagName === 'TABLE' ? 'Supprimer le tableau' : obj.tagName === 'PRE' ? 'Supprimer le bloc de code' : isTextbox(obj) ? 'Supprimer la zone de texte' : "Supprimer l'encadré";
     parts.push(toolButton({ html: ICONS.supprimer, title: what, action: () => S().removeObject(obj) }));
     tools.replaceChildren(...parts);
   }
@@ -1551,9 +1590,11 @@
     // (À côté du texte : dans les deux marges aussi ; le bord extérieur avance dans la marge de son côté, le
     // bord intérieur va au-delà du texte d'à côté, qui passe alors dessous.)
     const side = over && isFloat(obj) ? obj.dataset.wrap : '';
+    const tb = isTextbox(obj) && isFree(obj) ? sheetBounds((r0.top + r0.height / 2 - editor.getBoundingClientRect().top) / zk) : null;
     const lim = over
       ? { left: Math.min(full.left, sheet.left + 0.5 * CM * zk), right: Math.max(full.left + full.width, sheet.right - 0.5 * CM * zk) }
-      : { left: full.left, right: full.left + full.width };
+      : tb ? { left: editor.getBoundingClientRect().left + tb.left * zk, right: editor.getBoundingClientRect().left + tb.right * zk }
+        : { left: full.left, right: full.left + full.width };
     const maxW = hx > 0 ? lim.right - r0.left : hx < 0 ? r0.right - lim.left : full.width;
     let moved = false;
     let last = null;
@@ -1696,6 +1737,8 @@
     if (document.getElementById('app').classList.contains('reading-mode')) return null;
     for (const obj of editor.querySelectorAll('table.ft-table:not([data-pm-far]), blockquote.ft-callout:not([data-pm-far]), pre.ft-code:not([data-pm-far])')) {
       if (!isContainer(obj.parentNode) && !isFloat(obj)) continue;
+      // (Le bord d'une zone de texte sert à la déplacer : moteur/zones-texte.js.)
+      if (isTextbox(obj)) continue;
       const r = obj.getBoundingClientRect();
       if (e.clientY < r.top || e.clientY > r.bottom) continue;
       if (Math.abs(e.clientX - r.left) <= SIDE) return { obj, dir: 'w' };
@@ -2140,6 +2183,9 @@
     columnItems: selectionItems,
     makeZone,
     startDrag,
+    // Zones de texte (moteur/zones-texte.js) : posée à cet endroit (écarts à l'écran depuis le haut à gauche
+    // du texte), puis rattachée au bloc près duquel elle se trouve.
+    placeFree(obj, left, top) { placeAt(obj, left, top); reanchor(obj); },
     // Mouvement fixe : l'objet ne se déplace pas (structure.js : poignée, Alt+flèches).
     isLocked,
     setCapitalize,

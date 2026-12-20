@@ -891,7 +891,11 @@
   // ----- Clic droit sur un passage souligné -----
 
   function spotAt(x, y) {
-    const inside = (s) => [...s.range.getClientRects()].some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 2 && y <= r.bottom + 2);
+    // (Sous une zone de texte, moteur/zones-texte.js : seules ses fautes, pas celles du texte qu'elle cache.)
+    const top = document.elementFromPoint(x, y);
+    const box = top && top.closest('.ft-textbox');
+    const inside = (s) => (!box || box.contains(s.range.startContainer)) &&
+      [...s.range.getClientRects()].some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 2 && y <= r.bottom + 2);
     return spots.find((s) => s.kind === 'double' && inside(s)) || spots.find((s) => s.kind === 'spell' && inside(s)) ||
       spots.find((s) => s.kind === 'grammar' && inside(s)) || null;
   }

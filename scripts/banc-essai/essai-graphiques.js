@@ -317,6 +317,6 @@ module.exports = async ({ page }) => {
     T.apply(before);
     return { side, main, kept };
   });
-  assert.deepStrictEqual(bars, { side: ['image', 'diagram', 'chart', 'table'], main: ['image', 'table', 'diagram', 'chart', 'math', 'bio'], kept: ['image', 'diagram', 'table'] });
+  assert.deepStrictEqual(bars, { side: ['image', 'textbox', 'diagram', 'chart', 'table'], main: ['image', 'textbox', 'table', 'diagram', 'chart', 'math', 'bio'], kept: ['image', 'diagram', 'table'] });
   ok('barres rangées par l’utilisateur avant la 2.6 : « Graphique » se place après « Schéma » (barre d’insertion et mode raccourcis), sans revenir une fois retiré');
 };

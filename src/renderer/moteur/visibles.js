@@ -88,6 +88,12 @@
     const w = a && a['data-wrap'];
     return w === 'devant' || w === 'derriere';
   };
+  // Premier bloc du fil du texte : un objet devant ou derrière posé en tête de document n'en donne pas le haut.
+  const flowStart = () => {
+    let i = 0;
+    while (i < nodes.length - 1 && looseNode(nodes[i])) i++;
+    return i;
+  };
   const ZERO = { height: 0, mt: 0, mb: 0, units: [{ y: 0, b: 0, kind: 'start' }], loose: true };
   let floats = [];          // index des blocs qui débordent
   let shownBefore = new Set(); // éléments affichés
@@ -1411,8 +1417,9 @@
       if (j < n && top.has(j) && !els[j].hasAttribute(SP) && !hasGaps(i)) record(i, top.get(j) - t);
     }
     if (top.has(n - 1) && !looseNode(nodes[n - 1]) && !hasGaps(n - 1) && !els[n - 1].hasAttribute(SB)) record(n - 1, (mount.getBoundingClientRect().bottom - mtop) / k - top.get(n - 1));
-    if (top.has(0) && !els[0].hasAttribute(SP)) {
-      const h0 = top.get(0);
+    const f = flowStart();
+    if (top.has(f) && !els[f].hasAttribute(SP)) {
+      const h0 = top.get(f);
       if (Math.abs(h0 - head) > 0.25) { head = h0; changed = true; }
     }
     if (paged) {
@@ -1589,7 +1596,7 @@
     const mtop = mount.getBoundingClientRect().top;
     const top = new Map(list.map((i) => [i, (els[i].getBoundingClientRect().top - mtop) / k]));
     const bottom = (mount.getBoundingClientRect().bottom - mtop) / k;
-    if (top.has(0)) head = top.get(0);
+    if (top.has(flowStart())) head = top.get(flowStart());
     for (const i of list) {
       if (!want(i)) continue;
       // (Jusqu'au bloc suivant dans le fil du texte : un objet devant ou derrière n'y est pas.)

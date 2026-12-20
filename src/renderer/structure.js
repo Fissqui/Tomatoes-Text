@@ -1796,6 +1796,7 @@
       text: 'Insérer',
       submenu: () => [
         { text: 'Image…', action: click('image-btn') },
+        ...(window.FTZonesTexte && engine ? [{ text: 'Zone de texte', action: () => window.FTZonesTexte.insertAt(x, y) }] : []),
         { text: 'Tableau', action: at(() => (engine ? window.FTBlocs.insertTable() : insertTable(newLook))) },
         { text: 'Schéma…', action: click('diagram-btn') },
         { text: 'Graphique…', action: click('chart-btn') },
@@ -2989,7 +2990,7 @@
     setNewCallout(look) { newCallout = { look: look.look || '', color: look.color || '' }; },
     newCalloutLook: () => ({ ...newCallout }),
     newQuoteLook: () => ({ ...newQuote }),
-    restyleCallouts(look) { editor.querySelectorAll('blockquote.ft-callout:not(.ft-quote):not(.ft-bio)').forEach((box) => styleCallout(box, look)); },
+    restyleCallouts(look) { editor.querySelectorAll('blockquote.ft-callout:not(.ft-quote):not(.ft-bio):not(.ft-textbox)').forEach((box) => styleCallout(box, look)); },
     quoteLooks: () => QUOTE_LOOKS.slice(),
     quotePresets: () => QUOTE_PRESETS.map(([id, name, value]) => ({ id, name, value: { ...value } })),
     quoteLook: (box) => ({ look: box.dataset.qlook || '', color: box.dataset.color || '' }),

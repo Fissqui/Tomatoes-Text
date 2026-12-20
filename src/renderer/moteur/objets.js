@@ -769,11 +769,14 @@
   handle.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !hoverObj) return;
     e.preventDefault();
-    const obj = hoverObj;
+    dragObject(hoverObj, e);
+  });
+  // Déplacement d'un objet à la souris (poignée, bord d'une zone de texte).
+  function dragObject(obj, e) {
     // Tableau, encadré, bloc de code : déplacés comme les images (moteur/images.js).
     if (window.FTImages && window.FTImages.moveBox && window.FTImages.moveBox(obj, e)) return;
     if (!(L() && L().startDrag(obj, e))) startBlockDrag(obj, e);
-  });
+  }
 
   // Blocs entre lesquels un objet peut être déposé (ceux des zones en colonnes compris).
   const dropBlocks = () => [...mount.children]
@@ -1111,6 +1114,15 @@
 
   // Encadré ou citation (clic droit, moteur/generes.js) : style, source, position, retirer, supprimer.
   function calloutMenu(box) {
+    // Zone de texte (moteur/zones-texte.js) : contour et fond, position, suppression.
+    if (box.classList.contains('ft-textbox') && window.FTZonesTexte) {
+      return [
+        { text: 'Contour et fond…', action: () => window.FTZonesTexte.openPop(box) },
+        ...((L() && L().wrapMenu(box)) || []),
+        '-',
+        { text: 'Supprimer la zone de texte', danger: true, action: () => removeObject(box) }
+      ];
+    }
     const quote = box.classList.contains('ft-quote');
     const own = window.FTBlocs.calloutItems(box);
     const bio = window.FTBio && window.FTBio.isBio(box);
@@ -1148,6 +1160,7 @@
     placeFrame,
     removeObject,
     startBlockDrag,
+    dragObject,
     insertBlockObject,
     placeBlockAt,
     placeCaret,

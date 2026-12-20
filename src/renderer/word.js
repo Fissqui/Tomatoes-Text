@@ -536,6 +536,68 @@
     }));
   }
 
+  // ----- Zones de texte (moteur/zones-texte.js) -----
+  // Devant, derrière ou à côté du texte : une zone de texte Word (forme avec du texte), à la même place par
+  // rapport au paragraphe qui la suit, avec son contour, son fond et ses marges intérieures. (Entre les
+  // paragraphes, position « rigide » : exportée comme un encadré.)
+  const isLooseTextbox = (el) => el.classList.contains('ft-textbox') && ['devant', 'derriere', 'gauche', 'droite'].includes(el.dataset.wrap);
+  function attachTextboxes(state, out, from) {
+    if (!state.textboxes.length) return;
+    const it = out.slice(from).find((x) => x.node instanceof D.Paragraph);
+    if (!it) return;
+    const anchor = it.el && it.el !== editor ? it.el : null;
+    for (const box of state.textboxes.splice(0)) {
+      const run = textboxRun(box, anchor || box.nextElementSibling || box, state);
+      if (run) it.node.addChildElement(run);
+    }
+  }
+  function textboxRun(box, anchor, state) {
+    const cs = getComputedStyle(box);
+    const r = box.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const px = (v) => parseFloat(v) || 0;
+    const inner = { state, x0: r.left + px(cs.borderLeftWidth) + px(cs.paddingLeft), x1: r.right - px(cs.borderRightWidth) - px(cs.paddingRight), border: null, shading: null };
+    const kids = flow(box, inner, []).map((it) => it.node).filter((n) => n instanceof D.Paragraph || n instanceof D.Table);
+    if (!kids.length) kids.push(new D.Paragraph({ children: [] }));
+    const lineColor = cs.borderTopStyle !== 'none' && px(cs.borderTopWidth) ? hex(cs.borderTopColor) : null;
+    // (Fond « couleur de la page » : blanc, comme la page Word.)
+    const fill = box.style.getPropertyValue('--zt-f').trim() ? hex(cs.backgroundColor) : 'FFFFFF';
+    const wrap = box.dataset.wrap;
+    const top = Math.round((r.top - anchor.getBoundingClientRect().top) * EMU);
+    const floating = wrap === 'gauche' || wrap === 'droite'
+      ? {
+        horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.COLUMN, offset: Math.round((r.left - state.x0) * EMU) },
+        verticalPosition: { relative: D.VerticalPositionRelativeFrom.PARAGRAPH, offset: Math.max(0, top) },
+        wrap: { type: D.TextWrappingType.SQUARE, side: D.TextWrappingSide.BOTH_SIDES },
+        margins: { left: Math.round(px(cs.marginLeft) * EMU), right: Math.round(px(cs.marginRight) * EMU), top: 0, bottom: Math.round(px(cs.marginBottom) * EMU) }
+      }
+      : {
+        horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.COLUMN, offset: Math.round((r.left - state.x0) * EMU) },
+        verticalPosition: { relative: D.VerticalPositionRelativeFrom.PARAGRAPH, offset: top },
+        behindDocument: wrap === 'derriere',
+        allowOverlap: true,
+        wrap: { type: D.TextWrappingType.NONE }
+      };
+    const run = new D.WpsShapeRun({
+      type: 'wps',
+      children: kids,
+      transformation: { width: r.width, height: r.height },
+      floating,
+      outline: lineColor ? { type: 'solidFill', solidFillType: 'rgb', value: lineColor, width: Math.round(px(cs.borderTopWidth) * EMU) } : { type: 'noFill' },
+      ...(fill ? { solidFill: { type: 'rgb', value: fill } } : {}),
+      bodyProperties: { margins: { left: Math.round(px(cs.paddingLeft) * EMU), right: Math.round(px(cs.paddingRight) * EMU), top: Math.round(px(cs.paddingTop) * EMU), bottom: Math.round(px(cs.paddingBottom) * EMU) } },
+      nonVisualProperties: { txBox: '1' },
+      altText: { name: 'Zone de texte', description: '' }
+    });
+    // La forme s'agrandit si le texte prend plus de place dans Word (autres polices) : rien n'est caché.
+    (function grow(node) {
+      if (!node || typeof node !== 'object' || !Array.isArray(node.root)) return false;
+      if (node.rootKey === 'wps:bodyPr') { node.root.push(new D.BuilderElement({ name: 'a:spAutoFit' })); return true; }
+      return node.root.some(grow);
+    })(run);
+    return run;
+  }
+
   // Encadré : chaque paragraphe reçoit le cadre et le fond ; Word les réunit en une seule boîte.
   function boxCtx(el, ctx) {
     const cs = getComputedStyle(el);
@@ -1164,7 +1226,7 @@
   async function build() {
     const info = window.FTPages.exportInfo();
     usedFonts = new Set();
-    const state = { numbering: [], footnotes: {}, fnIds: new Map(), captions: [], images: new Map(), bookmarks: new Map(), x0: 0,
+    const state = { numbering: [], footnotes: {}, fnIds: new Map(), captions: [], images: new Map(), bookmarks: new Map(), textboxes: [], x0: 0,
       headingNums: window.FTStructure && window.FTStructure.headingNumbers ? window.FTStructure.headingNumbers() : new Map() };
     const unmark = info.mode === 'avance' ? markCuts(info) : () => {};
     try {
@@ -1233,12 +1295,16 @@
       let buffer = [];
       let afterCover = false;
       const flushTop = () => {
+        const at = items.length;
         if (buffer.some((n) => n.nodeType !== Node.TEXT_NODE || n.data.trim())) items.push(...paragraph(editor, buffer, baseCtx));
         buffer = [];
+        attachTextboxes(state, items, at);
       };
       for (const node of editor.childNodes) {
         if (node.nodeType === Node.TEXT_NODE) { buffer.push(node); continue; }
         if (node.nodeType !== Node.ELEMENT_NODE || BLOCK_SKIP(node)) continue;
+        // Zone de texte posée sur la page : zone de texte Word, ancrée au paragraphe qui la suit.
+        if (isLooseTextbox(node)) { state.textboxes.push(node); continue; }
         const loose = node.classList.contains('ft-image') && ['devant', 'derriere', 'gauche', 'droite'].includes(node.dataset.wrap);
         if (loose || isInlineDisplay(node)) { buffer.push(node); continue; }
         flushTop();
@@ -1254,11 +1320,19 @@
         if (chapters && /^H[1-5]$/.test(node.tagName) && Number(node.tagName[1]) <= chapters && !node.classList.contains('ft-title') && items.length && !sectionPages.has(pageIndexOf(node))) state.breakNext = true;
         // Après la page de titre, le texte commence sur une nouvelle page.
         if (afterCover && !sectionPages.has(pageIndexOf(node))) state.breakNext = true;
+        const at = items.length;
         block(node, ctx, items);
+        attachTextboxes(state, items, at);
         state.breakNext = false;
         afterCover = node.classList.contains('ft-cover') && window.FTPages.isPaged();
       }
       flushTop();
+      // Zones de texte après le dernier paragraphe : dans un paragraphe vide à la fin.
+      if (state.textboxes.length) {
+        const last = state.textboxes[state.textboxes.length - 1];
+        const runs = state.textboxes.splice(0).map((box) => textboxRun(box, box, state)).filter(Boolean);
+        if (runs.length) items.push({ node: new D.Paragraph({ children: runs }), el: last });
+      }
       for (const [fn, n] of [...state.fnIds.entries()].sort((a, b) => a[1] - b[1])) {
         const li = notes.get(fn);
         const r = li.getBoundingClientRect();

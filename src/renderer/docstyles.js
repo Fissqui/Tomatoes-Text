@@ -219,7 +219,7 @@
         S().styleCallout(box, v);
         return el('div', { className: 'ds-sample' }, [box]);
       },
-      targetOf: (n) => { const b = n.closest('.ft-callout:not(.ft-quote)'); return b && editor.contains(b) ? b : null; },
+      targetOf: (n) => { const b = n.closest('.ft-callout:not(.ft-quote):not(.ft-textbox)'); return b && editor.contains(b) ? b : null; },
       valueOf: (b) => S().calloutLook(b),
       applyOne: (b, v) => S().styleCallout(b, v),
       applyAll: (v) => S().restyleCallouts(v),
@@ -547,7 +547,7 @@
         placeFrame: bridge.placeFrame,
         restoreSelection: bridge.restoreSelection,
         restyleTables: (look) => each('table.ft-table', (t) => base.setTableLook(t, { ...look, width: base.tableLook(t).width })),
-        restyleCallouts: (look) => each('blockquote.ft-callout:not(.ft-quote):not(.ft-bio)', (b) => base.styleCallout(b, look)),
+        restyleCallouts: (look) => each('blockquote.ft-callout:not(.ft-quote):not(.ft-bio):not(.ft-textbox)', (b) => base.styleCallout(b, look)),
         restyleQuotes: (look) => each('blockquote.ft-quote', (b) => base.styleQuote(b, look)),
         toggleCallout: () => window.FTBlocs.toggleCallout(),
         toggleQuote: () => window.FTBlocs.toggleQuote(),

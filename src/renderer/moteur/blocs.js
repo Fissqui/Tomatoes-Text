@@ -348,7 +348,9 @@
 
   // ----- Encadrés et citations -----
 
-  const isCallout = (n) => n.type === N.blockquote && classes(n.attrs.a).includes('ft-callout');
+  // (Une zone de texte, moteur/zones-texte.js, n'est pas un encadré : ses paragraphes peuvent en recevoir un.)
+  const isTextbox = (n) => n.type === N.blockquote && classes(n.attrs.a).includes('ft-textbox');
+  const isCallout = (n) => n.type === N.blockquote && classes(n.attrs.a).includes('ft-callout') && !isTextbox(n);
   const look = (name) => (S() && S()[name] ? S()[name]() : { look: '', color: '' });
 
   function calloutAttrs(quote) {
@@ -365,7 +367,7 @@
 
   function wrapCallout(quote) {
     const state = view.state;
-    const range = state.selection.$from.blockRange(state.selection.$to, (n) => n.type === N.doc || isZone(n));
+    const range = state.selection.$from.blockRange(state.selection.$to, (n) => n.type === N.doc || isZone(n) || isTextbox(n));
     if (!range) return;
     const tr = state.tr;
     // Les blocs déjà dans un encadré le rejoignent (pas d'encadré dans un encadré).
