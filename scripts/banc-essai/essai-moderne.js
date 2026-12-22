@@ -28,11 +28,11 @@ module.exports = async ({ page }) => {
   await v(() => window.FTCustomize.open());
   const choice = () => v(() => ({
     families: [...document.querySelectorAll('#custom-dialog .md-choice button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
-    cards: [...document.querySelectorAll('#md-grid .theme-card')].map((b) => [b.querySelector('.theme-name').textContent, b.classList.contains('on')]),
+    cards: [...document.querySelectorAll('#md-grid .theme-card:not([hidden])')].map((b) => [b.querySelector('.theme-name').textContent, b.classList.contains('on')]),
     panel: !document.getElementById('md-panel').hidden, classic: getComputedStyle(document.getElementById('custom-panel')).display !== 'none' && getComputedStyle(document.querySelector('#custom-dialog .styles-tabs')).display !== 'none'
   }));
   assert.deepStrictEqual(await choice(), {
-    families: [['Thèmes modernes', 'true'], ['Thèmes classiques', 'false']],
+    families: [['Thèmes modernes', 'true'], ['Thèmes doux', 'false'], ['Thèmes compacts', 'false'], ['Thèmes classiques', 'false']],
     cards: NAMES.map((n) => [n, n === 'Standard']), panel: true, classic: false
   });
   // variations : le bandeau et l'accent changent, le choix est gardé
@@ -117,15 +117,15 @@ module.exports = async ({ page }) => {
   const path = require('path');
   const userData = electron._test.paths.userData;
   await v(() => window.FTCustomize.open());
-  const pressed = () => v(() => [...document.querySelectorAll('#custom-dialog .md-icone button')].map((b) => [b.dataset.icone, b.getAttribute('aria-pressed'), b.querySelector('img').naturalWidth > 0]));
+  const pressed = () => v(() => [...document.querySelectorAll('#custom-dialog .modal-actions .md-icone button')].map((b) => [b.dataset.icone, b.getAttribute('aria-pressed'), b.querySelector('img').naturalWidth > 0]));
   assert.deepStrictEqual(await pressed(), [['classique', 'false', true], ['moderne', 'true', true]]);
   assert.strictEqual(await v(() => window.frameText.appIcon()), 'moderne');
-  await page.click('#custom-dialog .md-icone [data-icone="classique"]');
+  await page.click('#custom-dialog .modal-actions .md-icone [data-icone="classique"]');
   await page.waitForTimeout(200);
   assert.deepStrictEqual(await pressed(), [['classique', 'true', true], ['moderne', 'false', true]]);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(userData, 'icone.json'), 'utf8')), { icone: 'classique' });
   assert.match(String(electron._test.icon), /assets[\\/]icon\.png$/);
-  await page.click('#custom-dialog .md-icone [data-icone="moderne"]');
+  await page.click('#custom-dialog .modal-actions .md-icone [data-icone="moderne"]');
   await page.waitForTimeout(200);
   assert.match(String(electron._test.icon), /assets[\\/]icon-moderne\.png$/);
   assert.strictEqual(await v(() => window.frameText.appIcon()), 'moderne');

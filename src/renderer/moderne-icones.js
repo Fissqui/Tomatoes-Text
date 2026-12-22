@@ -1,4 +1,5 @@
-// Jeu d'icônes et logo des thèmes modernes de l'interface (moderne.js). Grille de 20, trait de 1,6, angles
+// Premier jeu d'icônes (« Filaire ») et logo des thèmes modernes de l'interface (moderne.js) ; le second,
+// « Biseau » (moderne-biseau.js), et ceux des thèmes doux et compacts (moderne-jeux.js) s'ajoutent à JEUX. Grille de 20, trait de 1,6, angles
 // droits, encre et une seule touche de la couleur d'accent. Posés à la place des dessins d'origine tant qu'un
 // thème moderne est choisi, puis ceux d'origine sont remis. Chargé avant moderne.js, qui appelle
 // FTModerneIcones.apply().
@@ -88,8 +89,11 @@
   // build/icon-moderne.svg (icône du logiciel, scripts/icone-logiciel.js).
   const LOGO = '<rect width="512" height="512" rx="80" fill="#c8102e"/><path fill="#fff" d="M68 96h224v56H68zM152 152h56v126l-56 84zM377.33 72h64L196 440h-64z"/>';
 
+  // Jeux d'icônes, par nom.
+  const JEUX = { moderne: { TOOLS, OTHERS, MODES, LOGO } };
   const saved = new WeakMap();
   let on = false;
+  let jeu = 'biseau';
 
   function put(svg, inner, viewBox) {
     if (!svg) return;
@@ -104,6 +108,7 @@
     svg.innerHTML = s.inner;
     if (s.viewBox) svg.setAttribute('viewBox', s.viewBox);
     svg.classList.remove('ef-ic');
+    delete svg.dataset.jeu;
     saved.delete(svg);
   }
 
@@ -117,19 +122,22 @@
     const btn = document.getElementById('theme-toggle');
     const svg = btn && btn.querySelector('svg');
     if (!svg) return;
+    const drawing = JEUX[jeu].MODES[btn.dataset.mode];
     if (!on) restore(svg);
-    else if (!svg.classList.contains('ef-ic') && MODES[btn.dataset.mode]) put(svg, MODES[btn.dataset.mode]);
+    else if (svg.dataset.jeu !== jeu && drawing) { put(svg, drawing); svg.dataset.jeu = jeu; }
   }
 
-  function apply(value) {
+  function apply(value, nom) {
     on = !!value;
+    jeu = JEUX[nom] ? nom : 'moderne';
+    const set = JEUX[jeu];
     const targets = [];
     for (const el of document.querySelectorAll('[data-tb]')) {
-      const inner = TOOLS[el.dataset.tb];
+      const inner = set.TOOLS[el.dataset.tb];
       if (inner) targets.push([toolSvg(el), inner]);
     }
-    for (const [sel, inner] of OTHERS) targets.push([document.querySelector(sel), inner]);
-    targets.push([document.querySelector('.sidebar-header .brand-logo'), LOGO, '0 0 512 512']);
+    for (const [sel, inner] of set.OTHERS) targets.push([document.querySelector(sel), inner]);
+    targets.push([document.querySelector('.sidebar-header .brand-logo'), set.LOGO, '0 0 512 512']);
     for (const [svg, inner, viewBox] of targets) {
       if (on) put(svg, inner, viewBox);
       else restore(svg);
@@ -141,5 +149,5 @@
   const toggle = document.getElementById('theme-toggle');
   if (toggle) new MutationObserver(modeIcon).observe(toggle, { childList: true });
 
-  window.FTModerneIcones = { apply, TOOLS, OTHERS, MODES, LOGO };
+  window.FTModerneIcones = { apply, JEUX, TOOLS, OTHERS, MODES, LOGO };
 })();

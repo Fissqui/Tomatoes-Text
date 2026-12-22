@@ -482,11 +482,11 @@
 :root[data-moderne] #ui-tip { background: var(--ef-ink); color: var(--ef-bg); border: 0; border-radius: 3px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); font: 400 calc(12.5px * var(--ui-scale)) / 1.45 var(--ef-fu); padding: 7px 11px; }
 
 /* Mini-barre sur la sélection : barre noire. */
-:root[data-moderne] #minibar { --ef-ink: #f2f2f3; --ef-bg: #0e0f11; --ef-line: #2a2c31; --ef-panel: #2a2c31; --text: #f2f2f3; --text-muted: #9a9ca3; --border: #2a2c31; --btn-hover: #2a2c31; --page: #1c1d21; --panel: #0e0f11;
+:root[data-moderne]:where(:not([data-famille="doux"])) #minibar { --ef-ink: #f2f2f3; --ef-bg: #0e0f11; --ef-line: #2a2c31; --ef-panel: #2a2c31; --text: #f2f2f3; --text-muted: #9a9ca3; --border: #2a2c31; --btn-hover: #2a2c31; --page: #1c1d21; --panel: #0e0f11;
   background: #0e0f11; color: #f2f2f3; border-color: #2a2c31; border-radius: 3px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); color-scheme: dark; }
-:root[data-moderne] #minibar button { border-radius: 2px; color: #f2f2f3; }
-:root[data-moderne] #minibar button:hover { background: #2a2c31; }
-:root[data-moderne] #minibar select { border-radius: 2px; background: #1c1d21; border-color: #2a2c31; color: #f2f2f3; }
+:root[data-moderne]:where(:not([data-famille="doux"])) #minibar button { border-radius: 2px; color: #f2f2f3; }
+:root[data-moderne]:where(:not([data-famille="doux"])) #minibar button:hover { background: #2a2c31; }
+:root[data-moderne]:where(:not([data-famille="doux"])) #minibar select { border-radius: 2px; background: #1c1d21; border-color: #2a2c31; color: #f2f2f3; }
 
 /* ---------- Aide au texte et volets de droite : colonne, rubriques en cartes ---------- */
 :root[data-moderne] :is(#assist, #srcpane, #pdfpane) { background: var(--ef-page); }
@@ -557,3 +557,58 @@
 :root[data-moderne] .app-menu h3 { font: 700 calc(11px * var(--ui-scale)) / 1.3 var(--ef-fu); letter-spacing: 0.08em; margin-bottom: 8px; }
 :root[data-moderne] .app-menu .am-item { border-radius: 2px; padding-top: 6px; padding-bottom: 6px; }
 :root[data-moderne] .app-menu .am-key { font: 11px ui-monospace, Consolas, monospace; }
+
+/* ---------- Thèmes doux et compacts : ce qu'ils ont en commun (le reste : doux.css, compact.css) ---------- */
+#custom-dialog .theme-card[hidden], #custom-dialog .md-perso-grid .custom-field[hidden] { display: none; }
+/* Aplats de l'accent des nouveaux jeux d'icônes. */
+:root[data-famille] { --accent-text: var(--ef-on) !important; --brand-tomato: var(--ef-red) !important; --round: 1 !important; }
+:root[data-famille] svg.ef-ic .d { fill: var(--ef-ton); stroke: none; }
+:root[data-famille] svg.ef-ic .s { fill: currentColor; stroke: none; opacity: 0.42; }
+:root[data-famille] svg.ef-ic .g { stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-famille] svg.ef-ic .gs { opacity: 0.45; }
+/* Haut de la fenêtre sur une seule ligne : menu, onglets, recherche, interface, aide au texte, modes. */
+:root[data-famille] #view-tabs { grid-template-columns: auto auto auto auto minmax(36px, 1fr) auto auto auto auto auto; grid-template-rows: var(--ef-band-h); align-items: center; padding: 0 12px; }
+:root[data-famille] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) { font-size: calc(13.5px * var(--ui-scale)); }
+:root[data-famille] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline)[aria-selected="true"] { box-shadow: none; }
+:root[data-famille] #view-tabs .view-search { grid-row: 1; grid-column: 5; margin: 0 10px; font-size: calc(13.5px * var(--ui-scale)); max-width: 420px; justify-self: end; width: calc(100% - 20px); }
+:root[data-famille] #view-tabs #mode-switch { grid-row: 1; grid-column: 6; margin: 0; justify-self: end; }
+:root[data-famille] #view-tabs #ef-assist { grid-row: 1; grid-column: 7; margin: 0 0 0 8px; }
+:root[data-famille] #view-tabs #reading-btn { grid-column: 8; margin: 0 0 0 8px; }
+:root[data-famille] #view-tabs #sidemode-switch { grid-column: 9; }
+:root[data-famille] #view-tabs #mathmode-switch { grid-column: 10; }
+:root[data-famille] #main:is(.view-mindmap, .view-timeline) #view-tabs { background: var(--ef-band); border-bottom-color: transparent; }
+/* Boutons d'outils un peu plus serrés : une barre par ligne dans une fenêtre courante. */
+@container (min-width: 1301px) and (max-width: 1720px) { :root[data-famille] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group :is(button:not(.caret-btn):not(.ft-pop button):not(#color-pop button)) { min-width: 28px; padding-left: 4px; padding-right: 4px; } }
+/* Page : pas de filet d'accent en haut ; nom du document discret. */
+:root[data-famille] #page:not(.paged) { border-top: 0; }
+:root[data-famille] #doc-name { color: var(--ef-mute); }
+:root[data-famille] #doc-name:hover { color: var(--ef-ink); }
+/* Libellés : casse normale, sans espacement. */
+:root[data-famille] :is(.project-label, .nav-sub, .assist-label, .wl-main h2, .wl-field, .section[data-depth="0"] > .section-header, .context-menu .menu-label, .ft-pop .pop-title, .app-menu h3) { text-transform: none; letter-spacing: 0; font-size: calc(12.5px * var(--ui-scale)); }
+:root[data-famille] .brand-codename { text-transform: none; letter-spacing: 0; }
+:root[data-famille] .wl-brand .brand-codename { text-transform: none; letter-spacing: 0; }
+/* Boutons principaux à la couleur de l'accent. */
+:root[data-famille] :is(button.primary, .sidebar-actions button.primary, .modal-actions button.primary, .wl-actions button.primary) { background: var(--ef-red); border-color: var(--ef-red); color: var(--ef-on); }
+:root[data-famille] :is(button.primary, .sidebar-actions button.primary, .modal-actions button.primary, .wl-actions button.primary):hover { background: color-mix(in srgb, var(--ef-red) 88%, #000); border-color: transparent; }
+:root[data-famille] #statusbar #status-update { color: var(--ef-on); }
+/* Groupes d'outils sans cadre. */
+:root[data-famille] :is(#toolbar, #toolbar2, .tb-side) .tb-group { background: none; }
+:root[data-famille] :is(#toolbar, #toolbar2, .tb-side):not(.tb-vertical) .tb-group ~ .tb-group:not([hidden]):not([data-group="tags"]) { background: linear-gradient(var(--ef-line), var(--ef-line)) 0 6px / 1px calc(100% - var(--ef-cap) - 12px) no-repeat; }
+:root[data-famille] :is(#toolbar, #toolbar2, .tb-side).tb-vertical .tb-group ~ .tb-group:not([hidden]) { background: linear-gradient(var(--ef-line), var(--ef-line)) 50% 0 / 60% 1px no-repeat; padding-top: 8px; }
+:root[data-famille] :is(#toolbar, #toolbar2, .tb-side) :is(#quotes-switch) { background: none; }
+:root[data-famille] :is(#toolbar, #toolbar2, .tb-side) .tb-group[data-caption]::after { font: 500 calc(10.5px * var(--ui-scale)) / 1.2 var(--ef-fu); text-transform: none; letter-spacing: 0; padding-left: 0; background: none; }
+
+/* ---------- Icônes « Biseau » des thèmes modernes (moderne-biseau.js) ---------- */
+:root[data-icones="biseau"] svg.ef-ic:not(.brand-logo, [data-trait="moderne"]) { stroke-width: 1.8; }
+:root[data-icones="biseau"] :is(#toolbar, #toolbar2, .tb-side, .tb-ghost, .palette-icon, #view-tabs, #theme-toggle, #custom-dialog) svg.ef-ic:not([data-trait="moderne"]) { stroke-width: 1.8; stroke-linecap: butt; stroke-linejoin: miter; }
+:root[data-moderne] svg.ef-ic .k { stroke-width: 2.1; }
+:root[data-moderne] svg.ef-ic .kk { stroke-width: 3; }
+:root[data-moderne] svg.ef-ic .fin { stroke-width: 1.3; }
+#custom-dialog .md-jeux { display: flex; margin: 14px 0 0; }
+#custom-dialog .md-jeux button svg { width: 18px; height: 18px; }
+#custom-dialog .md-jeux button svg:last-of-type { margin-right: 4px; }
+#custom-dialog .md-jeux svg .a { stroke: var(--ef-red); }
+#custom-dialog .md-jeux svg .fa { fill: var(--ef-red); }
+:root[data-icones="biseau"] #view-tabs :is(#tab-document, #tab-mindmap, #tab-timeline, #palette-btn, #sidemode-switch, #mathmode-switch) svg.ef-ic .a { stroke: var(--ef-band-acc); }
+:root[data-icones="biseau"] #view-tabs :is(#tab-document, #tab-mindmap, #tab-timeline, #palette-btn, #sidemode-switch, #mathmode-switch) svg.ef-ic .fa { fill: var(--ef-band-acc); }
+:root[data-icones="biseau"] #view-tabs #mathmode-switch button[aria-pressed="true"] svg.ef-ic .a { stroke: currentColor; }
