@@ -1,0 +1,180 @@
+/* Thèmes compacts de l'interface (moderne.js, famille « compact ») : une colonne de couleur sur toute la hauteur
+   (projets), tout le reste blanc et serré : une ligne pour les onglets, une ligne par barre d'outils, sans noms de
+   groupes. Archivo, icônes pleines à la couleur de leur famille d'outils (moderne-jeux.js). S'ajoute à moderne.css,
+   chargé avant ; les couleurs viennent de moderne.js (tokens : --ef-band est la colonne). */
+:root[data-famille="compact"] {
+  --ef-fu: Archivo, "Segoe UI", system-ui, sans-serif;
+  --ef-fh: Archivo, "Segoe UI", system-ui, sans-serif;
+  --ef-band-h: 48px;
+  --btn-hover: var(--ef-panel) !important;
+  --fam-gen: #4b525d; --fam-txt: var(--ef-red); --fam-par: #2557c7; --fam-ins: #177a4a; --fam-ref: #7140b5; --fam-rel: #b4570f;
+}
+:root[data-famille="compact"][data-theme="dark"] { --fam-gen: #b4b9c1; --fam-par: #83a9f5; --fam-ins: #62cd97; --fam-ref: #bd9bf0; --fam-rel: #f0a35e; }
+:root[data-famille="compact"] button { border-radius: 6px; }
+:root[data-famille="compact"] :is(select, input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea) { border-radius: 6px; }
+
+/* ---------- Icônes ---------- */
+:root[data-famille="compact"] svg.ef-ic:not(.brand-logo) { stroke-linecap: round; stroke-linejoin: round; }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side, .tb-ghost) [data-tb] svg.ef-ic,
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side, .tb-ghost) [data-tb]:is(button) > svg.ef-ic { color: var(--grp-c, var(--c, var(--ef-ink))); }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) button.on > svg.ef-ic { color: inherit; }
+@container (max-width: 1460px) { :root[data-famille="compact"]:not([data-ui-taille="grandes"]) :is(#toolbar, #toolbar2, .tb-side) svg.ef-ic { width: 17px; height: 17px; } }
+@container (min-width: 1301px) and (max-width: 1460px) { :root[data-famille="compact"]:not([data-ui-taille="petites"]) :is(#toolbar, #toolbar2, .tb-side) svg.ef-ic { width: 18px; height: 18px; } }
+:root[data-famille="compact"] .brand-logo.ef-ic { width: calc(30px * var(--ui-scale)); height: calc(30px * var(--ui-scale)); }
+:root[data-famille="compact"] .brand-logo.ef-ic .lg-t { fill: var(--ef-ink); }
+:root[data-famille="compact"] .brand-logo.ef-ic .lg-b { fill: var(--ef-red); }
+
+/* ---------- Colonne : les couleurs de la fenêtre y sont celles du bandeau des thèmes modernes ---------- */
+:root[data-famille="compact"] #sidebar {
+  --ef-page: var(--ef-band); --ef-bg: var(--ef-bandk); --ef-panel: var(--ef-bandk); --ef-line: var(--ef-bandk); --ef-ink: var(--ef-band-fg); --ef-mute: var(--ef-bandt); --ef-red: var(--ef-band-acc);
+  --text: var(--ef-band-fg) !important; --text-muted: var(--ef-bandt) !important; --border: var(--ef-bandk) !important; --page: var(--ef-bandk) !important; --panel: var(--ef-bandk) !important;
+  --btn-hover: var(--ef-bandk) !important; --sidebar-hover: var(--ef-bandk) !important; --accent: var(--ef-band-acc) !important;
+  background: var(--ef-band); color: var(--ef-band-fg); border: 0;
+}
+:root[data-famille="compact"] .sidebar-header { height: 60px; margin: 0; padding: 4px 10px 0 16px; box-shadow: none; }
+:root[data-famille="compact"] .sidebar-header h1 { font-size: calc(18px * var(--ui-scale)); font-weight: 700; letter-spacing: -0.01em; }
+:root[data-famille="compact"] #theme-toggle { width: 34px; height: 34px; border: 0; border-radius: 6px; }
+:root[data-famille="compact"] #theme-toggle:hover { background: var(--ef-bandk); }
+:root[data-famille="compact"] .project-label { padding: 8px 16px 6px; font-weight: 500; }
+:root[data-famille="compact"] .project-bar { padding: 0 12px 0 16px; }
+:root[data-famille="compact"] :is(#project-select, #project-more, #tree-search, .sidebar-actions button) { height: 34px; min-height: 34px; border-color: transparent; border-radius: 6px; font-weight: 600; }
+:root[data-famille="compact"] :is(#project-select, #project-more, .sidebar-actions button:not(.primary)):hover { border-color: var(--ef-bandl); }
+:root[data-famille="compact"] #tree-search { font-weight: 400; }
+:root[data-famille="compact"] #sidebar .sidebar-actions button.primary { background: var(--ef-band-fg); border-color: var(--ef-band-fg); color: var(--ef-band); }
+:root[data-famille="compact"] .sidebar-actions { padding: 8px 12px 8px 16px; }
+:root[data-famille="compact"] #tree { padding: 2px 8px 12px; }
+:root[data-famille="compact"] .section { margin-bottom: 4px; }
+:root[data-famille="compact"] .section[data-depth="0"] > .section-header { margin: 8px 0 2px; padding: 5px 8px; border: 0; border-radius: 6px; font-weight: 500; color: var(--ef-bandt); }
+:root[data-famille="compact"] .section[data-depth="0"] > .section-header:hover { color: var(--ef-band-fg); background: none; }
+:root[data-famille="compact"] .doc-item { padding: 5px 6px 5px 10px; border: 0; border-radius: 6px; color: var(--ef-band-fg2); }
+:root[data-famille="compact"] :is(.doc-item.active, #tree.idle .doc-item.active:not(:hover)) { background: var(--ef-bandl); color: var(--ef-band-fg); box-shadow: none; font-weight: 600; }
+:root[data-famille="compact"] .sidebar-footer { margin: 0 16px; padding: 8px 0 10px; border: 0; }
+:root[data-famille="compact"] #sidebar .link-btn:hover { color: var(--ef-band-fg); }
+
+/* ---------- Haut de la fenêtre, volet de navigation et volets de droite : blancs ---------- */
+:root[data-famille="compact"] :is(#view-tabs, #navpane, #assist, #srcpane, #pdfpane) {
+  --ef-page: var(--ef-bg); --ef-band: var(--ef-bg); --ef-bandk: var(--ef-panel); --ef-bandl: var(--ef-line); --ef-bandt: var(--ef-mute); --ef-band-fg: var(--ef-ink); --ef-band-fg2: var(--ef-ink); --ef-band-fg3: var(--ef-ink);
+  --ef-band-mute: var(--ef-mute); --ef-band-hl: var(--ef-mute); --ef-band-hl2: var(--ef-line); --ef-band-rule: var(--ef-bg); --ef-band-acc: var(--ef-red);
+}
+:root[data-famille="compact"] #navpane { background: var(--ef-bg); }
+:root[data-famille="compact"] #navpane .nav-header { box-shadow: inset 0 -1px 0 var(--ef-line); }
+:root[data-famille="compact"] .nav-title { font-size: calc(14px * var(--ui-scale)); }
+:root[data-famille="compact"] .nav-item { border: 0; border-radius: 6px; }
+:root[data-famille="compact"] .nav-item:hover { background: var(--ef-panel); }
+:root[data-famille="compact"] .nav-item.current { background: var(--ef-redbg); color: var(--ef-red); }
+:root[data-famille="compact"] #view-tabs, :root[data-famille="compact"] #main:is(.view-mindmap, .view-timeline) #view-tabs { background: var(--ef-bg); border-bottom-color: var(--ef-line); }
+:root[data-famille="compact"] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline) { height: 32px; margin-right: 2px; padding: 0 10px; border-radius: 6px; font-size: calc(13px * var(--ui-scale)); gap: 6px; }
+:root[data-famille="compact"] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline):hover { background: var(--ef-panel); }
+:root[data-famille="compact"] #view-tabs > :is(#tab-document, #tab-mindmap, #tab-timeline)[aria-selected="true"] { background: var(--ef-redbg); color: var(--ef-red); }
+:root[data-famille="compact"] #view-tabs :is(#menu-btn, .view-action, #ef-assist) { height: 32px; min-height: 32px; border-radius: 6px; font-size: calc(13px * var(--ui-scale)); }
+:root[data-famille="compact"] #view-tabs #menu-btn { margin: 0 8px 0 0; }
+:root[data-famille="compact"] #view-tabs :is(#menu-btn:not(.on), #reading-btn, #ef-assist) { border-color: transparent; background: none; }
+:root[data-famille="compact"] #view-tabs :is(#menu-btn:not(.on), #reading-btn, #ef-assist):hover { background: var(--ef-panel); }
+:root[data-famille="compact"] #view-tabs #ef-assist[aria-pressed="true"] { background: var(--ef-redbg); color: var(--ef-red); box-shadow: none; }
+:root[data-famille="compact"] #view-tabs #ef-assist { padding: 0 10px; }
+:root[data-famille="compact"] #view-tabs .view-search { padding: 0 10px; }
+:root[data-famille="compact"] #view-tabs #reading-btn:not([hidden]) { width: 34px; }
+:root[data-famille="compact"] #view-tabs :is(#mode-switch, #sidemode-switch, #mathmode-switch) { height: 32px; box-sizing: border-box; padding: 2px; border: 0; border-radius: 7px; background: var(--ef-panel); }
+:root[data-famille="compact"] #view-tabs :is(#mode-switch, #sidemode-switch, #mathmode-switch) .ft-knob { border-radius: 5px; background: var(--ef-bg); box-shadow: 0 1px 2px #0003; }
+:root[data-famille="compact"][data-theme="dark"] #view-tabs :is(#mode-switch, #sidemode-switch, #mathmode-switch) .ft-knob { background: var(--ef-line); }
+:root[data-famille="compact"] #view-tabs #mode-switch button { min-height: 28px; padding: 0 9px; color: var(--ef-mute); font-size: calc(12.5px * var(--ui-scale)); gap: 5px; }
+:root[data-famille="compact"] #view-tabs :is(#mode-switch, #sidemode-switch, #mathmode-switch) button[aria-pressed="true"] { color: var(--ef-ink); }
+/* La place manque : la recherche n'est plus qu'une loupe ; puis l'interface et l'aide au texte passent sur une
+   seconde ligne, et la recherche reprend sa largeur. */
+@container (min-width: 1181px) and (max-width: 1370px) {
+  :root[data-famille="compact"] #view-tabs .view-search { width: 36px; padding: 0; justify-content: center; }
+  :root[data-famille="compact"] #view-tabs .view-search :is(.va-label, kbd) { display: none; }
+  :root[data-famille="compact"] #view-tabs #menu-btn { width: 38px; padding: 0; justify-content: center; }
+  :root[data-famille="compact"] #view-tabs #menu-btn .va-label { display: none; }
+}
+@container (max-width: 1180px) {
+  :root[data-famille="compact"] #main:not(.view-mindmap):not(.view-timeline) #view-tabs { grid-template-rows: var(--ef-band-h) auto; }
+  :root[data-famille="compact"] #view-tabs .view-search { align-self: center; }
+  :root[data-famille="compact"] #view-tabs #mode-switch { grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: 0 0 8px; }
+  :root[data-famille="compact"] #view-tabs #ef-assist { grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: 0 0 8px calc(var(--ef-mode-w, 280px) + 8px); }
+}
+@container (max-width: 1100px) {
+  :root[data-famille="compact"] #view-tabs .view-search, :root[data-famille="compact"] #view-tabs:has(> #ef-assist) .view-search { grid-row: 1; grid-column: 5; height: 34px; margin: 0 10px; background: var(--ef-bandk); border-color: transparent; }
+  :root[data-famille="compact"].sans-cadre #app:not(:has(> :is(#assist, #pdfpane, #srcpane).open)) #view-tabs .view-search { margin-right: 10px; }
+}
+@container (max-width: 820px) {
+  :root[data-famille="compact"] #view-tabs .view-search { width: 36px; padding: 0; justify-content: center; }
+  :root[data-famille="compact"] #view-tabs .view-search .va-label { display: none; }
+}
+
+/* ---------- Barres d'outils : une ligne chacune ---------- */
+:root[data-famille="compact"] #main > :is(#toolbar, #toolbar2) { margin: 0; padding: 3px 10px; border: 0; border-bottom: 1px solid var(--ef-line); border-radius: 0; background: var(--ef-bg); box-shadow: none; row-gap: 2px; }
+:root[data-famille="compact"] #main > :is(#toolbar, #toolbar2).tb-bas { border-bottom: 0; border-top: 1px solid var(--ef-line); }
+:root[data-famille="compact"] #main > :is(#toolbar, #toolbar2).tb-vertical { padding: 8px 4px; border-bottom: 0; }
+:root[data-famille="compact"] #main > :is(#toolbar, #toolbar2).tb-gauche { border-right: 1px solid var(--ef-line); }
+:root[data-famille="compact"] #main > :is(#toolbar, #toolbar2).tb-droite { border-left: 1px solid var(--ef-line); }
+:root[data-famille="compact"] #main > :is(#tb-side-l, #tb-side-r).tb-vertical { border-radius: 8px; background: var(--ef-bg); }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) button { border-radius: 5px; }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) .tb-group > button.tb-mini { border-radius: 5px; }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) .tb-group button.on:not(.ft-pop button):not(#color-pop button),
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) .tb-group button.on:not(.ft-pop button):not(#color-pop button):hover { --on-c: color-mix(in srgb, var(--grp-c, var(--ef-ink)) 88%, var(--ef-ink)); background: color-mix(in srgb, var(--grp-c, var(--ef-ink)) 16%, var(--ef-bg)); border-color: transparent; color: var(--on-c); }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) select { border-radius: 5px; background-color: var(--ef-panel); }
+:root[data-famille="compact"] #quotes-switch { border: 0; border-radius: 5px; }
+:root[data-famille="compact"] #quotes-switch .ft-knob { border-radius: 5px; background: color-mix(in srgb, var(--grp-c, var(--ef-ink)) 16%, var(--ef-bg)); }
+:root[data-famille="compact"] :is(#toolbar, #toolbar2, .tb-side) #quotes-switch button[aria-pressed="true"] { color: var(--ef-ink); }
+
+/* ---------- Page et barre d'état ---------- */
+:root[data-famille="compact"] #page { border-radius: 4px; }
+:root[data-famille="compact"] #doc-name { font-weight: 600; }
+:root[data-famille="compact"] #statusbar { padding: 2px 14px; font-size: calc(12px * var(--ui-scale)); }
+
+/* ---------- Fenêtres et menus ---------- */
+:root[data-famille="compact"] dialog { border-radius: 10px; }
+:root[data-famille="compact"] :is(.modal-actions button, .modal-actions button.primary) { min-height: 32px; border-radius: 6px; }
+:root[data-famille="compact"] .modal-actions button:not(.primary) { border-color: transparent; background: var(--ef-panel); }
+:root[data-famille="compact"] .modal-actions button:not(.primary):hover { background: var(--ef-line); }
+:root[data-famille="compact"] dialog :is(input[type="text"], input[type="search"], input[type="number"], input:not([type]), select, textarea) { border-radius: 6px; }
+:root[data-famille="compact"] .styles-tabs { gap: 2px; padding-bottom: 6px; }
+:root[data-famille="compact"] .styles-tabs button { margin: 0; padding: 6px 11px; border-radius: 6px; }
+:root[data-famille="compact"] .styles-tabs button:hover { background: var(--ef-panel); }
+:root[data-famille="compact"] .styles-tabs button.on { background: var(--ef-redbg); color: var(--ef-red); box-shadow: none; }
+:root[data-famille="compact"] .theme-card { border-radius: 8px; }
+:root[data-famille="compact"] #custom-dialog .md-choice { border: 0; border-radius: 8px; }
+:root[data-famille="compact"] #custom-dialog .md-choice button { border-radius: 6px; }
+:root[data-famille="compact"] #custom-dialog .md-icone button { border-radius: 6px; }
+:root[data-famille="compact"] :is(.context-menu, .ft-pop, .app-menu, #color-pop) { border-radius: 8px; box-shadow: 0 10px 30px #0003; }
+:root[data-famille="compact"] .context-menu button { padding: 5px 9px; border-radius: 5px; }
+:root[data-famille="compact"] .app-menu .am-item { padding-top: 4px; padding-bottom: 4px; border-radius: 5px; }
+:root[data-famille="compact"] #ui-tip { border-radius: 6px; padding: 5px 9px; }
+:root[data-famille="compact"] #minibar { border-radius: 8px; }
+
+/* ---------- Volets de droite ---------- */
+:root[data-famille="compact"] :is(#assist, #srcpane, #pdfpane) { background: var(--ef-bg); }
+:root[data-famille="compact"].sans-cadre :is(#assist, #srcpane, #pdfpane).open { border-image: none; border-left-color: var(--ef-line); }
+:root[data-famille="compact"].sans-cadre #assist.open::before,
+:root[data-famille="compact"].sans-cadre #app:not(:has(> #assist.open)) > #pdfpane.open::before,
+:root[data-famille="compact"].sans-cadre #app:not(:has(> :is(#assist, #pdfpane).open)) > #srcpane.open::before { box-shadow: none; }
+:root[data-famille="compact"] .assist-tabs { gap: 2px; padding-bottom: 6px; }
+:root[data-famille="compact"] .assist-tabs button { margin: 0; padding: 6px 8px; border-radius: 6px; }
+:root[data-famille="compact"] .assist-tabs button[aria-selected="true"] { background: var(--ef-redbg); color: var(--ef-red); box-shadow: none; }
+:root[data-famille="compact"] #assist :is(button:not(.assist-tabs button):not(.icon-btn), select, textarea, input[type="text"], input[type="search"]) { border-radius: 6px; }
+
+/* ---------- Accueil, mindmap, carte du temps ---------- */
+:root[data-famille="compact"] .wl-box { border-top: 1px solid var(--ef-line); border-radius: 12px; }
+:root[data-famille="compact"] .wl-actions button { min-height: 36px; border-color: transparent; border-radius: 6px; background: var(--ef-panel); }
+:root[data-famille="compact"] .wl-actions button:not(.primary):hover { border-color: transparent; background: var(--ef-line); }
+:root[data-famille="compact"] :is(#wl-search, .wl-field select) { border-radius: 6px; }
+:root[data-famille="compact"] .wl-doc { border: 0; border-radius: 6px; padding-top: 6px; padding-bottom: 6px; }
+:root[data-famille="compact"] .wl-doc-big { border: 1px solid var(--ef-line); border-radius: 8px; }
+:root[data-famille="compact"] :is(#mindmap-filter, .tl-head) input[type="search"] { border-radius: 6px; }
+:root[data-famille="compact"] :is(.mm-seg, .tl-zoom) { padding: 2px; border: 0; border-radius: 7px; }
+:root[data-famille="compact"] :is(.mm-seg, .tl-zoom) button { border-radius: 5px; }
+:root[data-famille="compact"] :is(#mindmap-center, #mindmap-settings-btn, #tl-settings-btn) { min-height: 32px; border-radius: 6px; }
+:root[data-famille="compact"] #mindmap-filter { border-radius: 8px; }
+
+/* Vignette : colonne de couleur, lignes d'outils, page. */
+.md-prev[data-famille="compact"] { grid-template: 12px 9px 1fr / 40px 1fr; border-radius: 5px; }
+.md-prev[data-famille="compact"] .md-side { grid-row: 1 / 4; grid-column: 1; padding: 7px 5px; border: 0; background: var(--m-band); }
+.md-prev[data-famille="compact"] .md-side i { background: var(--m-fg); opacity: 0.45; border-radius: 1px; }
+.md-prev[data-famille="compact"] .md-side i:first-child { width: 14px; height: 6px; margin-bottom: 4px; opacity: 1; }
+.md-prev[data-famille="compact"] .md-side i:nth-child(2) { height: 8px; margin: 0 -2px; border: 0; border-radius: 2px; background: var(--m-fg); opacity: 0.26; }
+.md-prev[data-famille="compact"] .md-band { grid-column: 2; grid-row: 1; gap: 5px; background: var(--m-bg); box-shadow: 0 9px 0 var(--m-bg), 0 10px 0 var(--m-line); }
+.md-prev[data-famille="compact"] .md-band i { height: 4px; background: var(--m-ink); opacity: 0.25; border-radius: 1px; }
+.md-prev[data-famille="compact"] .md-band i:first-child { width: 18px; height: 6px; border-radius: 2px; background: var(--m-acc); opacity: 1; }
+.md-prev[data-famille="compact"] .md-band i:nth-child(2) { opacity: 0.25; box-shadow: none; }
+.md-prev[data-famille="compact"] .md-sheet { grid-column: 2; grid-row: 3; margin: 6px 14px 0; border-top: 1px solid var(--m-line); }

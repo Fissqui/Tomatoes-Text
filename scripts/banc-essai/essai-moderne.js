@@ -28,11 +28,11 @@ module.exports = async ({ page }) => {
   await v(() => window.FTCustomize.open());
   const choice = () => v(() => ({
     families: [...document.querySelectorAll('#custom-dialog .md-choice button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
-    cards: [...document.querySelectorAll('#md-grid .theme-card')].map((b) => [b.querySelector('.theme-name').textContent, b.classList.contains('on')]),
+    cards: [...document.querySelectorAll('#md-grid .theme-card:not([hidden])')].map((b) => [b.querySelector('.theme-name').textContent, b.classList.contains('on')]),
     panel: !document.getElementById('md-panel').hidden, classic: getComputedStyle(document.getElementById('custom-panel')).display !== 'none' && getComputedStyle(document.querySelector('#custom-dialog .styles-tabs')).display !== 'none'
   }));
   assert.deepStrictEqual(await choice(), {
-    families: [['Thèmes modernes', 'true'], ['Thèmes classiques', 'false']],
+    families: [['Thèmes modernes', 'true'], ['Thèmes doux', 'false'], ['Thèmes compacts', 'false'], ['Thèmes classiques', 'false']],
     cards: NAMES.map((n) => [n, n === 'Standard']), panel: true, classic: false
   });
   // variations : le bandeau et l'accent changent, le choix est gardé

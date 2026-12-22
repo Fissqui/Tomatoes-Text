@@ -1,9 +1,13 @@
-// Thèmes modernes de l'interface : bandeau en haut, onglet actif souligné, gris clair, angles droits, Inter et
-// Inter Tight, jeu d'icônes au trait (moderne-icones.js). Choix dans Affichage > Thème du logiciel… :
-// « Thèmes classiques » (thème global, aspect, police et couleurs, customize.js) ou « Thèmes modernes », avec
-// leurs variations. Par défaut (depuis 2.6.3) : thème moderne Standard. Enregistré sur cet ordinateur. Le
+// Thèmes de l'interface dessinés pour elle, en trois familles : modernes, doux et compacts.
+// Modernes : bandeau en haut, onglet actif souligné, gris clair, angles droits, Inter et
+// Inter Tight, jeu d'icônes au trait (moderne-icones.js). Doux (doux.css) : panneaux arrondis posés sur un fond
+// teinté, Nunito, icônes à deux tons. Compacts (compact.css) : colonne de couleur sur toute la hauteur, outils
+// sur des lignes serrées, Archivo, icônes pleines. Les icônes de ces deux familles : moderne-jeux.js. Choix dans
+// Affichage > Thème du logiciel… : une de ces familles, avec ses variations, ou « Thèmes classiques » (thème
+// global, aspect, police et couleurs, customize.js). Par défaut (depuis 2.6.3) : thème moderne Standard. Enregistré sur cet ordinateur. Le
 // texte des documents garde sa propre police. Même fenêtre : icône du logiciel (fenêtre et raccourcis).
-// Feuille de style : moderne.css (règles sous :root[data-moderne], la valeur nomme la variation).
+// Feuille de style commune : moderne.css (règles sous :root[data-moderne], la valeur nomme la variation) ;
+// data-famille (doux, compact) ajoute les règles de la famille.
 (function () {
   const KEY = 'tomatoes-theme-moderne';
   const root = document.documentElement;
@@ -25,9 +29,24 @@
     ['aubergine', 'Aubergine', 'Bandeau violet sombre, accent violet.', { band: '#2a1d3d', accent: '#6d3fc4', fond: 'gris', filet: 'aucun' }],
     ['graphite', 'Graphite', 'Bandeau gris anthracite, accent orange.', { band: '#3b3d43', accent: '#c4541a', fond: 'gris', filet: 'aucun' }],
     ['sable', 'Sable', 'Bandeau crème souligné d\'un filet, accent terre cuite.', { band: '#efe9dd', accent: '#b04a1a', fond: 'chaud', filet: 'encre' }],
-    ['papier', 'Papier', 'Tout blanc, filet rouge sous le bandeau.', { band: '#ffffff', accent: '#c8102e', fond: 'blanc', filet: 'accent' }]
+    ['papier', 'Papier', 'Tout blanc, filet rouge sous le bandeau.', { band: '#ffffff', accent: '#c8102e', fond: 'blanc', filet: 'accent' }],
+    // Thèmes doux : band est la teinte du fond de la fenêtre.
+    ['doux-ciel', 'Ciel', 'Fond bleu clair, accent bleu.', { famille: 'doux', band: '#e1eaf5', accent: '#2460c8' }],
+    ['doux-sauge', 'Sauge', 'Fond vert pâle, accent vert.', { famille: 'doux', band: '#e1eae1', accent: '#2b7549' }],
+    ['doux-peche', 'Pêche', 'Fond abricot pâle, accent orange brûlé.', { famille: 'doux', band: '#f8e5d8', accent: '#b8451a' }],
+    ['doux-lilas', 'Lilas', 'Fond mauve pâle, accent violet.', { famille: 'doux', band: '#e9e3f3', accent: '#6845b5' }],
+    ['doux-rose', 'Rose', 'Fond rose pâle, accent framboise.', { famille: 'doux', band: '#f7e0e7', accent: '#b32255' }],
+    ['doux-brume', 'Brume', 'Fond gris clair, accent tomate.', { famille: 'doux', band: '#e7e9ec', accent: '#c4281c' }],
+    // Thèmes compacts : band est la couleur de la colonne.
+    ['compact-sapin', 'Sapin', 'Colonne vert sombre, accent tomate.', { famille: 'compact', band: '#14382d', accent: '#c93d22', fond: 'gris', filet: 'aucun' }],
+    ['compact-encre', 'Encre', 'Colonne bleu encre, accent bleu.', { famille: 'compact', band: '#1d2547', accent: '#3552c4', fond: 'gris', filet: 'aucun' }],
+    ['compact-prune', 'Prune', 'Colonne prune, accent magenta.', { famille: 'compact', band: '#3b1a38', accent: '#a12a72', fond: 'gris', filet: 'aucun' }],
+    ['compact-tomate', 'Tomate', 'Colonne rouge tomate, accent vert tige.', { famille: 'compact', band: '#a42a1e', accent: '#2c7a3c', fond: 'gris', filet: 'aucun' }],
+    ['compact-acier', 'Acier', 'Colonne gris bleu, accent sarcelle.', { famille: 'compact', band: '#2c3641', accent: '#0b7585', fond: 'bleute', filet: 'aucun' }],
+    ['compact-craie', 'Craie', 'Colonne gris clair, accent bleu.', { famille: 'compact', band: '#eceef1', accent: '#1f5fd0', fond: 'gris', filet: 'aucun' }]
   ];
   const specOf = (id) => (VARIANTS.find(([v]) => v === id) || VARIANTS[0])[3];
+  const familyOf = (id) => specOf(id).famille || 'moderne';
 
   // Tons du fond (page, blocs, panneaux, filets, texte), le jour et la nuit.
   const FONDS = {
@@ -39,7 +58,7 @@
   const FILETS = [['aucun', 'Aucun'], ['encre', 'Encre'], ['accent', 'Accent']];
   const HAUTEURS = [['compacte', 'Compacte', 52], ['normale', 'Normale', 64], ['haute', 'Haute', 76]];
   const POLICES = ['Inter', 'Inter Tight', 'Roboto', 'Open Sans', 'Nunito', 'Montserrat', 'Archivo', 'Atkinson Hyperlegible', 'Segoe UI', 'Source Serif 4', 'Lora'];
-  const TITRES = ['Inter Tight', 'Inter', 'Montserrat', 'Archivo', 'Roboto', 'Playfair Display', 'Newsreader', 'Source Serif 4', 'Lora'];
+  const TITRES = ['Inter Tight', 'Inter', 'Montserrat', 'Archivo', 'Nunito', 'Roboto', 'Playfair Display', 'Newsreader', 'Source Serif 4', 'Lora'];
   const fontStack = (name) => `"${name}", Inter, "Segoe UI", system-ui, sans-serif`;
 
   // Calcul des couleurs : #rrggbb, mélange, luminance et contraste (WCAG).
@@ -53,8 +72,27 @@
   };
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
+  // Texte posé sur une couleur.
+  const inkOn = (c) => (contrast('#ffffff', c) >= 4.5 || contrast('#ffffff', c) > contrast('#111214', c) ? '#ffffff' : '#111214');
+  // Thèmes doux : la teinte du fond donne aussi les filets, les creux et le texte ; panneaux blancs.
+  function softTokens(spec, dark) {
+    const [B, A] = [spec.band, spec.accent];
+    const acc = dark ? mix(A, '#ffffff', 0.42) : A;
+    const F = dark
+      ? { page: mix('#0f1114', A, 0.08), bg: mix('#1a1d22', A, 0.06), panel: mix('#262a31', A, 0.08), line: mix('#333840', A, 0.1), ink: '#eaecf0', mute: '#a3a9b3' }
+      : { page: B, bg: '#ffffff', panel: mix(B, '#ffffff', 0.55), line: mix(B, '#1a2230', 0.07), ink: mix('#171b22', A, 0.1), mute: mix(mix('#171b22', A, 0.1), B, 0.33) };
+    return {
+      '--ef-page': F.page, '--ef-bg': F.bg, '--ef-panel': F.panel, '--ef-line': F.line, '--ef-ink': F.ink, '--ef-mute': F.mute,
+      '--ef-red': acc, '--ef-redbg': mix(F.bg, acc, dark ? 0.2 : 0.12), '--ef-acc-day': A, '--ef-accbg-day': mix('#ffffff', A, 0.12),
+      '--ef-band': F.page, '--ef-bandk': F.bg, '--ef-bandl': F.line, '--ef-bandt': F.mute,
+      '--ef-band-fg': F.ink, '--ef-band-fg2': F.ink, '--ef-band-fg3': F.ink, '--ef-band-mute': F.mute,
+      '--ef-band-hl': F.mute, '--ef-band-hl2': F.line, '--ef-band-rule': F.page, '--ef-band-acc': acc,
+      '--ef-logo': A, '--ef-logo-ink': inkOn(A), '--ef-on': inkOn(acc), '--ef-ton': mix(F.bg, acc, dark ? 0.32 : 0.2)
+    };
+  }
   // Variables --ef-… d'une base (bandeau, accent, fond, filet), le jour ou la nuit.
   function tokens(spec, dark) {
+    if (spec.famille === 'doux') return softTokens(spec, dark);
     const F = (FONDS[spec.fond] || FONDS.gris)[dark ? 2 : 1];
     const A = spec.accent;
     const acc = dark ? mix(A, '#ffffff', 0.3) : A;
@@ -63,6 +101,8 @@
     const B = !dark ? spec.band : light ? F.bg : lum(spec.band) < 0.02 ? spec.band : mix(spec.band, '#000000', 0.2);
     const fg = lum(B) > 0.4 ? '#111214' : dark ? '#ececee' : '#ffffff';
     let under = acc;
+    // (Colonne des thèmes compacts : l'accent n'est éclairci que du nécessaire.)
+    if (spec.famille === 'compact') for (let i = 1; i < 7 && contrast(under, B) < 3; i++) under = mix(acc, lum(B) > 0.4 ? '#000000' : '#ffffff', i * 0.08);
     if (contrast(under, B) < 3) under = mix(acc, lum(B) > 0.4 ? '#000000' : '#ffffff', 0.35);
     if (contrast(under, B) < 3) under = fg;
     const logo = contrast(A, B) >= 2.5 ? A : fg;
@@ -75,7 +115,8 @@
       '--ef-band-fg': fg, '--ef-band-fg2': mix(B, fg, 0.9), '--ef-band-fg3': mix(B, fg, 0.8), '--ef-band-mute': mix(B, fg, 0.55),
       '--ef-band-hl': mix(B, fg, 0.42), '--ef-band-hl2': mix(B, fg, 0.3),
       '--ef-band-rule': spec.filet === 'encre' ? fg : spec.filet === 'accent' ? acc : B,
-      '--ef-band-acc': under, '--ef-logo': logo, '--ef-logo-ink': logoInk
+      '--ef-band-acc': under, '--ef-logo': logo, '--ef-logo-ink': logoInk,
+      ...(spec.famille === 'compact' ? { '--ef-on': inkOn(acc), '--ef-bandt': mix(B, fg, 0.78) } : {})
     };
   }
   // Vignette d'une variation : bandeau, texte du bandeau, filet, soulignement, logo, accent.
@@ -91,7 +132,9 @@
     const colours = ['band', 'accent', 'fond', 'filet'].some((k) => own[k]);
     const spec = colours ? { ...base, ...own, css: null } : base;
     const c = thumb(spec);
-    const F = (FONDS[spec.fond] || FONDS.gris)[1];
+    const soft = spec.famille === 'doux' ? softTokens(spec, false) : null;
+    const F = soft ? { page: soft['--ef-page'], bg: '#ffffff', ink: soft['--ef-ink'], line: soft['--ef-line'] } : (FONDS[spec.fond] || FONDS.gris)[1];
+    prev.dataset.famille = spec.famille || 'moderne';
     const vars = { band: c[0], fg: c[1], rule: c[2], under: c[3], logo: c[4], acc: c[5], page: F.page, bg: F.bg, ink: F.ink, line: F.line };
     for (const [k, v] of Object.entries(vars)) prev.style.setProperty('--m-' + k, v);
   }
@@ -99,10 +142,16 @@
 
   // Réglages visuels de l'onglet « Aspect » remplacés tant qu'un thème moderne est choisi (ceux de disposition,
   // densité, taille des icônes, info-bulles, restent ceux de l'utilisateur).
-  const LOOK = {
+  const LOOK_BASE = {
     uiOnglets: 'onglets', uiFond: 'uni', uiOmbre: 'douce', uiPapier: 'lisse', uiIcons: 'trait', uiFamille: 'familles',
     uiButtons: 'plats', uiWindows: 'ombre', uiAnim: 'discretes', uiAccueilFond: 'uni', uiArbre: 'sobre',
     uiDefil: 'fines', uiMenus: 'doux', uiControles: 'theme', uiLogo: 'couleurs'
+  };
+  // Thèmes doux : info-bulles aux couleurs du thème, animations souples. Compacts : groupes d'outils sans nom.
+  const LOOKS = {
+    moderne: LOOK_BASE,
+    doux: { ...LOOK_BASE, uiAnim: 'douces' },
+    compact: { ...LOOK_BASE, uiGroupes: 'masques' }
   };
 
   // Sans choix enregistré : thème moderne Standard (voir aussi firstChoice, pour les installations
@@ -110,6 +159,8 @@
   let on = true;
   let variant = 'standard';
   let chosen = false;
+  // Dernière variation choisie dans chaque famille.
+  let last = {};
   // Réglages personnels, par variation : { band, accent, fond, filet, hauteur, police, titres }.
   let custom = {};
   const cleanCustom = (c) => {
@@ -129,6 +180,7 @@
       chosen = true;
       on = !!saved.on;
       if (isVariant(saved.variant)) variant = saved.variant;
+      if (saved.last && typeof saved.last === 'object') for (const [f, id] of Object.entries(saved.last)) if (isVariant(id) && familyOf(id) === f) last[f] = id;
       if (saved.custom && typeof saved.custom === 'object') {
         for (const [id, c] of Object.entries(saved.custom)) if (isVariant(id) && Object.keys(cleanCustom(c)).length) custom[id] = cleanCustom(c);
       }
@@ -159,27 +211,35 @@
 
   function forceLook() {
     if (!on) return;
-    for (const [k, v] of Object.entries(LOOK)) if (root.dataset[k] !== v) root.dataset[k] = v;
+    for (const [k, v] of Object.entries(LOOKS[familyOf(variant)])) if (root.dataset[k] !== v) root.dataset[k] = v;
   }
   // Le thème du logiciel repose ses réglages à chaque changement (mode jour / nuit, thème, aspect) : ceux
   // des thèmes modernes sont remis aussitôt, avant l'affichage.
-  new MutationObserver(forceLook).observe(root, { attributes: true, attributeFilter: Object.keys(LOOK).map((k) => 'data-' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) });
+  new MutationObserver(forceLook).observe(root, { attributes: true, attributeFilter: Object.keys(LOOKS.compact).map((k) => 'data-' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) });
 
   let started = false;
+  let shown = '';
   function apply() {
+    const famille = on ? familyOf(variant) : 'classique';
     if (on) root.dataset.moderne = variant;
     else delete root.dataset.moderne;
+    if (on && famille !== 'moderne') root.dataset.famille = famille;
+    else delete root.dataset.famille;
     paint();
-    if (on) forceLook();
-    else if (started && window.FTCustomize) window.FTCustomize.apply();
+    // (D'une famille à l'autre, les réglages de l'aspect que la nouvelle ne remplace pas sont remis.)
+    if (started && window.FTCustomize && famille !== shown) window.FTCustomize.apply();
+    forceLook();
     started = true;
-    if (window.FTModerneIcones) window.FTModerneIcones.apply(on);
+    shown = famille;
+    if (window.FTModerneIcones) window.FTModerneIcones.apply(on, famille);
+    assistIcon(famille);
     renderChoice();
   }
 
   function save() {
     chosen = true;
     const out = { on, variant };
+    if (Object.keys(last).some((f) => last[f] !== variant)) out.last = last;
     if (Object.keys(custom).length) out.custom = custom;
     try { localStorage.setItem(KEY, JSON.stringify(out)); } catch { /* stockage indisponible */ }
   }
@@ -195,8 +255,17 @@
   function set(value, id) {
     on = !!value;
     if (isVariant(id)) variant = id;
+    if (on && (familyOf(variant) !== 'moderne' || Object.keys(last).length)) last[familyOf(variant)] = variant;
     save();
     apply();
+  }
+
+  // Une famille : sa dernière variation choisie, sinon la première.
+  function setFamily(famille) {
+    if (famille === 'classique') { set(false); return; }
+    if (familyOf(variant) === famille) { set(true); return; }
+    if (!last[familyOf(variant)]) last[familyOf(variant)] = variant;
+    set(true, last[famille] || VARIANTS.find(([id]) => familyOf(id) === famille)[0]);
   }
 
   // ----- Choix dans « Thème du logiciel » -----
@@ -226,7 +295,7 @@
     }
     choice.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-famille]');
-      if (b) set(b.dataset.famille === 'moderne');
+      if (b) setFamily(b.dataset.famille);
     });
     grid.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-variant]');
@@ -243,7 +312,14 @@
   // ----- Personnaliser la variation en cours -----
   const perso = document.getElementById('md-perso');
   const persoTitle = perso && perso.querySelector('.md-perso-title');
-  const DEFAULTS = { hauteur: 'normale', police: 'Inter', titres: 'Inter Tight' };
+  const DEFAULTS = {
+    moderne: { hauteur: 'normale', police: 'Inter', titres: 'Inter Tight' },
+    doux: { police: 'Nunito', titres: 'Nunito' },
+    compact: { police: 'Archivo', titres: 'Archivo' }
+  };
+  // Réglages proposés : ceux du bandeau n'existent que dans les thèmes modernes.
+  const BAND_LABEL = { moderne: 'Bandeau', doux: 'Fond', compact: 'Colonne' };
+  const HIDDEN = { moderne: [], doux: ['fond', 'filet', 'hauteur'], compact: ['filet', 'hauteur'] };
   if (perso) {
     const fields = perso.querySelector('.md-perso-grid');
     const field = (label, k, control) => {
@@ -269,7 +345,7 @@
     const update = (e, store) => {
       const k = e.target.dataset.k;
       if (!k) return;
-      const base = { ...DEFAULTS, ...specOf(variant) };
+      const base = { ...DEFAULTS[familyOf(variant)], ...specOf(variant) };
       const own = { ...(custom[variant] || {}) };
       if (e.target.value === base[k]) delete own[k];
       else own[k] = e.target.value;
@@ -291,8 +367,14 @@
     if (!perso) return;
     const name = (VARIANTS.find(([v]) => v === variant) || VARIANTS[0])[1];
     persoTitle.textContent = `Personnaliser « ${name} »`;
-    const values = { ...DEFAULTS, ...specOf(variant), ...(custom[variant] || {}) };
-    for (const c of perso.querySelectorAll('[data-k]')) if (document.activeElement !== c) c.value = values[c.dataset.k];
+    const famille = familyOf(variant);
+    const values = { ...DEFAULTS[famille], ...specOf(variant), ...(custom[variant] || {}) };
+    for (const c of perso.querySelectorAll('[data-k]')) {
+      const label = c.closest('label');
+      label.hidden = HIDDEN[famille].includes(c.dataset.k);
+      if (c.dataset.k === 'band') label.firstChild.data = BAND_LABEL[famille];
+      if (document.activeElement !== c) c.value = values[c.dataset.k];
+    }
     perso.querySelector('.md-reset').disabled = !custom[variant];
   }
 
@@ -300,9 +382,10 @@
     if (!choice || !panel) return;
     for (const b of grid.querySelectorAll('button[data-variant]')) paintThumb(b.querySelector('.md-prev'), b.dataset.variant);
     renderPerso();
-    for (const b of choice.querySelectorAll('button[data-famille]')) b.setAttribute('aria-pressed', String((b.dataset.famille === 'moderne') === on));
+    for (const b of choice.querySelectorAll('button[data-famille]')) b.setAttribute('aria-pressed', String(b.dataset.famille === (on ? familyOf(variant) : 'classique')));
     for (const b of grid.querySelectorAll('button[data-variant]')) {
       const current = on && b.dataset.variant === variant;
+      b.hidden = familyOf(b.dataset.variant) !== familyOf(variant);
       b.classList.toggle('on', current);
       b.setAttribute('aria-pressed', String(current));
     }
@@ -322,8 +405,7 @@
     b.type = 'button';
     b.id = 'ef-assist';
     b.title = tool.title;
-    const icon = window.FTModerneIcones && window.FTModerneIcones.TOOLS.assist;
-    b.innerHTML = (icon ? `<svg class="ef-ic" viewBox="0 0 20 20" aria-hidden="true">${icon}</svg>` : '') + '<span>Aide au texte</span>';
+    b.innerHTML = '<svg class="ef-ic" viewBox="0 0 20 20" aria-hidden="true"></svg><span>Aide au texte</span>';
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', () => tool.click());
     const sync = () => b.setAttribute('aria-pressed', String(tool.classList.contains('on')));
@@ -357,16 +439,25 @@
     });
   } else if (iconGroup) iconGroup.hidden = true;
 
+  // (Icône de ce bouton : celle du jeu de la famille.)
+  function assistIcon(famille) {
+    const svg = document.querySelector('#ef-assist > svg');
+    const jeu = window.FTModerneIcones && window.FTModerneIcones.JEUX[famille];
+    if (svg && jeu) svg.innerHTML = jeu.TOOLS.assist;
+  }
+
   apply();
   window.FTModerne = {
     set,
     get: () => on,
     variant: () => variant,
-    variants: () => VARIANTS.map(([id, name]) => ({ id, name })),
+    famille: () => (on ? familyOf(variant) : 'classique'),
+    setFamily,
+    variants: () => VARIANTS.map(([id, name]) => ({ id, name, famille: familyOf(id) })),
     // Réglages personnels de la variation en cours ({} si aucun).
     custom: () => ({ ...(custom[variant] || {}) }),
     firstChoice,
     // Après le démarrage (app.js) : les icônes des outils posés entre-temps.
-    refresh() { if (on && window.FTModerneIcones) window.FTModerneIcones.apply(true); }
+    refresh() { if (on && window.FTModerneIcones) window.FTModerneIcones.apply(true, familyOf(variant)); }
   };
 })();
