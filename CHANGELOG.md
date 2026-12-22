@@ -12,6 +12,9 @@ nom. Le détail de chaque version publiée figure sur la
   - thèmes compacts (Sapin, Encre, Prune, Tomate, Acier, Craie) : colonne de couleur, barres d'outils plus
     basses, icônes pleines colorées par famille d'outils.
 - Chaque variation existe en modes jour, crépuscule et nuit ; ses couleurs et ses polices se personnalisent.
+- Thèmes modernes : nouvelle série d'icônes « Biseau » (contours à un angle coupé, barres taillées en oblique,
+  touche pleine de la couleur du thème) ; les icônes précédentes, « Filaire », restent au choix dans Thème du
+  logiciel > Icônes des outils.
 
 ## 2.6 « Pachino » — décembre 2026
 
