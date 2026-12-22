@@ -597,3 +597,18 @@
 :root[data-famille] :is(#toolbar, #toolbar2, .tb-side).tb-vertical .tb-group ~ .tb-group:not([hidden]) { background: linear-gradient(var(--ef-line), var(--ef-line)) 50% 0 / 60% 1px no-repeat; padding-top: 8px; }
 :root[data-famille] :is(#toolbar, #toolbar2, .tb-side) :is(#quotes-switch) { background: none; }
 :root[data-famille] :is(#toolbar, #toolbar2, .tb-side) .tb-group[data-caption]::after { font: 500 calc(10.5px * var(--ui-scale)) / 1.2 var(--ef-fu); text-transform: none; letter-spacing: 0; padding-left: 0; background: none; }
+
+/* ---------- Icônes « Biseau » des thèmes modernes (moderne-biseau.js) ---------- */
+:root[data-icones="biseau"] svg.ef-ic:not(.brand-logo, [data-trait="moderne"]) { stroke-width: 1.8; }
+:root[data-icones="biseau"] :is(#toolbar, #toolbar2, .tb-side, .tb-ghost, .palette-icon, #view-tabs, #theme-toggle, #custom-dialog) svg.ef-ic:not([data-trait="moderne"]) { stroke-width: 1.8; stroke-linecap: butt; stroke-linejoin: miter; }
+:root[data-moderne] svg.ef-ic .k { stroke-width: 2.1; }
+:root[data-moderne] svg.ef-ic .kk { stroke-width: 3; }
+:root[data-moderne] svg.ef-ic .fin { stroke-width: 1.3; }
+#custom-dialog .md-jeux { display: flex; margin: 14px 0 0; }
+#custom-dialog .md-jeux button svg { width: 18px; height: 18px; }
+#custom-dialog .md-jeux button svg:last-of-type { margin-right: 4px; }
+#custom-dialog .md-jeux svg .a { stroke: var(--ef-red); }
+#custom-dialog .md-jeux svg .fa { fill: var(--ef-red); }
+:root[data-icones="biseau"] #view-tabs :is(#tab-document, #tab-mindmap, #tab-timeline, #palette-btn, #sidemode-switch, #mathmode-switch) svg.ef-ic .a { stroke: var(--ef-band-acc); }
+:root[data-icones="biseau"] #view-tabs :is(#tab-document, #tab-mindmap, #tab-timeline, #palette-btn, #sidemode-switch, #mathmode-switch) svg.ef-ic .fa { fill: var(--ef-band-acc); }
+:root[data-icones="biseau"] #view-tabs #mathmode-switch button[aria-pressed="true"] svg.ef-ic .a { stroke: currentColor; }

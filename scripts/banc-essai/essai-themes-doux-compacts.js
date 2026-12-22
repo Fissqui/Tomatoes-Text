@@ -16,13 +16,13 @@ module.exports = async ({ page }) => {
     const J = window.FTModerneIcones.JEUX;
     return Object.fromEntries(Object.entries(J).map(([k, s]) => [k, { tools: Object.keys(s.TOOLS).sort(), others: s.OTHERS.map(([q]) => q).sort(), modes: Object.keys(s.MODES).sort(), logo: s.LOGO, distinct: new Set(Object.values(s.TOOLS)).size }]));
   });
-  assert.deepStrictEqual(Object.keys(sets).sort(), ['compact', 'doux', 'moderne']);
-  for (const k of ['doux', 'compact']) {
+  assert.deepStrictEqual(Object.keys(sets).sort(), ['biseau', 'compact', 'doux', 'moderne']);
+  for (const k of ['biseau', 'doux', 'compact']) {
     for (const part of ['tools', 'others', 'modes']) assert.deepStrictEqual(sets[k][part], sets.moderne[part], `${k} : ${part}`);
     assert.strictEqual(sets[k].distinct, sets[k].tools.length, `${k} : un dessin par outil`);
-    assert(sets[k].logo && sets[k].logo !== sets.moderne.logo, `${k} : logo`);
+    assert(sets[k].logo && (k === 'biseau') === (sets[k].logo === sets.moderne.logo), `${k} : logo`);
   }
-  console.log('  OK  trois jeux d\'icônes complets');
+  console.log('  OK  quatre jeux d\'icônes complets');
 
   // choix de la famille, dernière variation de chacune
   await v(() => window.FTCustomize.open());

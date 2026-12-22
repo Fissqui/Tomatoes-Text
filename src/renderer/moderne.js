@@ -1,6 +1,6 @@
 // Thèmes de l'interface dessinés pour elle, en trois familles : modernes, doux et compacts.
 // Modernes : bandeau en haut, onglet actif souligné, gris clair, angles droits, Inter et
-// Inter Tight, jeu d'icônes au trait (moderne-icones.js). Doux (doux.css) : panneaux arrondis posés sur un fond
+// Inter Tight, icônes au choix (Biseau, moderne-biseau.js ; Filaire, moderne-icones.js). Doux (doux.css) : panneaux arrondis posés sur un fond
 // teinté, Nunito, icônes à deux tons. Compacts (compact.css) : colonne de couleur sur toute la hauteur, outils
 // sur des lignes serrées, Archivo, icônes pleines. Les icônes de ces deux familles : moderne-jeux.js. Choix dans
 // Affichage > Thème du logiciel… : une de ces familles, avec ses variations, ou « Thèmes classiques » (thème
@@ -161,6 +161,10 @@
   let chosen = false;
   // Dernière variation choisie dans chaque famille.
   let last = {};
+  // Icônes des outils dans les thèmes modernes : « biseau » (moderne-biseau.js) ou « moderne » (les filaires).
+  const ICONES = ['biseau', 'moderne'];
+  let icones = 'biseau';
+  const jeuOf = (famille) => (famille === 'moderne' ? icones : famille);
   // Réglages personnels, par variation : { band, accent, fond, filet, hauteur, police, titres }.
   let custom = {};
   const cleanCustom = (c) => {
@@ -180,6 +184,7 @@
       chosen = true;
       on = !!saved.on;
       if (isVariant(saved.variant)) variant = saved.variant;
+      if (ICONES.includes(saved.icones)) icones = saved.icones;
       if (saved.last && typeof saved.last === 'object') for (const [f, id] of Object.entries(saved.last)) if (isVariant(id) && familyOf(id) === f) last[f] = id;
       if (saved.custom && typeof saved.custom === 'object') {
         for (const [id, c] of Object.entries(saved.custom)) if (isVariant(id) && Object.keys(cleanCustom(c)).length) custom[id] = cleanCustom(c);
@@ -225,13 +230,15 @@
     else delete root.dataset.moderne;
     if (on && famille !== 'moderne') root.dataset.famille = famille;
     else delete root.dataset.famille;
+    if (on) root.dataset.icones = jeuOf(famille);
+    else delete root.dataset.icones;
     paint();
     // (D'une famille à l'autre, les réglages de l'aspect que la nouvelle ne remplace pas sont remis.)
     if (started && window.FTCustomize && famille !== shown) window.FTCustomize.apply();
     forceLook();
     started = true;
     shown = famille;
-    if (window.FTModerneIcones) window.FTModerneIcones.apply(on, famille);
+    if (window.FTModerneIcones) window.FTModerneIcones.apply(on, jeuOf(famille));
     assistIcon(famille);
     renderChoice();
   }
@@ -240,6 +247,7 @@
     chosen = true;
     const out = { on, variant };
     if (Object.keys(last).some((f) => last[f] !== variant)) out.last = last;
+    if (icones !== 'biseau') out.icones = icones;
     if (Object.keys(custom).length) out.custom = custom;
     try { localStorage.setItem(KEY, JSON.stringify(out)); } catch { /* stockage indisponible */ }
   }
@@ -256,6 +264,13 @@
     on = !!value;
     if (isVariant(id)) variant = id;
     if (on && (familyOf(variant) !== 'moderne' || Object.keys(last).length)) last[familyOf(variant)] = variant;
+    save();
+    apply();
+  }
+
+  function setIcones(jeu) {
+    if (!ICONES.includes(jeu)) return;
+    icones = jeu;
     save();
     apply();
   }
@@ -307,6 +322,19 @@
       const target = on ? grid.querySelector('.theme-card.on') : dialog.querySelector('.styles-tabs button.on');
       if (target) target.focus({ preventScroll: true });
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  }
+
+  // ----- Icônes des outils (thèmes modernes) : chaque bouton montre trois dessins de son jeu -----
+  const jeux = dialog && dialog.querySelector('.md-jeux');
+  if (jeux && window.FTModerneIcones) {
+    for (const b of jeux.querySelectorAll('button[data-jeu]')) {
+      const set = window.FTModerneIcones.JEUX[b.dataset.jeu];
+      if (set) b.insertAdjacentHTML('afterbegin', ['table', 'image', 'highlight'].map((k) => `<svg class="ef-ic" data-trait="${b.dataset.jeu}" viewBox="0 0 20 20" aria-hidden="true">${set.TOOLS[k]}</svg>`).join(''));
+    }
+    jeux.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-jeu]');
+      if (b) setIcones(b.dataset.jeu);
+    });
   }
 
   // ----- Personnaliser la variation en cours -----
@@ -390,6 +418,10 @@
       b.setAttribute('aria-pressed', String(current));
     }
     panel.hidden = !on;
+    if (jeux) {
+      jeux.hidden = familyOf(variant) !== 'moderne';
+      for (const b of jeux.querySelectorAll('button[data-jeu]')) b.setAttribute('aria-pressed', String(b.dataset.jeu === icones));
+    }
     // Les onglets des thèmes classiques laissent la place aux variations.
     for (const el of [dialog.querySelector('.styles-tabs'), document.getElementById('custom-panel')]) if (el) el.classList.toggle('md-hidden', on);
   }
@@ -424,7 +456,7 @@
   }
 
   // ----- Icône du logiciel (fenêtre, raccourcis du Bureau, du menu Démarrer et de la barre des tâches) -----
-  const iconGroup = dialog && dialog.querySelector('.md-icone');
+  const iconGroup = dialog && dialog.querySelector('.modal-actions .md-icone');
   const api = window.frameText;
   if (iconGroup && api && api.appIcon && api.setAppIcon) {
     const show = (choice) => {
@@ -442,7 +474,7 @@
   // (Icône de ce bouton : celle du jeu de la famille.)
   function assistIcon(famille) {
     const svg = document.querySelector('#ef-assist > svg');
-    const jeu = window.FTModerneIcones && window.FTModerneIcones.JEUX[famille];
+    const jeu = window.FTModerneIcones && window.FTModerneIcones.JEUX[jeuOf(famille)];
     if (svg && jeu) svg.innerHTML = jeu.TOOLS.assist;
   }
 
@@ -453,11 +485,14 @@
     variant: () => variant,
     famille: () => (on ? familyOf(variant) : 'classique'),
     setFamily,
+    // Icônes des outils des thèmes modernes : « biseau » ou « moderne » (filaires).
+    icones: () => icones,
+    setIcones,
     variants: () => VARIANTS.map(([id, name]) => ({ id, name, famille: familyOf(id) })),
     // Réglages personnels de la variation en cours ({} si aucun).
     custom: () => ({ ...(custom[variant] || {}) }),
     firstChoice,
     // Après le démarrage (app.js) : les icônes des outils posés entre-temps.
-    refresh() { if (on && window.FTModerneIcones) window.FTModerneIcones.apply(true, familyOf(variant)); }
+    refresh() { if (on && window.FTModerneIcones) window.FTModerneIcones.apply(true, jeuOf(familyOf(variant))); }
   };
 })();

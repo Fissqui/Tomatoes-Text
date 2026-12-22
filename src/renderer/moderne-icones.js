@@ -1,5 +1,5 @@
-// Jeu d'icônes et logo des thèmes modernes de l'interface (moderne.js) ; ceux des thèmes doux et compacts, dans
-// moderne-jeux.js, s'ajoutent à JEUX. Grille de 20, trait de 1,6, angles
+// Premier jeu d'icônes (« Filaire ») et logo des thèmes modernes de l'interface (moderne.js) ; le second,
+// « Biseau » (moderne-biseau.js), et ceux des thèmes doux et compacts (moderne-jeux.js) s'ajoutent à JEUX. Grille de 20, trait de 1,6, angles
 // droits, encre et une seule touche de la couleur d'accent. Posés à la place des dessins d'origine tant qu'un
 // thème moderne est choisi, puis ceux d'origine sont remis. Chargé avant moderne.js, qui appelle
 // FTModerneIcones.apply().
@@ -89,11 +89,11 @@
   // build/icon-moderne.svg (icône du logiciel, scripts/icone-logiciel.js).
   const LOGO = '<rect width="512" height="512" rx="80" fill="#c8102e"/><path fill="#fff" d="M68 96h224v56H68zM152 152h56v126l-56 84zM377.33 72h64L196 440h-64z"/>';
 
-  // Jeux d'icônes, par famille de thèmes.
+  // Jeux d'icônes, par nom.
   const JEUX = { moderne: { TOOLS, OTHERS, MODES, LOGO } };
   const saved = new WeakMap();
   let on = false;
-  let jeu = 'moderne';
+  let jeu = 'biseau';
 
   function put(svg, inner, viewBox) {
     if (!svg) return;
@@ -127,9 +127,9 @@
     else if (svg.dataset.jeu !== jeu && drawing) { put(svg, drawing); svg.dataset.jeu = jeu; }
   }
 
-  function apply(value, famille) {
+  function apply(value, nom) {
     on = !!value;
-    jeu = JEUX[famille] ? famille : 'moderne';
+    jeu = JEUX[nom] ? nom : 'moderne';
     const set = JEUX[jeu];
     const targets = [];
     for (const el of document.querySelectorAll('[data-tb]')) {
