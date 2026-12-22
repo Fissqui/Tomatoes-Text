@@ -4,6 +4,15 @@ Chaque version majeure porte le nom d'une variété de tomate ; ses versions cor
 nom. Le détail de chaque version publiée figure sur la
 [page des versions](https://github.com/Fissqui/Tomatoes-Text/releases).
 
+## 2.7 « Camone » — décembre 2026
+
+- Deux nouveaux types de thèmes du logiciel, au choix dans Thème du logiciel, chacun avec son jeu d'icônes :
+  - thèmes doux (Ciel, Sauge, Pêche, Lilas, Rose, Brume) : fond teinté, panneaux blancs arrondis, icônes au
+    trait relevées de la couleur du thème ;
+  - thèmes compacts (Sapin, Encre, Prune, Tomate, Acier, Craie) : colonne de couleur, barres d'outils plus
+    basses, icônes pleines colorées par famille d'outils.
+- Chaque variation existe en modes jour, crépuscule et nuit ; ses couleurs et ses polices se personnalisent.
+
 ## 2.6 « Pachino » — décembre 2026
 
 - Outil Graphiques, à côté de l'outil Schéma : courbes, aires, colonnes, barres, graphique combiné, histogramme,

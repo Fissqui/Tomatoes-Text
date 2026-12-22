@@ -67,7 +67,7 @@ ligne nécessaire.
 
 **Apparence**
 - Modes jour, crépuscule et nuit ; seize thèmes classiques du logiciel, de nombreux réglages d'aspect, et
-  des thèmes modernes (Standard, Clair, Rouge, Marine).
+  des thèmes modernes, doux et compacts, avec leurs jeux d'icônes et leurs variations de couleurs.
 - Mode lecture, double page, mode concentration, zoom de 25 à 300 %.
 
 ![Six des thèmes du logiciel](docs/captures/themes.png)
