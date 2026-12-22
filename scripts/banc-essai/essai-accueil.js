@@ -138,7 +138,7 @@ module.exports = async ({ page, electron }) => {
   await page.click('#wl-list .wl-doc >> text=Journal');
   await page.waitForTimeout(500);
   assert(await shown());
-  assert.match(await page.textContent('#wl-msg'), /^« Journal » est introuvable\. Il a été retiré de la liste\.$/);
+  assert.match(await page.textContent('#wl-msg'), /^« Journal » est introuvable\. Il a été retiré de la liste\.$/);
   assert(!(await cards()).some((c) => c.title === 'Journal'));
   ok('récent introuvable : message et retrait de la liste');
 

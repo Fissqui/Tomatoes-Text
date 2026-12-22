@@ -108,6 +108,22 @@
     },
     props: { decorations: (state) => KEY.getState(state) }
   }));
+  // Dernière modification du texte (annulation comprise) : une image fixée sur la page qui change d'accroche à
+  // cause d'elle fait partie de la même étape d'annulation (attached). À part, « Annuler » laissait l'image fixée,
+  // ou en faisait revenir deux.
+  const LAST = new PluginKey('ft-images-derniere');
+  M.addPlugin(new Plugin({
+    key: LAST,
+    state: {
+      init: () => null,
+      apply: (tr, last) => (tr.docChanged && !tr.getMeta(FIX) ? tr.getMeta('appendedTransaction') || tr : last)
+    }
+  }));
+  function attached(tr) {
+    const last = LAST.getState(view.state);
+    tr.setMeta(FIX, true);
+    return last ? tr.setMeta('appendedTransaction', last) : tr.setMeta('addToHistory', false);
+  }
   function setDecos() {
     const doc = view.state.doc;
     const decos = [];
@@ -139,21 +155,34 @@
   function shownTops() {
     const out = [];
     for (const el of mount.children) {
-      if (el.hasAttribute('data-pm-far') || !el.pmViewDesc || !el.pmViewDesc.node || el.classList.contains('ft-footnotes')) continue;
+      if (el.hasAttribute('data-pm-far') || !el.pmViewDesc || !el.pmViewDesc.node || el.classList.contains('ft-footnotes') || isAside(el)) continue;
       out.push(el);
     }
     return out;
   }
-  // Paragraphe sous la hauteur y (écran), en descendant dans les listes, encadrés, zones en colonnes.
-  function textAt(y, x) {
-    const tops = shownTops();
+  // Objet du premier niveau hors du fil du texte : à côté du texte, devant ou derrière lui (zone de texte).
+  const isAside = (el) => /^(gauche|droite|devant|derriere)$/.test(el.dataset.wrap || '') && !el.hasAttribute('data-seul');
+  // Encadré à côté du texte ou zone de texte sous le pointeur (écran) : on y pose un objet en le visant lui-même.
+  function asideAt(x, y) {
+    let best = null;
+    for (const el of mount.children) {
+      if (el.tagName !== 'BLOCKQUOTE' || !isAside(el) || el.hasAttribute('data-pm-far')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) best = el;
+    }
+    return best;
+  }
+  // Paragraphe sous la hauteur y (écran), en descendant dans les listes, encadrés, zones en colonnes. (aside :
+  // encadré hors du fil du texte où chercher, voir asideAt.)
+  function textAt(y, x, aside) {
+    const tops = aside ? [aside] : shownTops();
     let host = null;
     for (const el of tops) {
       const r = el.getBoundingClientRect();
       if (r.height === 0) continue;
       // (Entre deux blocs — marge, passage d'une page à l'autre — : au début du bloc qui suit.)
-      if (y < r.top) { host = { el, before: true }; break; }
-      host = { el, before: y > r.bottom ? 'after' : false };
+      if (y < r.top && !aside) { host = { el, before: true }; break; }
+      host = { el, before: y > r.bottom && !aside ? 'after' : false };
       if (y <= r.bottom) break;
     }
     if (!host) return null;
@@ -167,8 +196,8 @@
       if (!anchorable(el) || el.closest('table')) continue;
       const r = el.getBoundingClientRect();
       if (!r.height) continue;
-      if (y >= r.top - 1 && y <= r.bottom + 1) {
-        const d = x === undefined ? 0 : x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      if (aside || (y >= r.top - 1 && y <= r.bottom + 1)) {
+        const d = (x === undefined ? 0 : x < r.left ? r.left - x : x > r.right ? x - r.right : 0) + (aside ? 1000 * Math.max(0, r.top - y, y - r.bottom) : 0);
         if (!best || d < best.d) best = { el, d };
       }
     }
@@ -273,14 +302,19 @@
   }
   // Bloc inséré à pos, ou au plus près où un bloc peut aller.
   function insertAt(tr, pos, block) {
-    const $p = tr.doc.resolve(pos);
-    for (let d = $p.depth; d >= 0; d--) {
-      const at = d === $p.depth ? pos : $p.after(d + 1);
+    const fits = ($a) => $a.parent.canReplaceWith($a.index(), $a.index(), block.type);
+    for (let at = pos; ; ) {
       const $a = tr.doc.resolve(at);
-      if ($a.parent.canReplaceWith($a.index(), $a.index(), block.type)) {
-        tr.insert(at, block);
-        return at;
+      // (Au début d'une puce : à la fin de la puce d'avant, ou au-dessus de la liste pour la première.)
+      const last = $a.nodeBefore && $a.nodeBefore.type === N.list_item ? at - 1 : null;
+      if (!fits($a) && last !== null && fits(tr.doc.resolve(last))) at = last;
+      else if (!fits($a)) {
+        if (!$a.depth) break;
+        at = $a.parentOffset === 0 ? $a.before() : $a.after();
+        continue;
       }
+      tr.insert(at, block);
+      return at;
     }
     const end = tr.doc.content.size;
     tr.insert(end, block);
@@ -291,7 +325,7 @@
     const node = tr.doc.nodeAt(pos);
     const end = pos + node.nodeSize;
     const next = tr.doc.resolve(end).nodeAfter;
-    if (!next || !next.isTextblock) tr.insert(end, emptyPara());
+    if (!next || !(next.isTextblock || next.type === N.bullet_list || next.type === N.ordered_list)) tr.insert(end, emptyPara());
   }
 
   // Attributs d'une image qui passe en déplacement par ligne / libre.
@@ -352,7 +386,8 @@
   function settle(want) {
     for (let pass = 0; pass < 2; pass++) {
       const cur = selectedImage();
-      if (!cur || !cur.dom) return;
+      if (!cur || !cur.dom || (layerOf(cur.a) === 'niveau' && cur.dom.hasAttribute('data-pm-out'))) return;
+      V().unwedge(cur.dom);
       const r = cur.dom.getBoundingClientRect();
       const k = zoom();
       const dx = (want.left - r.left) / k;
@@ -553,7 +588,7 @@
     if (JSON.stringify(o) === JSON.stringify(a)) return;
     const tr = view.state.tr.setNodeMarkup(cur.pos, null, { ...cur.node.attrs, a: o });
     tr.setSelection(NodeSelection.create(tr.doc, cur.pos));
-    view.dispatch(tr);
+    view.dispatch(joined(tr));
   }
 
   // ----- Insertion -----
@@ -571,7 +606,7 @@
     let tr = view.state.tr;
     let pos = null;
     if (at) {
-      const spot = bare(() => aimFree(at.x, at.y, at.x, at.y, null));
+      const spot = bare(() => aimFree(at.x, at.y, at.x, at.y, null, at));
       if (spot && spot.kind === 'line') {
         a = freeAttrs(a, spot.side);
         if (spot.mx) a = withStyle(a, '--mx', spot.mx + '%');
@@ -634,10 +669,12 @@
   // ----- Viser un endroit du texte (déplacement à la souris, dépôt d'un fichier) -----
 
   // Libre : la ligne du haut de l'image, le côté, l'écart avec le bord. x, y : coin haut gauche de l'image
-  // (écran) ; px, py : pointeur. Renvoie { kind: 'line', pos, top, side, mx, dy, tb } ou { kind: 'end', … }.
-  function aimFree(x, y, px, py, size) {
+  // (écran) ; px, py : point visé ; at : pointeur ({ x, y }, facultatif). Renvoie { kind: 'line', pos, top, side, mx, dy, tb } ou { kind: 'end', … }.
+  function aimFree(x, y, px, py, size, at) {
     const w = size ? size.w : 0;
-    const h = textAt(y + 2, px);
+    // (Dans un encadré hors du fil du texte : seulement s'il est visé et assez large.)
+    const box = at ? asideAt(at.x, at.y) : null;
+    const h = textAt(y + 2, px, box && box.getBoundingClientRect().width >= w ? box : null);
     const bottom = textBottom();
     if (!h || h.after || y > bottom) {
       // Sous le texte : des lignes vides jusque-là.
@@ -656,22 +693,46 @@
         if (anchorable(el)) tb = el;
         else if (!el.matches('table, .ft-image, pre, .ft-toc, .ft-lof, .ft-index, .ft-cover')) tb = [...el.querySelectorAll(TEXTS)].find((e) => anchorable(e) && !e.closest('table')) || null;
       }
-      if (!tb) return { kind: 'end', top: bottom, y, ...side(x, w, textColumn()), col: textColumn() };
+      if (!tb && !aboveObject(h, y)) return { kind: 'end', top: bottom, y, ...side(x, w, textColumn()), col: textColumn() };
     }
-    const l = lineAt(tb, Math.max(y + 2, tb.getBoundingClientRect().top));
+    const l = tb ? lineAt(tb, Math.max(y + 2, tb.getBoundingClientRect().top)) : null;
     if (!h.inside) {
       // (Bas de page laissé blanc, ou tableau, objet… sans paragraphe après lui sur cette page : une ligne
       // vide est créée sur la page visée, sinon l'image partirait à la page suivante.)
-      const gap = gapAt(h, y, l.top, tb);
+      const gap = (l && gapAt(h, y, l.top, tb)) || aboveObject(h, y);
       if (gap) {
         const col = textColumn();
-        const sd = side(x, w, col);
-        return { kind: 'gap', pos: gap.pos, top: gap.top, side: sd.side, mx: sd.mx, dy: Math.max(0, (y - gap.top) / zoom()), col };
+        const sd = side(x, w, col, y, gap.pos);
+        return { kind: 'gap', pos: gap.pos, top: gap.top, side: sd.side, mx: sd.mx, next: sd.next, dy: gap.flush ? 0 : Math.max(0, (y - gap.top) / zoom()), col };
       }
     }
-    const col = column(tb);
-    const sd = side(x, w, col);
-    return { kind: 'line', pos: l.pos, top: l.top, side: sd.side, mx: sd.mx, dy: Math.max(0, (y - l.top) / zoom()), tb, col };
+    // (Tableau, encadré : posé au premier niveau du texte, même visé sur les lignes d'une citation étroite.)
+    const col = size && size.top ? textColumn() : column(tb);
+    const sd = side(x, w, col, y, l.pos);
+    return { kind: 'line', pos: l.pos, top: l.top, side: sd.side, mx: sd.mx, next: sd.next, dy: Math.max(0, (y - l.top) / zoom()), tb, col };
+  }
+  // Place libre à la hauteur limit au plus, sur la page dont le texte commence en ct : quand elle tombe sur un
+  // tableau ou une image, l'accroche serait après lui, trop bas ; c'est alors la dernière ligne avant lui.
+  function aimWithin(left, limit, size, ct) {
+    let spot = aimFree(left, limit, left + 2, limit + 2, size);
+    let y = limit;
+    for (let i = 0; i < 12 && spot && spot.kind === 'line' && spot.top > limit + 2; i++) {
+      const h = textAt(y + 2, left + 2);
+      const block = h && h.top ? h.top.getBoundingClientRect() : null;
+      // (Paragraphe commencé à la page d'avant : sa première ligne sur cette page.)
+      let top = !block ? y : block.top - 3 < ct && block.bottom > ct ? ct : block.top - 3;
+      // (Entre deux blocs, et c'est celui d'après qui a été pris : la dernière ligne de celui d'avant.)
+      if (block && top >= y) {
+        const list = shownTops();
+        const prev = list[list.indexOf(h.top) - 1];
+        if (prev) top = prev.getBoundingClientRect().bottom - 3;
+      }
+      if (top >= y || top < ct) return null;
+      y = top;
+      spot = aimFree(left, y, left + 2, y + 2, size);
+      if (spot && spot.kind === 'line') spot.dy = 0;
+    }
+    return spot;
   }
   // Hauteur y où il n'y a rien : bas de page laissé blanc (la suite commence à la page suivante, à la hauteur
   // at), ou espace vide entre deux blocs, plus haut qu'une ligne et demie. Une ligne vide y sera créée pour
@@ -690,18 +751,66 @@
     if (h.before !== true || at - y <= 1.5 * lineHeight(tb)) return null;
     return { pos: prev.pmViewDesc.posAfter, top: pb };
   }
-  function side(x, w, col) {
+  // Objet lâché sur la moitié haute d'un tableau, d'une image ou d'un schéma par ligne : juste avant lui (dans la
+  // moitié basse, après lui). Renvoie { pos, top, flush }, ou null.
+  function aboveObject(h, y) {
+    if (h.before === true || !h.top || !h.top.pmViewDesc || !h.top.pmViewDesc.node || h.top.querySelector(TEXTS) && !h.top.matches('table')) return null;
+    const r = h.top.getBoundingClientRect();
+    if (y - r.top >= r.bottom - y) return null;
+    const pos = h.top.pmViewDesc.posBefore;
+    return pos ? { pos, top: r.top, flush: true } : null;
+  }
+  // Côté et écart avec le bord. (y, pos : hauteur et place visées, facultatives. Un objet déjà là, à cette hauteur
+  // et du même côté : l'écart se compte depuis lui, comme le navigateur le fait ; et il est réduit s'il le faut
+  // pour que les deux tiennent côte à côte — sinon l'image passerait sous l'autre, loin de la place visée.)
+  function side(x, w, col, y, pos) {
     const sd = x + w / 2 <= col.left + col.width / 2 ? 'gauche' : 'droite';
     let gap = sd === 'gauche' ? x - col.left : col.right - (x + w);
     gap = Math.max(0, Math.min(col.width - w, gap));
+    let next = false;
+    if (y !== undefined && w) {
+      const near = besideAt(y, pos, col);
+      next = near[sd] > 0;
+      if (near.gauche || near.droite) {
+        const free = col.width - near.gauche - near.droite - w - 1.6 * 16 * zoom() - 1;
+        // (Même collé, il ne tient pas à côté : il passera sous l'autre, à l'écart voulu.)
+        if (free >= 0) gap = Math.max(0, Math.min(gap - near[sd], free));
+      }
+    }
     if (gap < EDGE) gap = 0;
-    return { side: sd, mx: gap ? round1((gap / col.width) * 100) : 0 };
+    return { side: sd, mx: gap ? round1((gap / col.width) * 100) : 0, next };
+  }
+  // Largeur prise de chaque côté du texte, à la hauteur y, par les objets placés avant pos (px écran), et haut du
+  // premier d'entre eux.
+  function besideAt(y, pos, col) {
+    const out = { gauche: 0, droite: 0, top: null };
+    const k = zoom();
+    for (const el of mount.querySelectorAll('[data-wrap="gauche"], [data-wrap="droite"]')) {
+      if (el.closest('[data-pm-far], .ft-pg-gap')) continue;
+      const r = el.getBoundingClientRect();
+      // (Commencé un peu plus bas : un objet placé après lui dans le texte ne monte pas au-dessus de lui.)
+      if (!r.height || r.top > y + 24 * k || r.bottom + marginsOf(el).mb * k <= y || r.right <= col.left || r.left >= col.right) continue;
+      const p = posOfDom(el);
+      if (p === null || p >= pos) continue;
+      if (el.dataset.wrap === 'gauche') out.gauche = Math.max(out.gauche, r.right + 1.6 * 16 * k - col.left);
+      else out.droite = Math.max(out.droite, col.right - r.left + 1.6 * 16 * k);
+      out.top = Math.min(r.top, out.top === null ? r.top : out.top);
+    }
+    return out;
+  }
+  // Objets déjà placés à la hauteur de cette place et qui n'y laissent pas la largeur w : haut du premier (écran), ou null.
+  function blockedBy(spot, w) {
+    const near = besideAt(spot.top, spot.pos, spot.col);
+    return near.top !== null && near.gauche + near.droite + w > spot.col.width + 1 ? near.top : null;
   }
   // Par ligne : entre deux paragraphes ou entre deux lignes. y : pointeur (écran). Renvoie { pos, kind:
   // 'block' (entre deux blocs) | 'split' (dans un paragraphe) | 'fill' (sous la fin du texte : lignes vides
   // jusque-là), y (écran : où l'image commencera), el } ou null. Mesuré sur le texte tel qu'il est affiché.
-  function aimLine(y, x) {
-    const h = textAt(y, x);
+  // (box : un tableau, un encadré ne va pas dans un encadré à côté du texte. Si celui-ci est affiché à la page qui suit sa
+  // place dans le texte, avant ou après lui serait sur la page d'avant : c'est le texte à la hauteur du pointeur qui compte.)
+  function aimLine(y, x, box) {
+    const aside = asideAt(x, y);
+    const h = textAt(y, x, box && aside && aside.hasAttribute('data-pm-out') ? null : aside);
     if (!h) return null;
     if (h.after) {
       // Sous le texte : après le dernier bloc, ou plus bas (lignes vides créées jusqu'au pointeur).
@@ -713,7 +822,7 @@
     if (h.before === true) {
       // Entre deux blocs (marge, bas de page laissé blanc, passage à la page suivante) : entre les deux,
       // repère au plus près du pointeur.
-      const prev = h.top.previousElementSibling;
+      const prev = prevBlock(h.top);
       const pb = prev && prev.pmViewDesc ? prev.getBoundingClientRect().bottom : null;
       const nt = h.top.getBoundingClientRect().top;
       // (Interface avancée : sur la page du pointeur — bas de page laissé blanc : à la fin de cette page.)
@@ -760,7 +869,7 @@
     if (!h) return null;
     if (h.after) return { pos: h.top.pmViewDesc.posAfter, kind: 'block', y: h.top.getBoundingClientRect().bottom };
     if (h.before === true) {
-      const prev = h.top.previousElementSibling;
+      const prev = prevBlock(h.top);
       return { pos: h.top.pmViewDesc.posBefore, kind: 'block', y: prev && prev.pmViewDesc ? prev.getBoundingClientRect().bottom : h.top.getBoundingClientRect().top };
     }
     const top = h.top;
@@ -801,21 +910,40 @@
   // Hauteur y (écran) → px depuis le haut de la zone d'écriture, sans zoom ; et inversement.
   const toDoc = (y) => (y - mount.getBoundingClientRect().top) / zoom();
   const toScreen = (y) => mount.getBoundingClientRect().top + y * zoom();
-  // Page d'une hauteur (écran) et sa zone de texte (écran) : { page, ct, cb }.
+  // Page d'une hauteur (écran) et sa zone de texte (écran) : { page, ct, cb, low } (low : au-dessus de ses notes).
   // (cb : un peu au-dessus du bas, pour qu'une image posée juste au bas tienne sans arrondi qui la reporte.)
   const SAFE = 3;
+  // (Dans la marge du haut d'une page : cette page, et non celle d'avant.)
   function frameAt(y) {
-    const p = V().pageOfY(toDoc(y));
-    const f = V().pageFrame(p);
-    return { page: p, ct: toScreen(f.ct), cb: toScreen(f.cb) - SAFE };
+    const d = toDoc(y);
+    let p = V().pageOfY(d);
+    let f = V().pageFrame(p);
+    if (d > f.cb && paged()) {
+      const g = V().pageFrame(p + 1);
+      if (g.ct > f.cb && d > (f.cb + g.ct) / 2) { p++; f = g; }
+    }
+    return { page: p, ct: toScreen(f.ct), cb: toScreen(f.cb) - SAFE, low: toScreen(f.cb - f.foot) - SAFE };
+  }
+  // Marges propres d'un objet (px, sans zoom) : sans la marge que le moteur donne au premier objet d'une page
+  // pour l'y faire passer, et, affiché sur une autre page que sa ligne, celles qu'il a à sa place.
+  function marginsOf(dom, cs) {
+    const m = (dom.hasAttribute('data-pm-out') || dom.hasAttribute('data-pm-sp')) && V().objectMargins ? V().objectMargins(dom) : null;
+    if (m) return m;
+    const st = cs || getComputedStyle(dom);
+    return { mt: parseFloat(st.marginTop) || 0, mb: parseFloat(st.marginBottom) || 0 };
+  }
+  // Bloc du texte affiché avant el (sans les coupures de page, ni les objets à côté, devant ou derrière le texte).
+  function prevBlock(el) {
+    let p = el.previousElementSibling;
+    while (p && (p.classList.contains('ft-pg-gap') || isAside(p))) p = p.previousElementSibling;
+    return p;
   }
   // Hauteur de l'image avec ses marges (écran) ; libre : depuis son haut (sa marge du haut est l'écart
   // avec sa ligne d'accroche).
   function boxHeight(dom, h, free) {
     const cs = getComputedStyle(dom);
-    // (Image en haut d'une page : sa marge du haut porte le passage à la page ; sa marge propre est 0,4 em.)
-    const mt = free ? 0 : dom.hasAttribute('data-pm-sp') ? 0.4 * (parseFloat(cs.fontSize) || 16) : parseFloat(cs.marginTop) || 0;
-    return h + (mt + (parseFloat(cs.marginBottom) || 0)) * zoom();
+    const m = marginsOf(dom, cs);
+    return h + ((free ? 0 : m.mt) + m.mb) * zoom();
   }
   // Par ligne : place visée t ; si l'image (hauteur H, écran) n'y tient pas avant le bas de sa page, la
   // dernière place de cette page où elle tient (sinon le découpage la reporterait à la page suivante).
@@ -824,25 +952,40 @@
     if (t.kind === 'block' && (t.pos === g.pos || t.pos === g.pos + g.node.nodeSize)) return t;
     const f = frameAt(t.y);
     if (t.kind === 'fill') {
-      if (t.y + g.H <= f.cb + 1) return t;
-      const y = Math.max(f.ct, f.cb - g.H);
+      if (t.y + g.H <= f.low + 1) return t;
+      const y = Math.max(f.ct, f.low - g.H);
       return y < t.y ? { ...t, y } : t;
     }
     // (L'image quitte sa place : ce qui la suit sur la même page remonte d'autant.)
     const shift = g.pos < t.pos && frameAt(g.r0.top).page === f.page ? g.H : 0;
-    if (t.y - shift + g.H <= f.cb + 1) return t;
-    const limit = f.cb - g.H + shift;
+    if (t.y - shift + g.H <= f.low + 1) return t;
+    const limit = f.low - g.H + shift;
     if (limit < f.ct + 1) return t;
     const t2 = aimAbove(limit, t.x);
     if (!t2 || t2.y < f.ct - 1 || t2.y > t.y) return t;
     return { ...t2, fitted: true };
   }
-  // Libre : haut voulu (écran) ; remonté si l'image ne tient pas avant le bas de sa page.
+  // Libre : haut voulu (écran), jamais au-dessus du texte ; si l'image ne tient pas avant le bas de sa page : la
+  // place la plus proche où elle tient, en remontant ou en haut de la page suivante.
   function fitTop(top, H) {
-    if (!paged()) return top;
+    if (!paged()) {
+      const first = shownTops()[0];
+      return first ? Math.max(top, Math.min(first.getBoundingClientRect().top, workspace.getBoundingClientRect().bottom)) : top;
+    }
     const f = frameAt(top);
-    if (top + H <= f.cb + 1) return top;
-    return Math.max(f.ct, f.cb - H);
+    if (top + H <= f.low + 1) return Math.max(top, f.ct);
+    const low = Math.max(f.ct, f.low - H);
+    const sheets = document.getElementById('pg-sheets');
+    if (sheets && f.page + 1 < sheets.childElementCount) {
+      const next = toScreen(V().pageFrame(f.page + 1).ct) + 0.5;
+      if (next - top < top - low) return next;
+    }
+    return low;
+  }
+  // Libre : bord gauche voulu (écran), ramené dans la largeur du texte.
+  function fitLeft(left, w) {
+    const col = textColumn();
+    return Math.max(col.left, Math.min(col.right - w, left));
   }
 
   // Lignes vides créées sous le texte pour une image posée plus bas (marquées : retirées si l'image remonte
@@ -1076,6 +1219,8 @@
       x0: e.clientX, y0: e.clientY, gx: e.clientX - r0.left, gy: e.clientY - r0.top,
       w: r0.width, h: r0.height, H: boxHeight(dom, r0.height, move === 'libre'), started: false, last: e, raf: 0, target: null, scroll: 0
     };
+    const g = gesture;
+    g.off = window.FTObjets.onEscape(() => { g.stop = true; onMoveUp(); });
     window.addEventListener('mousemove', onMoveMove, true);
     window.addEventListener('mouseup', onMoveUp, true);
   }
@@ -1144,6 +1289,18 @@
     mark.style.top = (t.y - pr.top) / pk - 1 + 'px';
     mark.hidden = false;
   }
+  // Devant ou derrière : l'image reste sur la feuille, sauf si elle est plus large ou plus haute qu'elle.
+  function onSheet(g, left, top) {
+    const k = zoom();
+    const o = view.dom.getBoundingClientRect();
+    const b = window.FTLayout.sheetBounds((top + g.h / 2 - o.top) / k, 0);
+    if (!b) return { left, top };
+    const l = o.left + b.left * k;
+    const r = o.left + b.right * k - g.w;
+    const t = o.top + b.top * k;
+    const d = o.top + b.bottom * k - g.h;
+    return { left: r >= l ? Math.max(l, Math.min(r, left)) : left, top: d >= t ? Math.max(t, Math.min(d, top)) : top };
+  }
   function moveFrame(g) {
     if (gesture !== g) return;
     const e = g.last;
@@ -1153,12 +1310,17 @@
     if (g.free) {
       // Devant ou derrière : déplacement au pixel près.
       const k = zoom();
-      const dx = (e.clientX - g.x0) / k;
-      const dy = (e.clientY - g.y0) / k;
+      const at = onSheet(g, x, y);
+      // (Place sans le déplacement en cours : elle change quand la page défile pendant le geste.)
+      const now = g.dom.getBoundingClientRect();
+      const dx = (at.left - now.left) / k + (g.dx || 0);
+      const dy = (at.top - now.top) / k + (g.dy || 0);
+      g.dx = dx;
+      g.dy = dy;
       view.domObserver.stop();
       g.dom.style.translate = `${dx}px ${dy}px`;
       view.domObserver.start();
-      g.target = { left: x, top: y };
+      g.target = at;
       placeFrame(g.dom);
       return;
     }
@@ -1175,8 +1337,9 @@
     }
     // Libre au niveau du texte : le double suit la souris (remonté s'il ne tient pas en bas de sa page).
     const top = fitTop(y, g.H);
-    floatGhost(g, x, top);
-    g.target = { left: x, top, width: g.w, height: g.h };
+    const left = fitLeft(x, g.w);
+    floatGhost(g, left, top);
+    g.target = { left, top, width: g.w, height: g.h, at: { x: e.clientX, y: e.clientY } };
     placeFrame(ghostEl);
   }
   function onMoveUp() {
@@ -1184,7 +1347,9 @@
     window.removeEventListener('mousemove', onMoveMove, true);
     window.removeEventListener('mouseup', onMoveUp, true);
     if (!g) return;
-    if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; if (g.started) moveFrame(g); }
+    g.off();
+    if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; if (g.started && !g.stop) moveFrame(g); }
+    if (g.stop) g.target = null; // (Échap : l'image reste où elle était.)
     if (g.scroll) clearInterval(g.scroll);
     gesture = null;
     document.body.classList.remove('ft-dragging', 'ft-img-gesture');
@@ -1217,9 +1382,10 @@
     let at = null;
     let fill = null; // hauteur voulue (écran) d'une image posée sous la fin du texte
     let page0 = null; // page visée (interface avancée)
+    let aimed;        // hauteur visée d'une image libre, depuis le haut du texte
     if (g.free) {
       // Devant ou derrière : accrochée à la ligne de son nouveau haut ; place corrigée ensuite.
-      const spot = withHidden(g.dom, () => aimFree(want.left, want.top, want.left, want.top, { w: want.width, h: want.height }));
+      const spot = withHidden(g.dom, () => aimFree(want.left, want.top, want.left, want.top, { w: want.width, h: want.height }, t.at));
       const home = homeOf(doc, g.pos);
       tr.delete(g.pos, g.pos + node.nodeSize);
       leaveHome(tr, home, spot && spot.kind === 'line' ? spot.pos : null);
@@ -1259,9 +1425,10 @@
     } else {
       // Libre au niveau du texte : accrochée à la ligne du haut voulu, mesuré sur le texte sans l'image.
       want = t;
-      const spot = withHidden(g.dom, () => aimFree(t.left, t.top, t.left + 2, t.top + 2, { w: t.width, h: t.height }));
+      const spot = withHidden(g.dom, () => aimFree(t.left, t.top, t.left + 2, t.top + 2, { w: t.width, h: t.height }, t.at));
       if (!spot) { select(g.pos); placeTools(); return; }
       if (paged()) page0 = frameAt(t.top).page;
+      aimed = (t.top - mount.getBoundingClientRect().top) / zoom();
       let o = put(a, 'data-wrap', spot.side);
       o = put(o, 'data-align', null);
       o = styles(o, { '--mx': spot.mx ? spot.mx + '%' : null, '--x': null, '--y': null });
@@ -1291,7 +1458,7 @@
     keepFixed();
     view.focus();
     placeTools();
-    if (page0 !== null && !g.free) whenShown(() => keepOnPage(page0, 3));
+    if (page0 !== null && !g.free) whenShown(() => keepOnPage(page0, 3, aimed));
   }
   // Lignes vides créées pour une image et restées vides : retirées si l'image n'y est plus accrochée.
   function dropAutoLinesAround(tr) {
@@ -1311,17 +1478,82 @@
     const timeout = new Promise((ok) => setTimeout(ok, 1500));
     Promise.race([Promise.all(loads), timeout]).then(() => requestAnimationFrame(() => requestAnimationFrame(fn)));
   }
+  // Objets écrits plus haut dans le texte, partis après la page page0 faute de place : ils retiennent derrière eux
+  // l'objet lâché à pos, puisque les objets gardent l'ordre du texte. L'objet lâché passe donc avant eux, comme on le
+  // voit sur la page. De même s'ils sont sur cette page, à la hauteur visée y (écran) ou plus bas. Renvoie true si des
+  // objets ont changé de place dans le texte.
+  function overtake(pos, node, page0, y) {
+    const doc = view.state.doc;
+    const late = [];
+    for (const el of mount.querySelectorAll('[data-pm-out]')) {
+      const p = posOfDom(el);
+      if (p === null || p >= pos) continue;
+      const top = el.getBoundingClientRect().top;
+      const page = frameAt(top).page;
+      if (page < page0 || (page === page0 && (y === null || top < y - 12 * zoom()))) continue;
+      const n = doc.nodeAt(p);
+      if (isImg(n) || (isBoxNode(n) && doc.resolve(p).depth === 0)) late.push({ p, n });
+    }
+    if (!late.length || doc.resolve(pos).depth > 1) return false;
+    late.sort((a, b) => a.p - b.p);
+    // Une image va juste après l'objet lâché (ou au début du paragraphe qui le suit), un tableau ou un encadré après
+    // le paragraphe (entier, si l'objet lâché le coupe en deux).
+    const $end = doc.resolve(pos + node.nodeSize);
+    let after = $end.depth ? $end.after(1) : $end.pos;
+    let line = $end.depth ? $end.pos : null;
+    for (let next = doc.nodeAt(after); next && bagOf(next)['data-suite'] !== undefined; next = doc.nodeAt(after)) {
+      if (line === null) line = after + 1;
+      after += next.nodeSize;
+      const beyond = doc.nodeAt(after);
+      if (bagOf(next)['data-coupe'] !== undefined && beyond) after += beyond.nodeSize;
+    }
+    if (line === null) { const next = doc.nodeAt(after); if (next && next.isTextblock) line = after + 1; }
+    if (line === null && late.some((x) => isImg(x.n))) return false;
+    const tr = view.state.tr;
+    for (const x of late) {
+      const home = homeOf(doc, x.p);
+      const p = tr.mapping.map(x.p);
+      tr.delete(p, p + x.n.nodeSize);
+      leaveHome(tr, home, null);
+    }
+    const inline = late.filter((x) => isImg(x.n) && x.n.isInline).map((x) => x.n);
+    const blocks = late.filter((x) => !x.n.isInline).map((x) => x.n);
+    const to = tr.mapping.map(after);
+    if (blocks.length) { tr.insert(to, blocks); lineAfterIfLast(tr, to); }
+    if (inline.length) tr.insert(tr.mapping.map(line), inline);
+    const at = tr.mapping.map(pos);
+    if (tr.doc.nodeAt(at) && tr.doc.nodeAt(at).type === node.type) tr.setSelection(NodeSelection.create(tr.doc, at));
+    view.dispatch(joined(tr));
+    return true;
+  }
+  // Objet lâché sur la page page0, à la hauteur want (depuis le haut du texte, facultative), et affiché en r :
+  // { y (hauteur visée, écran, ou null), next (reporté à une page suivante) } s'il est plus loin, sinon null.
+  function heldBack(r, page0, want) {
+    if (!r.height) return null;
+    const y = want === undefined ? null : toScreen(want);
+    const page = frameAt(r.top).page;
+    if (page > page0) return { y, next: true };
+    return y !== null && page === page0 && r.top > y + 1.5 * lineHeight() ? { y, next: false } : null;
+  }
   // Image déposée sur la page visée mais reportée à la suivante par le découpage (elle ne tenait pas) :
   // remontée à la dernière place de cette page où elle tient. Fondu dans l'étape du dépôt.
-  function keepOnPage(page0, tries) {
+  // (want : hauteur visée, depuis le haut du texte.)
+  function keepOnPage(page0, tries, want) {
     if (gesture || !paged()) return;
     const cur = selectedImage();
     if (!cur || !cur.dom || isFar(cur.dom) || isFixed(cur.a) || layerOf(cur.a) !== 'niveau') return;
     const r = cur.dom.getBoundingClientRect();
-    if (!r.height || frameAt(r.top).page <= page0) return;
+    const held = heldBack(r, page0, want);
+    if (!held) return;
+    if (overtake(cur.pos, cur.node, page0, held.y)) {
+      placeTools();
+      if (tries > 1) whenShown(() => keepOnPage(page0, tries - 1, want));
+      return;
+    }
+    if (!held.next) return;
     const f = V().pageFrame(page0);
     const ct = toScreen(f.ct);
-    const cb = toScreen(f.cb) - SAFE;
+    const cb = toScreen(f.cb - f.foot) - SAFE;
     const H = boxHeight(cur.dom, r.height, moveOf(cur.a) === 'libre');
     const limit = cb - H;
     if (limit < ct + 1) return;
@@ -1330,7 +1562,17 @@
     let at;
     if (moveOf(a) === 'libre') {
       const want = { left: r.left, top: limit, width: r.width, height: r.height };
-      const spot = withHidden(cur.dom, () => aimFree(want.left, want.top, want.left + 2, want.top + 2, { w: r.width, h: r.height }));
+      const spot = withHidden(cur.dom, () => {
+        let t = aimWithin(want.left, want.top, { w: r.width, h: r.height }, ct);
+        // (Un autre objet est là et ne lui laisse pas la largeur : elle passerait sous lui, donc encore à la page
+        // suivante. Elle va juste au-dessus de lui.)
+        for (let i = 0; i < 6 && t && t.kind === 'line'; i++) {
+          const up = blockedBy(t, r.width);
+          if (up === null) break;
+          t = up - 3 > ct ? aimWithin(want.left, up - 3, { w: r.width, h: r.height }, ct) : null;
+        }
+        return t;
+      });
       if (!spot || (spot.kind !== 'line' && spot.kind !== 'gap')) return;
       const home = homeOf(view.state.doc, pos);
       tr.delete(pos, pos + node.nodeSize);
@@ -1357,7 +1599,7 @@
     }
     keepFixed();
     placeTools();
-    if (tries > 1) whenShown(() => keepOnPage(page0, tries - 1));
+    if (tries > 1) whenShown(() => keepOnPage(page0, tries - 1, want));
   }
 
   // ----- Taille à la souris : huit poignées -----
@@ -1378,7 +1620,7 @@
   function basis(dom) {
     const k = zoom();
     const cs = getComputedStyle(dom);
-    if (cs.position === 'absolute') {
+    if (cs.position === 'absolute' && !dom.hasAttribute('data-pm-out')) {
       const op = dom.offsetParent || mount;
       return op.clientWidth * k;
     }
@@ -1388,29 +1630,62 @@
   }
   function startResize(dir, e) {
     if (e.button !== 0) return;
-    const cur = selectedImage();
+    let cur = selectedImage();
     if (!cur || !cur.dom) return;
     e.preventDefault();
     e.stopPropagation();
+    // (Légende en cours d'écriture : enregistrée d'abord, sinon elle serait relue après le geste.)
+    if (window.FTObjets && window.FTObjets.busy()) {
+      const pos = cur.pos;
+      leaveCaption();
+      if (!selectedImage()) select(pos);
+      cur = selectedImage();
+      if (!cur || !cur.dom) return;
+    }
     const dom = cur.dom;
     const img = dom.querySelector('img');
     if (!img) return;
     const r0 = dom.getBoundingClientRect();
     const i0 = img.getBoundingClientRect();
+    // (Image devant ou derrière ramenée dans sa feuille : elle garde la place où elle est vue.)
+    const wedge = V().wedgeOf(dom);
     const full = basis(dom);
     const k = zoom();
     const a = cur.a;
+    // (Dans les pages : elle tient sur une page avec sa légende, comme le veut styles.css. Déjà réduite par cette
+    // règle : ses proportions sont celles du fichier.)
+    const cap = parseFloat(getComputedStyle(img).maxHeight);
+    const own = !sv(a, '--ar') && img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
+    const maxH = Number.isFinite(cap) ? Math.max(16, cap * k) : Infinity;
     const g = {
       kind: 'resize', pos: cur.pos, dom, img, dir, x0: e.clientX, y0: e.clientY, r0, i0, full, a,
-      ratio: i0.width / Math.max(1, i0.height), w: r0.width, h: i0.height, raf: 0, last: e,
-      extra: r0.width - i0.width, mx: pct(sv(a, '--mx')), x: parseFloat(sv(a, '--x')) || 0, y: parseFloat(sv(a, '--y')) || 0, k
+      ratio: (i0.height >= maxH - 1 && own) || i0.width / Math.max(1, i0.height), maxH, w: r0.width, h: i0.height, raf: 0, last: e,
+      extra: r0.width - i0.width, mx: pct(sv(a, '--mx')), x: parseFloat(sv(a, '--x')) || 0, y: (parseFloat(sv(a, '--y')) || 0) + wedge, k
     };
+    // (Devant ou derrière le texte : ses bords ne sortent pas de la feuille.)
+    if (moveOf(a) === 'libre' && layerOf(a) !== 'niveau') {
+      const o = view.dom.getBoundingClientRect();
+      const b = window.FTLayout.sheetBounds((r0.top + r0.height / 2 - o.top) / k, 0);
+      if (b) {
+        g.maxW = Math.max(i0.width, (dir.includes('w') ? r0.right - o.left - b.left * k : o.left + b.right * k - r0.left) - g.extra);
+        g.maxH = Math.min(maxH, Math.max(i0.height, (dir.includes('n') ? r0.bottom - o.top - b.top * k : o.top + b.bottom * k - r0.top) - (r0.height - i0.height)));
+      }
+    }
     gesture = g;
+    if (wedge) {
+      V().unwedge(dom);
+      view.domObserver.stop();
+      dom.style.setProperty('--y', Math.round(g.y) + 'px');
+      view.domObserver.start();
+    }
     document.body.classList.add('ft-resizing', 'ft-img-gesture');
     document.body.dataset.rz = dir;
     hideBar();
     const onMove = (ev) => { g.last = ev; if (!g.raf) g.raf = requestAnimationFrame(() => { g.raf = 0; resizeFrame(g); }); };
+    const doc0 = view.state.doc;
+    const off = window.FTObjets.onEscape(() => { onUp(); if (g.changed) window.FTObjets.giveUp(doc0); });
     const onUp = () => {
+      off();
       window.removeEventListener('mousemove', onMove, true);
       window.removeEventListener('mouseup', onUp, true);
       if (g.raf) { cancelAnimationFrame(g.raf); resizeFrame(g); }
@@ -1433,10 +1708,14 @@
     if (d.includes('w')) w -= dx;
     if (d.includes('s')) h += dy;
     if (d.includes('n')) h -= dy;
-    w = Math.max(16, Math.min(g.full - g.extra, w));
-    h = Math.max(16, h);
+    // (Écartée du bord : elle va de sa place au bord opposé, sans dépasser la largeur du texte.)
+    const wrap = g.a['data-wrap'];
+    const gap = moveOf(g.a) === 'libre' && layerOf(g.a) === 'niveau' && g.mx !== null ? (g.mx / 100) * g.full : 0;
+    const pulled = (wrap === 'gauche' && d.includes('w')) || (wrap === 'droite' && d.includes('e'));
+    w = Math.max(16, Math.min(gap ? (pulled ? g.i0.width + gap : g.full - g.extra - gap) : g.full - g.extra, g.maxW || Infinity, w));
+    h = Math.max(16, Math.min(g.maxH, h));
     const corner = d.length === 2;
-    if (corner) h = w / g.ratio;
+    if (corner) { w = Math.max(16, Math.min(w, g.maxH * g.ratio)); h = w / g.ratio; }
     const k = g.k;
     // Largeur de l'image entière (légende de côté comprise), en % de la largeur de base.
     const p = Math.min(100, round1(((w + g.extra) / g.full) * 100));
@@ -1449,15 +1728,12 @@
       dom.style.setProperty('--ar', String(Math.round(ar * 1000) / 1000));
     }
     // Le bord opposé ne bouge pas.
+    let mx = gap;
     const lay = layerOf(g.a);
     const move = moveOf(g.a);
     if (move === 'libre' && lay === 'niveau') {
-      const wrap = g.a['data-wrap'];
-      const pulled = (wrap === 'gauche' && d.includes('w')) || (wrap === 'droite' && d.includes('e'));
       if (pulled) {
-        const base = g.mx !== null ? (g.mx / 100) * g.full : 0;
-        const delta = (w - g.i0.width);
-        const mx = Math.max(0, base - delta);
+        mx = Math.max(0, gap - (w - g.i0.width));
         dom.style.setProperty('--mx', round1((mx / g.full) * 100) + '%');
       }
     } else if (move === 'libre') {
@@ -1465,6 +1741,7 @@
       if (d.includes('n')) dom.style.setProperty('--y', Math.round(g.y - (h - g.i0.height) / k) + 'px');
     }
     view.domObserver.start();
+    V().sizePlace(dom, { w: (w + g.extra) / k, h: (g.r0.height + h - g.i0.height) / k, gap: mx / k });
     g.changed = true;
     placeFrame(dom);
   }
@@ -2007,7 +2284,7 @@
 
   let fixTimer = 0;
   let fixing = false;
-  const tries = new Map(); // clé d'image → { n, t } (tentatives récentes : pas de va-et-vient sans fin)
+  const tries = new Map(); // clé d'image → { n, t, doc } (déplacements récents : pas de va-et-vient sans fin)
   // (Un long document sans image fixée n'est pas parcouru à chaque frappe : seul le passage changé l'est.)
   let scanDoc = null;
   let hasFixed = false;
@@ -2061,6 +2338,19 @@
       fixing = false;
     }
   }
+  // Première image qui suit le texte, écrite avant dom, là où dom doit être (haut y, écran) : { pos, dy } pour passer
+  // avant elle, ou null.
+  function inTheWay(dom, y) {
+    const h = dom.getBoundingClientRect().height;
+    for (const el of mount.querySelectorAll('.ft-image[data-wrap="gauche"], .ft-image[data-wrap="droite"]')) {
+      if (!(el.compareDocumentPosition(dom) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
+      if (isFar(el) || !el.pmViewDesc || el.dataset.anchor === 'page' || el.hasAttribute('data-pm-out') || el.parentElement.parentElement !== mount) continue;
+      const r = el.getBoundingClientRect();
+      const top = r.top - (parseFloat(getComputedStyle(el).marginTop) || 0) * zoom();
+      if (r.height && r.bottom > y + 1 && r.top < y + h - 1) return { pos: el.pmViewDesc.posBefore, dy: Math.max(0, (y - top) / zoom()) };
+    }
+    return null;
+  }
   function fixOne({ node }) {
     // (Position relue : un déplacement précédent a pu la changer.)
     let pos = null;
@@ -2077,15 +2367,23 @@
     const shown = dom && dom.nodeType === 1 && !isFar(dom) && dom.getBoundingClientRect().height > 0;
     let now = null;
     if (shown) now = (dom.getBoundingClientRect().top - mr.top) / k;
-    else now = V().yOfPos(pos);
+    else {
+      now = layerOf(a) === 'niveau' && moveOf(a) === 'libre' ? V().objectTop(pos) : null;
+      if (now === null) now = V().yOfPos(pos);
+    }
     if (now === null) return;
     const id = (a['data-page'] || '') + ':' + fy + ':' + (node.attrs.inner || '').length;
     const tr0 = tries.get(id);
     const t = Date.now();
-    if (tr0 && t - tr0.t < 2000 && tr0.n >= 4) return;
-    if (Math.abs(now - want) <= 1.5) { tries.delete(id); return; }
+    // (Place que rien ne donne, prise par un autre objet : elle n'est plus cherchée tant que le texte ne change pas.)
+    if (tr0 && tr0.n >= 4 && (t - tr0.t < 2000 || tr0.doc === view.state.doc)) return;
     const move = moveOf(a);
     const layer = layerOf(a);
+    const there = Math.abs(now - want) <= 1.5;
+    // (À sa place, mais accrochée bien plus haut : le vide au-dessus d'elle revient au texte, s'il y en a.)
+    const above = parseFloat(sv(a, '--dy')) || 0;
+    const hollow = there && layer === 'niveau' && move === 'libre' && above > 30;
+    if (there && !hollow) { tries.delete(id); return; }
     // Devant ou derrière, affichée : seul l'écart change si sa ligne d'accroche est encore sur la bonne page.
     const tr = view.state.tr;
     let target = null;
@@ -2099,13 +2397,27 @@
       } else {
         const t2 = withHidden(dom, () => aimFree(col.left + 1, y, col.left + 1, y, null));
         if (t2 && t2.kind === 'line') { target = { pos: t2.pos, kind: 'inline' }; dy = t2.dy; }
+        // (Déjà sur cette ligne : reste l'écart mesuré ; ou un objet qui suit le texte est à sa place et la pousse
+        // sous lui, elle passe avant lui.)
+        if (target && layer === 'niveau' && (target.pos === pos || target.pos === pos + node.nodeSize)) {
+          const first = now - want > 12 ? inTheWay(dom, y) : null;
+          if (first) { target.pos = first.pos; dy = first.dy; }
+          else if (above + want - now >= -1.5 && now - want <= 12) dy = Math.max(0, above + want - now);
+          else if (now - want <= 12) {
+            // (Le haut de cette ligne est plus bas avec elle : la ligne d'avant.)
+            const up = (now - want + 4) * k;
+            const t3 = withHidden(dom, () => aimFree(col.left + 1, y - up, col.left + 1, y - up, null));
+            if (t3 && t3.kind === 'line') { target.pos = t3.pos; dy = t3.dy + now - want + 4; }
+          }
+        }
       }
     } else {
-      const s = V().spotAt(want);
+      // (Le texte tel qu'il coule sans elle, comme à l'écran : la même place, affichée ou non.)
+      const s = layer === 'niveau' && move === 'libre' ? V().spotAt(want, pos) : V().spotAt(want);
       if (s && (s.text || move === 'ligne')) { target = { pos: s.pos, kind: move === 'ligne' ? (s.text && s.pos > view.state.doc.resolve(s.pos).start() ? 'split' : 'block') : 'inline' }; dy = Math.max(0, want - s.top); }
     }
-    if (!target) return;
-    tries.set(id, { n: (tr0 && t - tr0.t < 2000 ? tr0.n : 0) + 1, t });
+    // (Vide repris d'une ligne au moins, sinon elle reste où elle est.)
+    if (!target || (hollow && (target.pos === pos || target.pos === pos + node.nodeSize || dy > above - 15))) return;
     const sel = view.state.selection;
     const wasSelected = sel instanceof NodeSelection && sel.from === pos;
     let at;
@@ -2120,7 +2432,7 @@
       if (layer === 'niveau') o = withStyle(o, '--dy', dy > 0.5 ? Math.round(dy) + 'px' : '');
       const same = target.pos === pos || target.pos === pos + node.nodeSize;
       if (same && layer === 'niveau') {
-        if (o === a) return;
+        if (JSON.stringify(o) === JSON.stringify(a)) return;
         tr.setNodeMarkup(pos, null, { ...node.attrs, a: o });
         at = pos;
       } else if (same) {
@@ -2135,7 +2447,11 @@
       }
     }
     if (wasSelected && isImg(tr.doc.nodeAt(at))) tr.setSelection(NodeSelection.create(tr.doc, at));
-    view.dispatch(tr.setMeta('addToHistory', false).setMeta(FIX, true));
+    // (Seuls les vrais changements comptent : rien à changer pour l'instant, elle est revue au prochain affichage.)
+    const tried = { n: (tr0 && t - tr0.t < 2000 ? tr0.n : 0) + 1, t, doc: null };
+    tries.set(id, tried);
+    view.dispatch(attached(tr));
+    tried.doc = view.state.doc;
     // Devant ou derrière, déplacée vers une autre ligne : l'écart est corrigé quand elle est affichée.
     if (layer !== 'niveau' && move === 'libre') {
       const d2 = view.nodeDOM(at);
@@ -2151,133 +2467,12 @@
           const o2 = styles(b2, { '--y': Math.round((parseFloat(sv(b2, '--y')) || 0) + dyy) + 'px', '--x': Math.round((parseFloat(sv(b2, '--x')) || 0) + dxx) + 'px' });
           const tr2 = view.state.tr.setNodeMarkup(at, null, { ...n2.attrs, a: o2 });
           if (wasSelected) tr2.setSelection(NodeSelection.create(tr2.doc, at));
-          view.dispatch(tr2.setMeta('addToHistory', false).setMeta(FIX, true));
+          view.dispatch(attached(tr2));
+          tried.doc = view.state.doc;
         }
       }
     }
   }
-  // ----- Image à côté du texte qui ne tient plus en bas de sa page -----
-  // Le découpage reportait sa ligne, et tout le texte à côté d'elle, à la page suivante : la page d'avant
-  // finissait en blanc (texte modifié plus haut). L'image passe seule en haut de la page suivante, accrochée
-  // à la ligne qui l'ouvrira ; le texte remplit la page d'avant. Elle suit ainsi le texte, vers le bas comme
-  // vers le haut, sans laisser de blanc. (Image seule sur sa ligne : un bloc, elle reste avec sa ligne.)
-  let flowTimer = 0;
-  const flowTries = new Map(); // image → { n, t } (pas de va-et-vient sans fin)
-  function scheduleFlow() {
-    if (flowTimer) return;
-    flowTimer = setTimeout(() => { flowTimer = 0; flowAll(); }, 150);
-  }
-  function flowAll() {
-    if (gesture || !active || fixing || !paged() || mount.offsetParent === null || view.composing) return;
-    if (window.FTObjets && window.FTObjets.busy()) { scheduleFlow(); return; }
-    for (const dom of mount.querySelectorAll(':scope > p > .ft-image[data-wrap="gauche"], :scope > p > .ft-image[data-wrap="droite"]')) {
-      if (flowPending && flowKey(dom) === flowPending.key && Date.now() - flowPending.t < 3000) {
-        flowPending = null;
-        if (flowTop(dom)) return;
-      }
-      if (flowOne(dom)) { scheduleFlow(); return; }
-    }
-  }
-  let flowPending = null; // image tout juste passée à la page suivante : { key, t }
-  function flowKey(dom) {
-    const n = dom.pmViewDesc && dom.pmViewDesc.node;
-    return n ? (n.attrs.inner || '').length + ':' + (bagOf(n).style || '') : '';
-  }
-  // L'image passée à la page suivante, mais quelques lignes sous son haut (le texte s'est réparti un peu
-  // autrement sans elle) : accrochée à la première ligne de la page.
-  function flowTop(dom) {
-    if (isFar(dom) || !dom.pmViewDesc) return false;
-    const pos = dom.pmViewDesc.posBefore;
-    const node = view.state.doc.nodeAt(pos);
-    if (!isFloat(node)) return false;
-    const r = dom.getBoundingClientRect();
-    const k = zoom();
-    const lineTop = r.top - (parseFloat(getComputedStyle(dom).marginTop) || 0) * k;
-    const fr = frameAt(lineTop + 1);
-    const lh = lineHeight(dom.parentElement);
-    if (lineTop - fr.ct < lh * 0.75 || lineTop - fr.ct > lh * 6) return false;
-    const col = textColumn();
-    const spot = withHidden(dom, () => aimFree(col.left + 1, fr.ct + 2, col.left + 1, fr.ct + 2, null));
-    if (!spot || spot.kind !== 'line' || spot.pos >= pos || Math.abs(spot.top - fr.ct) > lh * 0.75) return false;
-    const sel = view.state.selection;
-    const wasSelected = sel instanceof NodeSelection && sel.from === pos;
-    const tr = view.state.tr;
-    tr.delete(pos, pos + node.nodeSize);
-    const at = tr.mapping.map(spot.pos, -1);
-    tr.insert(at, inlineNode(withStyle(bagOf(node), '--dy', null), node.attrs.inner));
-    if (wasSelected) tr.setSelection(NodeSelection.create(tr.doc, at));
-    view.dispatch(tr.setMeta('addToHistory', false).setMeta(FIX, true));
-    if (wasSelected) placeTools();
-    return true;
-  }
-  function flowOne(dom) {
-    if (isFar(dom) || !dom.pmViewDesc) return false;
-    const pos = dom.pmViewDesc.posBefore;
-    const doc = view.state.doc;
-    const node = doc.nodeAt(pos);
-    if (!isFloat(node)) return false;
-    const a = bagOf(node);
-    if (isFixed(a) || layerOf(a) !== 'niveau') return false;
-    const $p = doc.resolve(pos);
-    const par = $p.parent;
-    if ($p.depth !== 1 || onlyFloats(par) || bagOf(par)[AUTO] !== undefined) return false;
-    const tb = dom.parentElement;
-    const r = dom.getBoundingClientRect();
-    if (!r.height || !tb || isFar(tb)) return false;
-    const k = zoom();
-    const lh = lineHeight(tb);
-    const lineTop = r.top - (parseFloat(getComputedStyle(dom).marginTop) || 0) * k;
-    const fr = frameAt(lineTop + 1);
-    if (fr.page < 1 || lineTop - fr.ct > lh * 0.75) return false;
-    // Ce qui précède la ligne de l'image, en bas de la page d'avant.
-    const lines = D().linesOf(tb);
-    let i = 0;
-    while (i + 1 < lines.length && lines[i + 1].top <= lineTop + lh / 2) i++;
-    let prevBottom = null;
-    if (i > 0 && lines[i].top > lineTop - lh / 2) prevBottom = lines[i - 1].bottom;
-    else {
-      // (Bloc envoyé en haut de page exprès : il y reste.)
-      if (bagOf(par)['data-pg-start'] !== undefined) return false;
-      let prev = tb.previousElementSibling;
-      while (prev && (!prev.pmViewDesc || !prev.getBoundingClientRect().height)) prev = prev.previousElementSibling;
-      if (!prev || isFar(prev)) return false;
-      prevBottom = prev.getBoundingClientRect().bottom;
-    }
-    const before = frameAt(prevBottom - 1);
-    if (before.page !== fr.page - 1) return false;
-    const blank = before.cb - prevBottom;
-    if (blank < 2 * lh) return false;
-    const H = boxHeight(dom, r.height, true);
-    if (H > fr.cb - fr.ct) return false;
-    const key = flowKey(dom);
-    const t = Date.now();
-    const seen = flowTries.get(key);
-    if (seen && t - seen.t < 3000 && seen.n >= 3) return false;
-    // La ligne qui ouvrira la page suivante quand le texte remplira le blanc (mesurée sans l'image).
-    const col = textColumn();
-    const spot = withHidden(dom, () => {
-      let s = aimFree(col.left + 1, lineTop + blank - 2, col.left + 1, lineTop + blank - 2, null);
-      if (s && s.kind === 'line' && s.top + lh <= lineTop + blank + 1) {
-        const y = s.top + lh * 1.2;
-        s = aimFree(col.left + 1, y, col.left + 1, y, null);
-      }
-      return s;
-    });
-    if (!spot || spot.kind !== 'line' || spot.pos <= pos + node.nodeSize) return false;
-    flowTries.set(key, { n: (seen && t - seen.t < 3000 ? seen.n : 0) + 1, t });
-    const sel = view.state.selection;
-    const wasSelected = sel instanceof NodeSelection && sel.from === pos;
-    const tr = view.state.tr;
-    tr.delete(pos, pos + node.nodeSize);
-    const at = tr.mapping.map(spot.pos, -1);
-    tr.insert(at, inlineNode(withStyle(a, '--dy', null), node.attrs.inner));
-    if (wasSelected) tr.setSelection(NodeSelection.create(tr.doc, at));
-    view.dispatch(tr.setMeta('addToHistory', false).setMeta(FIX, true));
-    flowPending = { key: flowKey(view.nodeDOM(at) || dom), t: Date.now() };
-    if (wasSelected) placeTools();
-    return true;
-  }
-
   // Image « fixée sur la page » des versions d'avant (placée par rapport au haut du texte) : sa page et sa place
   // dans la page sont relevées, puis elle reste à la même place à l'écran.
   function convertLegacy({ node }) {
@@ -2314,9 +2509,22 @@
       const home = dom.parentElement && dom.parentElement.matches('p[' + AUTO + '="' + SEULE + '"]') ? dom.parentElement : null;
       const mh = home ? home.style.minHeight : '';
       if (home) home.style.minHeight = home.getBoundingClientRect().height / zoom() + 'px';
+      // (Affiché sur une autre page que sa ligne : la place gardée pour lui aussi.)
+      const place = V() && V().placeOf ? V().placeOf(dom) : null;
+      const ps = place ? place.getAttribute('style') : '';
+      // (Près de la fin du document : la feuille garde sa hauteur, sinon la vue remonterait et la place visée
+      // tomberait sur une autre ligne.)
+      const sheet = document.getElementById('page');
+      const sheetMin = sheet.style.minHeight;
+      const box = getComputedStyle(sheet);
+      const inner = box.boxSizing === 'border-box' ? 0 : [box.paddingTop, box.paddingBottom, box.borderTopWidth, box.borderBottomWidth].reduce((n, x) => n + (parseFloat(x) || 0), 0);
+      sheet.style.minHeight = sheet.offsetHeight - inner + 'px';
       dom.style.display = 'none';
+      if (place) place.style.setProperty('display', 'none', 'important');
       try { return fn(); } finally {
         dom.style.display = was;
+        if (place) place.setAttribute('style', ps);
+        sheet.style.minHeight = sheetMin;
         if (home) { home.style.minHeight = mh; if (!home.getAttribute('style')) home.removeAttribute('style'); }
         view.domObserver.start();
       }
@@ -2332,6 +2540,7 @@
     if (!imgs.length) return;
     const doc = box.ownerDocument;
     const isText = (el) => !!el && el.nodeType === 1 && /^(P|H[1-6])$/.test(el.tagName) && !el.closest('.ft-caption, .ft-toc, .ft-lof, .ft-index, .ft-cover');
+    const isBlock = (el) => el.nodeType === 1 && (/^(P|H[1-6]|DIV|UL|OL|LI|TABLE|TBODY|THEAD|TFOOT|TR|TD|TH|BLOCKQUOTE|PRE|HR|FIGURE)$/.test(el.tagName) || (el.classList.contains('ft-image') && !el.getAttribute('data-wrap')));
     for (const im of imgs) {
       if (im.closest('[contenteditable="false"]:not(.ft-image)') || im.closest('.ft-bio, .ft-cover')) continue;
       const w = im.getAttribute('data-wrap') || '';
@@ -2352,8 +2561,23 @@
       }
       if (!LOOSE.test(w)) continue;
       // Écarts en px des versions d'avant : gardés (--mx en px reste valable).
-      const parent = im.parentElement;
+      let parent = im.parentElement;
       if (isText(parent)) continue;
+      // Dans une ligne de liste ou une case de tableau, au milieu ou au début de son texte (enregistré sans
+      // paragraphe) : ce texte et l'image sont un seul paragraphe. (Séparés, la ligne s'ouvrait en deux.)
+      while (parent !== box && !isBlock(parent)) parent = parent.parentElement;
+      if (/^(LI|TD|TH)$/.test(parent.tagName)) {
+        let from = im;
+        while (from.parentNode !== parent) from = from.parentNode;
+        while (from.previousSibling && !isBlock(from.previousSibling)) from = from.previousSibling;
+        if (!from.previousSibling) {
+          const p = doc.createElement('p');
+          p.setAttribute('data-pm-bare', '');
+          from.before(p);
+          while (p.nextSibling && !isBlock(p.nextSibling)) p.append(p.nextSibling);
+          continue;
+        }
+      }
       // Libre posée entre deux blocs : accrochée au début du paragraphe qui suit (ou à la fin du précédent).
       let next = im.nextElementSibling;
       while (next && next.classList.contains('ft-image')) next = next.nextElementSibling;
@@ -2440,6 +2664,8 @@
       const cs = getComputedStyle(from[i]);
       const st = to[i].style;
       for (const p of LOOK) st.setProperty(p, cs.getPropertyValue(p));
+      // (Coupé entre deux pages : le double est d'un seul tenant, sans le blanc de la coupure.)
+      if (from[i].firstElementChild && from[i].querySelector('.ft-pg-gap')) { st.height = 'auto'; st.clipPath = 'none'; }
     }
     copy.removeAttribute('id');
     copy.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
@@ -2468,13 +2694,19 @@
     const k = zoom();
     // (Hauteur sans les blancs des coupures de page : un tableau coupé entre deux pages n'est pas plus haut.)
     let gaps = 0;
-    for (const x of dom.querySelectorAll(':scope > tbody > tr.ft-pg-gap, :scope > tr.ft-pg-gap, :scope > .ft-pg-gap')) gaps += x.getBoundingClientRect().height;
+    for (const x of dom.querySelectorAll('.ft-pg-gap')) {
+      if (window.FTDecoupage.isPlace(x) || x.parentElement.closest('.ft-pg-gap')) continue;
+      const r = x.getBoundingClientRect();
+      gaps += x.tagName === 'SPAN' ? r.bottom - window.FTDecoupage.cutTop(x) : r.height;
+    }
     boxMove = {
       ...cur, r0, x0: e.clientX, y0: e.clientY, gx: e.clientX - r0.left, gy: e.clientY - r0.top, w: r0.width, h: r0.height - gaps,
-      H: r0.height - gaps + ((parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)) * k,
+      H: r0.height - gaps + (marginsOf(dom, cs).mt + marginsOf(dom, cs).mb) * k,
       started: false, last: e, raf: 0, target: null, scroll: 0
     };
     if (window.FTObjets) window.FTObjets.selectObject(dom);
+    const g = boxMove;
+    g.off = window.FTObjets.onEscape(() => { g.stop = true; onBoxUp(); });
     window.addEventListener('mousemove', onBoxMove, true);
     window.addEventListener('mouseup', onBoxUp, true);
     return true;
@@ -2528,7 +2760,7 @@
     const x = e.clientX - g.gx;
     const y = e.clientY - g.gy;
     if (g.move === 'ligne') {
-      let t = aimLine(e.clientY, e.clientX);
+      let t = aimLine(e.clientY, e.clientX, true);
       if (t && t.kind === 'fill') t.y = Math.max(y, t.y - g.gy);
       t = topTarget(t, e.clientY);
       // (Interface avancée : un objet qui tient sur une page n'est pas coupé en bas de celle visée ; il
@@ -2560,15 +2792,19 @@
     // il va où il est visé et se coupe là).
     const f = paged() ? frameAt(y) : null;
     const top = f && g.H > f.cb - f.ct ? y : fitTop(y, g.H);
-    placeBoxGhost(x, top);
-    g.target = { left: x, top, width: g.w, height: g.h };
+    // (Un tableau peut avancer dans les marges.)
+    const left = g.node.type.name === 'table' ? x : fitLeft(x, g.w);
+    placeBoxGhost(left, top);
+    g.target = { left, top, width: g.w, height: g.h };
   }
   function onBoxUp() {
     const g = boxMove;
     window.removeEventListener('mousemove', onBoxMove, true);
     window.removeEventListener('mouseup', onBoxUp, true);
     if (!g) return;
-    if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; if (g.started) boxFrame(g); }
+    g.off();
+    if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; if (g.started && !g.stop) boxFrame(g); }
+    if (g.stop) g.target = null; // (Échap : l'objet reste où il était.)
     if (g.scroll) clearInterval(g.scroll);
     boxMove = null;
     document.body.classList.remove('ft-dragging', 'ft-box-gesture');
@@ -2616,10 +2852,12 @@
   }
   // Tableau à côté du texte : avancée de son bord extérieur au-delà du texte, à la place visée (px écran).
   const CM = 96 / 2.54;
-  function outerOut(node, side, left, width) {
+  // (Un autre objet déjà là, du même côté : il se range contre lui, sans avancer dans la marge.)
+  function outerOut(node, spot, left, width) {
     if (node.type.name !== 'table') return undefined;
+    if (spot.next) return 0;
     const col = textColumn();
-    return side === 'gauche' ? col.left - left : left + width - col.right;
+    return spot.side === 'gauche' ? col.left - left : left + width - col.right;
   }
   // Libre : l'objet posé dans tr à la place spot (mesurée sans lui). Renvoie sa position et la hauteur visée
   // (sous la fin du texte), ou null.
@@ -2649,6 +2887,7 @@
     let at;
     let fill = null;
     let page0 = null;
+    let want = null;
     if (g.move === 'ligne') {
       if (sameBox(g, t)) { selectBox(g.pos); return; }
       tr.delete(g.pos, g.pos + node.nodeSize);
@@ -2666,11 +2905,12 @@
       at = Math.min(at, tr.doc.content.size);
       lineAfterIfLast(tr, at);
     } else {
-      const spot = withHidden(g.dom, () => aimFree(t.left, t.top, t.left + 2, t.top + 2, { w: t.width, h: t.height }));
+      const spot = withHidden(g.dom, () => aimFree(t.left, t.top, t.left + 2, t.top + 2, { w: t.width, h: t.height, top: true }, t.at));
       if (!spot) { selectBox(g.pos); return; }
       if (paged()) page0 = frameAt(t.top).page;
+      if (spot.kind !== 'end') want = { left: t.left, top: (t.top - mount.getBoundingClientRect().top) / zoom() };
       tr.delete(g.pos, g.pos + node.nodeSize);
-      const p = placeBeside(tr, g, node, { ...spot, out: outerOut(node, spot.side, t.left, t.width) });
+      const p = placeBeside(tr, g, node, { ...spot, out: outerOut(node, spot, t.left, t.width) });
       at = p.at;
       if (p.fill !== undefined) fill = p.fill;
       dropAutoLinesAround(tr);
@@ -2681,11 +2921,60 @@
     view.dispatch(step(tr));
     if (fill !== null) at = fixFill(at, fill);
     view.focus();
-    if (page0 !== null) requestAnimationFrame(() => requestAnimationFrame(() => keepBoxOnPage(page0, 2)));
+    const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+    const keep = () => { if (page0 !== null) keepBoxOnPage(page0, 3, want ? want.top : undefined); };
+    later(() => { if (want && settleBox(want)) later(keep); else keep(); if (want) later(() => later(tuckIn)); });
+  }
+  // Tableau posé dans la marge et rangé contre un autre objet (le texte a coulé autrement) : il n'avance plus dans la
+  // marge, il passerait sur cet objet.
+  function tuckIn() {
+    const sel = view.state.selection;
+    if (boxMove || !(sel instanceof NodeSelection) || sel.node.type.name !== 'table') return;
+    const a = bagOf(sel.node);
+    const dom = view.nodeDOM(sel.from);
+    const outer = a['data-wrap'] === 'gauche' ? '--dg' : a['data-wrap'] === 'droite' ? '--dd' : null;
+    if (!outer || !(parseFloat(sv(a, outer)) > 0) || !dom || isFar(dom)) return;
+    const r = dom.getBoundingClientRect();
+    const over = (el) => {
+      if (el === dom || dom.contains(el) || isFar(el)) return false;
+      const q = el.getBoundingClientRect();
+      return q.height > 0 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 1;
+    };
+    if (![...mount.querySelectorAll(`[data-wrap="${a['data-wrap']}"]`)].some(over)) return;
+    const o = put(styles(a, { [outer]: null }), 'data-deborde', (widthOf(a) || 0) > 100 ? 'oui' : null);
+    const tr = view.state.tr.setNodeMarkup(sel.from, null, { ...sel.node.attrs, a: o });
+    view.dispatch(joined(tr.setSelection(NodeSelection.create(tr.doc, sel.from))));
+  }
+  // Tableau, encadré libre affiché loin de la hauteur visée (le texte a coulé autrement une fois l'objet parti de sa
+  // place d'avant) : visé une seconde fois, sur le texte tel qu'il est maintenant. want : bord gauche (écran) et haut
+  // (depuis le haut du texte). Renvoie true si l'objet a changé de place.
+  function settleBox(want) {
+    const sel = view.state.selection;
+    if (boxMove || !(sel instanceof NodeSelection) || !isBoxNode(sel.node)) return false;
+    const pos = sel.from;
+    const node = sel.node;
+    const dom = view.nodeDOM(pos);
+    if (!dom || dom.nodeType !== 1 || isFar(dom) || dom.hasAttribute('data-pm-out') || !/^(gauche|droite)$/.test(bagOf(node)['data-wrap'] || '')) return false;
+    const r = dom.getBoundingClientRect();
+    const y = mount.getBoundingClientRect().top + want.top * zoom();
+    if (!r.height || Math.abs(r.top - y) <= 1.5 * lineHeight()) return false;
+    if (paged() && frameAt(r.top).page !== frameAt(y).page) return false;
+    const spot = withHidden(dom, () => aimFree(want.left, y, want.left + 2, y + 2, { w: r.width, h: r.height, top: true }));
+    if (!spot || (spot.kind !== 'line' && spot.kind !== 'gap')) return false;
+    // (Déjà là : la hauteur visée est prise par un autre objet, ou tombe entre deux lignes.)
+    if (spot.pos >= pos && spot.pos <= pos + node.nodeSize + 1) return false;
+    const tr = view.state.tr;
+    tr.delete(pos, pos + node.nodeSize);
+    let at = placeBeside(tr, null, node, { ...spot, out: outerOut(node, spot, want.left, r.width) }).at;
+    dropAutoLinesAround(tr);
+    at = Math.min(at, tr.doc.content.size);
+    if (isBoxNode(tr.doc.nodeAt(at))) tr.setSelection(NodeSelection.create(tr.doc, at));
+    view.dispatch(joined(tr));
+    return true;
   }
   // Libre : objet déposé sur la page visée mais reporté à la suivante (il ne tenait pas) : remonté à la
   // dernière place de cette page où il tient. Fondu dans l'étape du dépôt.
-  function keepBoxOnPage(page0, tries) {
+  function keepBoxOnPage(page0, tries, want) {
     if (boxMove || !paged()) return;
     const sel = view.state.selection;
     if (!(sel instanceof NodeSelection) || !isBoxNode(sel.node)) return;
@@ -2694,14 +2983,20 @@
     const dom = view.nodeDOM(pos);
     if (!dom || dom.nodeType !== 1 || isFar(dom) || !/^(gauche|droite)$/.test(bagOf(node)['data-wrap'] || '')) return;
     const r = dom.getBoundingClientRect();
-    if (!r.height || frameAt(r.top).page <= page0) return;
+    const held = heldBack(r, page0, want);
+    if (!held) return;
+    if (overtake(pos, node, page0, held.y)) {
+      if (tries > 1) requestAnimationFrame(() => requestAnimationFrame(() => keepBoxOnPage(page0, tries - 1, want)));
+      return;
+    }
+    if (!held.next) return;
     const f = V().pageFrame(page0);
     const ct = toScreen(f.ct);
-    const cs = getComputedStyle(dom);
-    const H = r.height + ((parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)) * zoom();
-    const limit = toScreen(f.cb) - SAFE - H;
+    const own = marginsOf(dom);
+    const H = r.height + (own.mt + own.mb) * zoom();
+    const limit = toScreen(f.cb - f.foot) - SAFE - H;
     if (limit < ct + 1) return;
-    const spot = withHidden(dom, () => aimFree(r.left, limit, r.left + 2, limit + 2, { w: r.width, h: r.height }));
+    const spot = withHidden(dom, () => aimWithin(r.left, limit, { w: r.width, h: r.height, top: true }, ct));
     if (!spot || (spot.kind !== 'line' && spot.kind !== 'gap')) return;
     const tr = view.state.tr;
     tr.delete(pos, pos + node.nodeSize);
@@ -2710,7 +3005,7 @@
     at = Math.min(at, tr.doc.content.size);
     if (isBoxNode(tr.doc.nodeAt(at))) tr.setSelection(NodeSelection.create(tr.doc, at));
     view.dispatch(joined(tr));
-    if (tries > 1) requestAnimationFrame(() => requestAnimationFrame(() => keepBoxOnPage(page0, tries - 1)));
+    if (tries > 1) requestAnimationFrame(() => requestAnimationFrame(() => keepBoxOnPage(page0, tries - 1, want)));
   }
 
   // ----- Mise en route -----
@@ -2730,11 +3025,11 @@
     openFraming: (at) => openPop(at || { x: 200, y: 200 }),
     closeFraming: () => closePop(true),
     // Pour le banc d'essai.
-    _: { flowAll, frameAt, state: () => ({ gesture: gesture && gesture.kind, fixing, list: fixedImages().length }), setMove, setAnchor, setAlign, setLayer, setWidth, setCaption, popChange, moveOf, layerOf, alignOf, isFixed, fixAll, aimFree, aimLine, bare },
+    _: { frameAt, state: () => ({ gesture: gesture && gesture.kind, fixing, list: fixedImages().length }), setMove, setAnchor, setAlign, setLayer, setWidth, setCaption, popChange, moveOf, layerOf, alignOf, isFixed, fixAll, aimFree, aimLine, bare },
     start() {
       active = true;
       // Ancrage fixe : vérifié après chaque nouvel affichage du texte (ouverture, découpage en pages).
-      if (V() && V().onSettled) { V().onSettled(scheduleFix); V().onSettled(scheduleFlow); }
+      if (V() && V().onSettled) V().onSettled(scheduleFix);
     }
   };
 })();

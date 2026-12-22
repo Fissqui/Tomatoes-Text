@@ -393,7 +393,7 @@
     const show = (items) => window.FTSidebar.showMenu(x, y, items);
     if (spot.kind === 'double') {
       show([
-        { text: `Supprimer le doublon « ${spot.word} »`, strong: true, action: () => removeDouble(spot) },
+        { text: `Supprimer le doublon « ${spot.word} »`, strong: true, action: () => removeDouble(spot) },
         { text: 'Ignorer', action: () => { ignored.add(spot.ignoreKey); paint(); } },
         '-',
         ...window.FTStructure.insertItems(x, y)
@@ -402,7 +402,7 @@
     }
     if (spot.kind === 'grammar') {
       show([
-        { text: `Remplacer par « ${spot.correction} »`, action: () => replace(spot, spot.correction) },
+        { text: `Remplacer par « ${spot.correction} »`, action: () => replace(spot, spot.correction) },
         ...(spot.explication ? [{ explain: spot.explication }] : []),
         '-',
         {
@@ -425,7 +425,7 @@
         : [{ label: 'Aucune proposition' }]),
       '-',
       {
-        text: `Ajouter « ${spot.word} » au dictionnaire`,
+        text: `Ajouter « ${spot.word} » au dictionnaire`,
         action: async () => {
           await api.spellAdd(spot.word);
           for (const c of window.FTLang ? window.FTLang.LANGS.map(([l]) => l) : ['fr']) known.set(c + '\u0000' + spot.word, true);

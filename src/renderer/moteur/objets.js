@@ -57,10 +57,23 @@
   let session = null;
   const afterFns = [];
 
+  // Pendant un geste, le moteur ne surveille plus l'affichage. Ce qui relance d'ordinaire sa surveillance (mesures des
+  // autres modules, zone d'écriture qui reprend le focus…) attend la fin : sinon il relirait un geste à moitié fait.
+  function watch(on) {
+    const obs = view.domObserver;
+    if (on) {
+      delete obs.start;
+      obs.start();
+      return;
+    }
+    obs.flush();
+    obs.stop();
+    obs.start = () => {};
+  }
+
   function begin() {
     if (session) return;
-    view.domObserver.flush();
-    view.domObserver.stop();
+    watch(false);
     if (V()) V().hold(true);
     const records = [];
     const mo = new MutationObserver((list) => { for (const r of list) records.push(r); });
@@ -116,7 +129,7 @@
     s.mo.disconnect();
     session = null;
     revert(s.records);
-    view.domObserver.start();
+    watch(true);
     try {
       if (tr) {
         if (!s.focus && s.caption) keepClickedCaret(tr);
@@ -226,7 +239,7 @@
     s.mo.disconnect();
     session = null;
     revert(s.records);
-    view.domObserver.start();
+    watch(true);
     if (V()) V().hold(false);
     afterFns.splice(0).forEach((fn) => fn());
   }
@@ -740,7 +753,8 @@
   function placeHandle(obj) {
     const r = pageRect(obj);
     const beside = isFree(obj) || isBeside(obj);
-    handle.style.left = (beside ? r.left : pageRect(mount).left) - 30 + 'px';
+    // (Tableau ou encadré élargi dans la marge : la poignée reste à sa gauche.)
+    handle.style.left = (beside ? r.left : Math.min(r.left, pageRect(mount).left)) - 30 + 'px';
     handle.style.top = r.top + Math.min(r.height / 2, 14) - 12 + 'px';
     const locked = isLocked(obj);
     handle.classList.toggle('locked', locked);
@@ -750,13 +764,15 @@
   page.addEventListener('mousemove', (e) => {
     if (dragging || session) return;
     const ed = mount.getBoundingClientRect();
+    // (L'objet sous la souris d'abord ; sinon le premier à cette hauteur.)
     let found = null;
-    if (e.clientX >= ed.left - 40 && e.clientX <= ed.right) {
-      for (const obj of handleObjects()) {
-        const r = obj.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > window.innerHeight) continue;
-        if (e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6) { found = obj; break; }
-      }
+    const wide = e.clientX >= ed.left - 40 && e.clientX <= ed.right;
+    for (const obj of handleObjects()) {
+      const r = obj.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) continue;
+      if (e.clientY < r.top - 6 || e.clientY > r.bottom + 6) continue;
+      if (e.clientX >= r.left - 40 && e.clientX <= r.right) { found = obj; break; }
+      if (wide && !found) found = obj;
     }
     if (found !== hoverObj) {
       hoverObj = found;
@@ -769,8 +785,18 @@
   handle.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !hoverObj) return;
     e.preventDefault();
-    dragObject(hoverObj, e);
+    const obj = leaveCaption(hoverObj);
+    if (obj) dragObject(obj, e);
   });
+  // Légende en cours d'écriture : enregistrée avant le geste (sinon sa relecture l'interrompt). Renvoie l'objet
+  // tel qu'il est affiché ensuite.
+  function leaveCaption(obj) {
+    if (!session || !session.caption || session.ending) return obj;
+    const pos = posOf(obj);
+    end();
+    if (inCaption(document.activeElement)) view.focus();
+    return obj.isConnected || pos === null ? obj : view.nodeDOM(pos);
+  }
   // Déplacement d'un objet à la souris (poignée, bord d'une zone de texte).
   function dragObject(obj, e) {
     // Tableau, encadré, bloc de code : déplacés comme les images (moteur/images.js).
@@ -832,6 +858,7 @@
     }
 
     function onUp() {
+      off();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       if (raf) { cancelAnimationFrame(raf); step(); }
@@ -853,6 +880,8 @@
       }
     }
 
+    const doc0 = view.state.doc;
+    const off = onEscape(() => { onUp(); if (moved) giveUp(doc0); });
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }
@@ -1147,7 +1176,28 @@
     setTimeout(() => { if (session === s && !s.ending && !(document.activeElement && inCaption(document.activeElement))) end(); }, 0);
   });
 
+  // Échap pendant un geste à la souris (déplacement, taille) : stop le termine sans rien garder. Renvoie de quoi
+  // ne plus l'écouter, une fois le bouton relâché.
+  function onEscape(stop) {
+    const off = () => window.removeEventListener('keydown', key, true);
+    const key = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      off();
+      stop();
+    };
+    window.addEventListener('keydown', key, true);
+    return off;
+  }
+  // Geste abandonné après avoir changé l'objet à l'écran : une fois relu, il est défait.
+  function giveUp(doc) {
+    after(() => { if (view.state.doc !== doc) window.FTMoteur.undo(); });
+  }
+
   window.FTObjets = {
+    onEscape,
+    giveUp,
     // Pour layout.js (à la place de FTStructure) et diagram.js.
     checkpoint: begin,
     changed,

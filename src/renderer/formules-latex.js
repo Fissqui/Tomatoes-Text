@@ -847,8 +847,8 @@
       if (latex[i] === '{') depth++;
       if (latex[i] === '}' && --depth < 0) break;
     }
-    if (depth > 0) out.push('accolade « { » sans « } »');
-    if (depth < 0) out.push('accolade « } » en trop');
+    if (depth > 0) out.push('accolade « { » sans « } »');
+    if (depth < 0) out.push('accolade « } » en trop');
     const lefts = (latex.match(/\\left(?![a-z])/g) || []).length;
     const rights = (latex.match(/\\right(?![a-z])/g) || []).length;
     if (lefts !== rights) out.push(lefts > rights ? '\\left sans \\right' : '\\right sans \\left');

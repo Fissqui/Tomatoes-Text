@@ -409,7 +409,8 @@
   const hasBlockChild = (el) => [...el.children].some((c) => !isGap(c) && !isBare(c) && !isInlineDisplay(c) && getComputedStyle(c).display !== 'none' &&
     !c.classList.contains('ft-image'));
 
-  function block(el, ctx, out) {
+  const block = (el, ctx, out) => atHome(el, () => blockNow(el, ctx, out));
+  function blockNow(el, ctx, out) {
     const cs = getComputedStyle(el);
     if (cs.display === 'none') return;
     const tag = el.tagName;
@@ -975,7 +976,14 @@
     return { el, w, h, column: getComputedStyle(head).flexDirection === 'column', data: new Uint8Array(await png.arrayBuffer()) };
   }
 
-  function imageRun(el, state) {
+  // Objet affiché en haut de la page suivante (il ne tenait pas au bas de la sienne) : lu à côté de sa ligne, où
+  // Word l'ancre.
+  const atHome = (el, fn) => (window.FTVisibles && window.FTVisibles.atHome ? window.FTVisibles.atHome(el, fn) : fn());
+
+  const byItself = (el, fn) => (window.FTVisibles && window.FTVisibles.byItself ? window.FTVisibles.byItself(el, fn) : fn());
+
+  const imageRun = (el, state) => atHome(el, () => imageRunNow(el, state));
+  function imageRunNow(el, state) {
     const img = el.tagName === 'IMG' ? el : el.querySelector('img');
     const data = img && state.images.get(img);
     if (!data) return null;
@@ -992,9 +1000,16 @@
     const wrap = box && box.dataset.wrap;
     if (wrap && wrap !== 'ligne') {
       const cs = getComputedStyle(box);
-      const anchor = (box.closest('p, li, h1, h2, h3, h4, h5, h6, td, th, div') || editor).getBoundingClientRect();
+      const host = box.closest('p, li, h1, h2, h3, h4, h5, h6, td, th, div') || editor;
+      const anchor = host.getBoundingClientRect();
       const margins = { top: Math.round(parseFloat(cs.marginTop) * EMU), bottom: Math.round(parseFloat(cs.marginBottom) * EMU), left: Math.round(parseFloat(cs.marginLeft) * EMU), right: Math.round(parseFloat(cs.marginRight) * EMU) };
-      const top = Math.round((r.top - anchor.top) * EMU);
+      // (Paragraphe coupé entre deux pages au-dessus de l'image : la coupure ne compte pas dans sa hauteur.)
+      let cut = 0;
+      if (host !== editor) for (const g of host.querySelectorAll('span.ft-pg-gap:not(.ft-pg-fl)')) {
+        const end = g.getBoundingClientRect().bottom;
+        if (end <= r.top + 1) cut += end - window.FTDecoupage.cutTop(g);
+      }
+      const top = Math.round((r.top - anchor.top - cut) * EMU);
       if (wrap === 'devant' || wrap === 'derriere') {
         options.floating = {
           horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.COLUMN, offset: Math.round((r.left - state.x0) * EMU) },
@@ -1013,7 +1028,8 @@
           horizontalPosition: flush
             ? { relative: D.HorizontalPositionRelativeFrom.COLUMN, align: right ? D.HorizontalPositionAlign.RIGHT : D.HorizontalPositionAlign.LEFT }
             : { relative: D.HorizontalPositionRelativeFrom.COLUMN, offset: Math.round((r.left - state.x0) * EMU) },
-          verticalPosition: { relative: D.VerticalPositionRelativeFrom.PARAGRAPH, offset: Math.max(0, top) },
+          verticalPosition: { relative: D.VerticalPositionRelativeFrom.PARAGRAPH, offset: Math.max(0, Math.round(byItself(host, () => img.getBoundingClientRect().top - host.getBoundingClientRect().top) * EMU)) },
+          allowOverlap: false,
           wrap: { type: D.TextWrappingType.SQUARE, side: D.TextWrappingSide.BOTH_SIDES },
           margins
         };

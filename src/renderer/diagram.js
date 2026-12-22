@@ -1033,7 +1033,7 @@
     b.type = 'button';
     b.dataset.template = id;
     b.textContent = name;
-    b.title = 'Ajouter le modèle « ' + name + ' »';
+    b.title = 'Ajouter le modèle « ' + name + ' »';
     b.addEventListener('click', () => addTemplate(id));
     $('.dg-templates').append(b);
   }

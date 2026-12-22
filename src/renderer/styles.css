@@ -99,7 +99,7 @@ button {
 button:hover { background: var(--btn-hover); }
 button.primary { background: var(--accent); color: var(--accent-text); }
 button.primary:hover { filter: brightness(1.08); }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 #app { display: flex; height: 100vh; }
 
@@ -392,7 +392,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 #structure-pop .num-styles { display: flex; gap: 3px; padding: 0 8px 4px 16px; }
 :is(#toolbar, #toolbar2, .tb-side) #structure-pop .num-styles button.num-style { width: auto; flex: 1; min-width: 0; min-height: 24px; height: 24px; padding: 0 4px; justify-content: center; font-family: Georgia, serif; font-size: calc(12px * var(--ui-scale)); border: 1px solid var(--border); }
 :is(#toolbar, #toolbar2, .tb-side) #structure-pop button { width: 100%; height: auto; min-height: 30px; justify-content: space-between; text-align: left; padding: 4px 10px; }
-#structure-pop span { font-family: Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#structure-pop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .style-presets { display: flex; align-items: center; gap: 8px; font-size: calc(13px * var(--ui-scale)); }
 .style-presets select { height: 28px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); background: var(--page); padding: 0 6px; min-width: 200px; }
 .rule-icon { display: inline-block; border-bottom: 1.5px solid currentColor; line-height: 1; padding: 0 2px 1px; font-family: Georgia, serif; }
@@ -441,6 +441,12 @@ kbd { font-family: Consolas, "JetBrains Mono", monospace; font-size: calc(11px *
 
 /* ---------- Fenêtre « Personnalisation » ---------- */
 #custom-dialog { width: 720px; max-width: calc(100vw - 32px); }
+/* (Titre et boutons toujours visibles : seuls les réglages défilent.) */
+#custom-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+#custom-dialog > * { flex: none; }
+#custom-dialog > .md-choice { align-self: flex-start; }
+#custom-dialog > :is(#md-panel, #custom-panel) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+#custom-dialog > #md-panel { margin: -3px -8px 12px -3px; padding: 3px 8px 3px 3px; }
 #custom-dialog h2 { font-size: calc(16px * var(--ui-scale)); margin: 0 0 12px; }
 #custom-panel { height: min(480px, calc(100vh - 220px)); overflow-y: auto; padding: 2px 4px 2px 0; }
 .custom-help { color: var(--text-muted); font-size: calc(13px * var(--ui-scale)); margin: 0 0 12px; }
@@ -647,7 +653,9 @@ kbd { font-family: Consolas, "JetBrains Mono", monospace; font-size: calc(11px *
   line-height: 1.6;
   color: var(--text);
   word-wrap: break-word;
+  --ft-fs: 1em;
 }
+@property --ft-fs { syntax: '<length>'; inherits: true; initial-value: 16px; } /* taille du texte ordinaire */
 #editor p, #editor div { margin: 0 0 0.6em; }
 #editor.auto-indent > p, #editor.auto-indent > div:not(.ft-footnotes):not(.ft-cols), #editor.auto-indent .ft-callout > p, #editor.auto-indent > .ft-cols > p { text-indent: 2em; }
 
@@ -935,6 +943,8 @@ body.resizing-col #editor, body.resizing-row #editor { user-select: none; }
 .ft-table[data-last] tr > :last-child,
 .ft-table[data-header] tr:first-child > *,
 .ft-table[data-total] tr:last-child > * { font-weight: 700; }
+/* (Texte mis en gras dans une case déjà en gras : pas encore plus gras.) */
+:is(.ft-table[data-first] tr > :first-child, .ft-table[data-last] tr > :last-child, .ft-table[data-header] tr:first-child > *, .ft-table[data-total] tr:last-child > *) :is(b, strong) { font-weight: inherit; }
 
 /* Quadrillé */
 .ft-table[data-style="quadrille"] td, .ft-table[data-style="quadrille"] th { border-color: var(--tc-line); }
@@ -1055,6 +1065,11 @@ dialog {
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.3); }
 dialog p { margin: 0 0 12px; }
+/* Titre et rangée de boutons des fenêtres : même réglage partout, sauf réglage propre à une fenêtre. */
+:where(dialog) :where(h2) { margin: 0 0 12px; font-size: calc(16px * var(--ui-scale)); }
+:where(.modal-actions) > :where(.spacer) { flex: 1; }
+/* Champs des fenêtres : même aspect partout, sauf réglage propre à une fenêtre (spécificité nulle). */
+:where(dialog) :where(input[type="text"], input[type="search"], input:not([type]), textarea, select) { padding: 5px 8px; border: 1px solid var(--border); border-radius: calc(6px * var(--round)); background: var(--page); color: var(--text); font: inherit; }
 #modal-input {
   width: 100%;
   padding: 7px 9px;
@@ -1278,6 +1293,7 @@ dialog p { margin: 0 0 12px; }
 .maths-panel .mp-piece.pin { box-shadow: inset 3px 0 0 var(--accent); }
 .maths-panel .mp-eqs { overflow-y: auto; min-height: 60px; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; }
 .maths-panel .mp-eq { display: flex; align-items: stretch; border-radius: calc(6px * var(--round)); }
+.maths-panel .mp-eqs .mp-empty { margin: 2px 4px; }
 .maths-panel .mp-eq:hover { background: var(--btn-hover); }
 .maths-panel .mp-eq-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: none; background: transparent; color: var(--text); text-align: left; overflow: hidden; }
 .maths-panel .mp-eq-math { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: calc(13px * var(--ui-scale)); mask-image: linear-gradient(to right, #000 85%, transparent); }
@@ -1310,6 +1326,12 @@ dialog p { margin: 0 0 12px; }
 #editor { position: relative; z-index: 0; }
 #editor .ft-image { display: block; width: 50%; max-width: 100%; margin: 0.4em auto 0.9em; line-height: 0; cursor: grab; text-indent: 0; }
 #editor .ft-image img { display: block; width: 100%; height: auto; aspect-ratio: var(--ar, auto); border-radius: 2px; -webkit-user-drag: none; user-select: none; pointer-events: none; }
+/* Dans les pages : jamais plus haute que le texte d'une page, avec deux lignes de légende (proportions gardées). */
+#editor > [data-pm-alt] { --pg-zone: var(--pg-zone-t); }
+#editor .ft-image:not([data-wrap="devant"], [data-wrap="derriere"]) img { max-height: calc(var(--pg-zone, 1000000px) - 3.4em); object-fit: contain; }
+#editor .ft-image[style*="--ar"]:not([data-wrap="devant"], [data-wrap="derriere"], [data-caption="gauche"], [data-caption="droite"]) img { width: min(100%, calc((var(--pg-zone, 1000000px) - 3.4em) * var(--ar))); margin-inline: auto; object-fit: fill; }
+/* (Accrochée à un titre : marges et légende gardent la taille du texte ordinaire.) */
+#editor :is(h1, h2, h3, h4, h5, h6) > .ft-image { font-size: var(--ft-fs); font-weight: 400; font-style: normal; font-variant: normal; letter-spacing: normal; text-transform: none; text-decoration: none; }
 #editor .ft-image[data-align="gauche"] { margin-left: 0; margin-right: auto; }
 #editor .ft-image[data-align="droite"] { margin-left: auto; margin-right: 0; }
 #editor .ft-image:not([data-wrap])[data-align="libre"] { margin-left: var(--ml, 0); margin-right: auto; }
@@ -1365,7 +1387,15 @@ dialog p { margin: 0 0 12px; }
    le mettaient à 0, le texte touchait l'image). */
 #editor .ft-image[data-wrap="gauche"] { margin-left: var(--mx, 0px); margin-right: 1.6em; }
 #editor .ft-image[data-wrap="droite"] { margin-left: 1.6em; margin-right: var(--mx, 0px); }
+/* Bande trop étroite à côté de l'objet : pas de texte (moteur/cote.js). */
+#editor [data-pm-plein][data-wrap="gauche"]:not([data-pm-out]) { margin-right: attr(data-pm-plein type(<length>)) !important; }
+#editor [data-pm-plein][data-wrap="droite"]:not([data-pm-out]) { margin-left: attr(data-pm-plein type(<length>)) !important; }
 #editor .ft-image[data-wrap="gauche"]:not([data-caption]), #editor .ft-image[data-wrap="droite"]:not([data-caption]) { margin-bottom: 0.5em; }
+/* Encadré, citation, bloc de code, image par ligne à côté d'une image ou d'un tableau : son cadre s'arrête à
+   l'objet (au lieu de passer dessous, seules ses lignes s'écartant), et passe sous lui s'il n'y a plus assez de
+   place. */
+#editor :is(blockquote.ft-callout, pre.ft-code, .ft-image:not([data-caption="gauche"], [data-caption="droite"])):not([data-wrap]) { display: flow-root; }
+#editor > :is(blockquote.ft-callout, pre.ft-code):not([data-wrap], [style*="width"]) { min-width: min(100%, 11em); }
 /* Ligne vide créée pour une image posée là où il n'y a pas de texte : elle contient toute l'image (le texte
    qui suit, sur la page suivante, ne passe pas à côté d'elle) et passe sous les images d'avant (sinon, rétrécie
    à côté d'elles, l'image se réduirait). */
@@ -2017,7 +2047,7 @@ body.tb-moving, body.tb-moving * { cursor: grabbing !important; user-select: non
 :is(#editor, .toc-preview) .ft-toc[data-noleaders] .ft-toc-item:has(.ft-toc-page)::after { border-bottom-color: transparent; }
 .toc-dlg-body { display: grid; grid-template-columns: 1fr 330px; gap: 18px; }
 .toc-dlg-form { display: flex; flex-direction: column; gap: 6px; }
-.toc-dlg-label { margin-top: 8px; font-size: calc(11.5px * var(--ui-scale)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.toc-dlg-label { margin: 8px 0 2px; font-size: calc(11.5px * var(--ui-scale)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
 .toc-dlg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: calc(13px * var(--ui-scale)); }
 .toc-dlg-row label { display: inline-flex; align-items: center; gap: 6px; }
 .toc-presets { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2473,6 +2503,8 @@ body.tb-moving, body.tb-moving * { cursor: grabbing !important; user-select: non
 .th-card:hover .th-more, .th-more:focus { opacity: 1; }
 .th-preview { height: 128px; overflow: hidden; border: 1px solid var(--border); border-radius: calc(5px * var(--round)); background: color-mix(in srgb, var(--text) 6%, var(--panel)); padding: 8px 10px 0; }
 .th-page { height: 100%; background: var(--page); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); padding: 8px 10px; overflow: hidden; line-height: 1.4; text-align: left; font-weight: 400; }
+/* (Feuille claire même dans le logiciel sombre, comme les aperçus des modèles : le document s'imprime sur du blanc.) */
+:root[data-theme="dark"] .th-page { --page: #ffffff; --text: #1c1d21; --text-muted: #61646c; --border: #d9dade; color-scheme: light; }
 .th-head { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; margin-bottom: 3px; }
 .th-text { margin: 0 0 4px; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .th-row { display: flex; gap: 6px; align-items: flex-start; }
@@ -2493,6 +2525,8 @@ body.tb-moving, body.tb-moving * { cursor: grabbing !important; user-select: non
 
 /* Modèles de mise en page (modeles.js) */
 #model-dialog { width: min(1000px, 94vw); }
+:is(#theme-panel, #model-panel) > .toc-dlg-label { margin: 14px 0 8px; }
+:is(#theme-panel, #model-panel) > .toc-dlg-label:first-child { margin-top: 2px; }
 :is(#theme-dialog, #custom-dialog, #keys-dialog, #docstyles-dialog, #math-dialog, #model-dialog)::backdrop { background: rgba(0, 0, 0, 0.08); }
 #model-dialog > .modal-actions { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
 #model-panel { max-height: min(66vh, 680px); overflow-y: auto; padding: 2px 4px 2px 2px; }
@@ -3740,7 +3774,7 @@ body.tb-moving, body.tb-moving * { cursor: grabbing !important; user-select: non
 :is(#toolbar, #toolbar2, .tb-side) #case-pop button { width: 100%; height: auto; min-height: 28px; justify-content: flex-start; text-align: left; padding: 4px 10px; text-transform: none; }
 #structure-pop .sort-row { align-items: center; padding-top: 2px; }
 #structure-pop .sort-row .sort-label { font-family: inherit; font-size: calc(12px * var(--ui-scale)); color: var(--text-muted); margin-right: 4px; flex: none; }
-:is(#toolbar, #toolbar2, .tb-side) #structure-pop .sort-row button.num-style { font-family: inherit; }
+:is(#toolbar, #toolbar2, .tb-side) #structure-pop .sort-row button.num-style { flex: 1 1 auto; font-family: inherit; }
 
 /* ---------- Coller sans dégâts (paste.js) ---------- */
 #paste-dialog { width: 680px; max-width: calc(100vw - 32px); }
@@ -4344,7 +4378,9 @@ body.ft-starting #app { visibility: hidden; }
 
 /* Équation plus large que sa place : elle passe à la ligne après un signe (formules.js, render). */
 .ML__latex.ft-math-lignes { display: inline; white-space: normal; width: auto; }
-span.ft-math:has(> .ft-math-lignes) { max-width: 100%; }
+/* (Jamais plus large que sa ligne, même quand elle ne se coupe pas : seule dans une case étroite, elle dépasse
+   à droite, sans ligne vide au-dessus et au-dessous d'elle.) */
+span.ft-math { max-width: 100%; }
 
 /* ---------- Styles « Presse » : thèmes de document, tableaux, encadrés, citations, plans, lignes de séparation
    et pages de titre en rouge et noir, Inter Tight pour les titres et Newsreader pour le texte (identifiants

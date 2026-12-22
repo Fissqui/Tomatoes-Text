@@ -44,6 +44,18 @@ nom. Le détail de chaque version publiée figure sur la
 - Schémas : « Insérer le schéma » placé avant « Annuler ».
 - Image, schéma ou graphique à côté du texte : sélectionnable sur toute sa surface quand une liste passe à côté
   (seul un coin répondait au clic).
+- Zones de texte libres, tracées et déplacées n'importe où sur la page.
+- Placement des objets refait (images, tableaux, encadrés, citations, blocs de code, schémas, zones de texte) :
+  un objet qui ne tient plus au bas d'une page passe à la suivante et le texte remplit la place laissée ; un
+  objet déposé reste à l'endroit montré pendant le geste ; plus de texte serré dans une bande étroite à côté
+  d'un objet large ; plusieurs objets côte à côte gardent leur place à la réouverture. La touche Échap annule un
+  déplacement ou un redimensionnement en cours.
+- Export PDF : mêmes pages et mêmes lignes qu'à l'écran, équations comprises ; pages en paysage reprises. Export
+  Word : images ancrées à leur ligne. Export EPUB : couleurs du document, quel que soit le mode d'affichage.
+- Fluidité : attente réduite à l'ouverture des très longs documents.
+- Enregistrement : nouvel essai automatique après un échec, document et liste des documents protégés en cas de
+  fichier illisible.
+- Mode lune : titres en couleur lisibles sur la page sombre.
 
 ## 2.5 « Canestrino » — novembre 2026
 

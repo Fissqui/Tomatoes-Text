@@ -70,7 +70,7 @@ module.exports = async ({ page, electron }) => {
   console.log(`      menu du clic droit avec ses propositions : ${menuMs} ms`);
   if (withLT) assert(menuMs < 600, String(menuMs));
   const items = await page.locator('#context-menu button').allTextContents();
-  assert(items.includes('Ajouter « productivitée » aux mots nouveaux'), JSON.stringify(items));
+  assert(items.includes('Ajouter « productivitée » aux mots nouveaux'), JSON.stringify(items));
   ok('clic droit : propositions et trois dictionnaires');
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 5);
@@ -80,13 +80,13 @@ module.exports = async ({ page, electron }) => {
   const iAg = found.findIndex((s) => /agentivité$/.test(s.word));
   assert(iAg >= 0, JSON.stringify(found));
   const labels = await page.evaluate((i) => window.FTSpell.dictItems(i), iAg);
-  assert.strictEqual(labels[0], 'Ajouter « agentivité » aux mots nouveaux');
+  assert.strictEqual(labels[0], 'Ajouter « agentivité » aux mots nouveaux');
   await page.evaluate((i) => window.FTSpell.addToDict(i, 'mots'), iAg);
   found = await spots();
   const iSt = found.findIndex((s) => /^Steuart/.test(s.word));
   assert(iSt >= 0, JSON.stringify(found));
   const labelsSt = await page.evaluate((i) => window.FTSpell.dictItems(i), iSt);
-  assert.strictEqual(labelsSt[0], 'Ajouter « Steuart » aux noms propres');
+  assert.strictEqual(labelsSt[0], 'Ajouter « Steuart » aux noms propres');
   ok('menu : nom propre proposé en premier pour un mot à majuscule');
   await page.evaluate((i) => window.FTSpell.addToDict(i, 'noms'), iSt);
   const iAfc = (await spots()).findIndex((s) => s.word === 'afc');

@@ -4,9 +4,25 @@ const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Fichier tenu un court instant par un autre programme (antivirus, OneDrive, indexation) : sous Windows, le
+// lire ou le remplacer échoue alors, et on réessaie pendant 2 s au plus.
+const HELD = /^(EPERM|EACCES|EBUSY)$/;
+
+async function readText(file) {
+  for (let wait = 20; ; wait *= 2) {
+    try {
+      return await fs.readFile(file, 'utf8');
+    } catch (err) {
+      if (!HELD.test(err.code) || wait > 1000) throw err;
+      await pause(wait);
+    }
+  }
+}
+
 async function readJson(file, fallback) {
   try {
-    return JSON.parse(await fs.readFile(file, 'utf8'));
+    return JSON.parse(await readText(file));
   } catch {
     return fallback;
   }
@@ -23,26 +39,32 @@ function inOrder(key, task) {
   return run;
 }
 
-// Sous Windows, le remplacement échoue parfois un court instant (EPERM, EBUSY) quand un autre programme
-// lit le fichier au même moment (antivirus, OneDrive, indexation) : on réessaie pendant 2 s au plus.
 async function renameRetry(from, to) {
   for (let wait = 20; ; wait *= 2) {
     try {
       return await fs.rename(from, to);
     } catch (err) {
-      if (!/^(EPERM|EACCES|EBUSY)$/.test(err.code) || wait > 1000) throw err;
-      await new Promise((r) => setTimeout(r, wait));
+      if (!HELD.test(err.code) || wait > 1000) throw err;
+      await pause(wait);
     }
   }
 }
 
 // Écriture atomique : on écrit dans un fichier temporaire puis on le renomme, pour ne jamais laisser un
-// fichier à moitié écrit en cas de coupure. (Le texte est fait à l'appel : les données de ce moment-là.)
+// fichier à moitié écrit en cas de coupure. Le texte est envoyé jusqu'au disque avant de prendre la place de
+// l'ancien : une coupure de courant juste après ne laisse pas un fichier vide. (Le texte est fait à l'appel :
+// les données de ce moment-là.)
 function writeJson(file, data, space = 2) {
   const text = JSON.stringify(data, null, space);
   return inOrder(path.resolve(file), async () => {
     const tmp = file + '.tmp';
-    await fs.writeFile(tmp, text, 'utf8');
+    const handle = await fs.open(tmp, 'w');
+    try {
+      await handle.writeFile(text, 'utf8');
+      await handle.sync().catch(() => {}); // (refusé par certains disques réseau)
+    } finally {
+      await handle.close();
+    }
     await renameRetry(tmp, file);
   });
 }

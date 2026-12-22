@@ -70,7 +70,7 @@
   function setTarget(a, doc) {
     if (doc) {
       a.dataset.doc = doc.id;
-      a.title = `Lien vers « ${doc.title} » (double-clic : ouvrir ; clic droit : autres choix)`;
+      a.title = `Lien vers « ${doc.title} » (double-clic : ouvrir ; clic droit : autres choix)`;
     } else {
       delete a.dataset.doc;
       a.title = 'Lien à définir (double-clic : choisir le document)';
@@ -129,7 +129,7 @@
     dlgOk.disabled = !dlgChoice;
     const name = dlgSearch.value.trim() || text;
     dlgNew.hidden = !name || !!findDoc(name);
-    dlgNew.textContent = `Créer « ${name.length > 32 ? name.slice(0, 31) + '…' : name} »`;
+    dlgNew.textContent = `Créer « ${name.length > 32 ? name.slice(0, 31) + '…' : name} »`;
     const cur = dlgList.querySelector('.dl-item.on');
     if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
@@ -139,7 +139,7 @@
     dlgLink = a;
     dlgPos = placeOf(a);
     dlgChoice = a.dataset.doc && App().docs().some((d) => d.id === a.dataset.doc) ? a.dataset.doc : null;
-    dlgWord.textContent = `« ${a.textContent.trim()} »`;
+    dlgWord.textContent = `« ${a.textContent.trim()} »`;
     dlgSearch.value = '';
     renderChoices();
     dlg.showModal();
@@ -586,7 +586,7 @@
     if (a.classList.contains('ft-doclink')) {
       const doc = a.dataset.doc && App().docs().find((d) => d.id === a.dataset.doc);
       return [
-        doc ? { text: `Ouvrir « ${doc.title} »`, action: () => App().openDocById(doc.id) } : { label: 'Lien à définir' },
+        doc ? { text: `Ouvrir « ${doc.title} »`, action: () => App().openDocById(doc.id) } : { label: 'Lien à définir' },
         { text: doc ? 'Lier à un autre document…' : 'Lier à un document…', action: () => chooseDoc(a) },
         { text: 'Modifier le texte du lien…', action: () => renameDocLink(a) },
         '-',
@@ -626,7 +626,7 @@
     editor.querySelectorAll('a.ft-doclink').forEach((a) => a.setAttribute('contenteditable', 'false'));
     editor.querySelectorAll('a.ft-doclink[data-doc]').forEach((a) => {
       const doc = App().docs().find((d) => d.id === a.dataset.doc);
-      a.title = doc ? `Lien vers « ${doc.title} » (double-clic : ouvrir ; clic droit : autres choix)` : 'Document introuvable (double-clic : choisir le document)';
+      a.title = doc ? `Lien vers « ${doc.title} » (double-clic : ouvrir ; clic droit : autres choix)` : 'Document introuvable (double-clic : choisir le document)';
     });
     editor.querySelectorAll('a.ft-doclink:not([data-doc])').forEach((a) => { a.title = 'Lien à définir (double-clic : choisir le document)'; });
   }

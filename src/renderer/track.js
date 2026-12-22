@@ -1,6 +1,6 @@
 // Suivi des modifications (Édition > « Suivi des modifications », bouton « Suivi » de la barre d'insertion).
 // Quand le suivi commence, le texte de chaque paragraphe est gardé comme référence dans le document
-// (doc.settings.track = { since, base: [{ tag, text }] }). Le texte actuel est comparé à cette référence,
+// (doc.settings.track = { since, base: [{ tag, text, auto }] }). Le texte actuel est comparé à cette référence,
 // mot à mot : les mots ajoutés sont soulignés en vert (sans toucher au texte, par la surbrillance du
 // navigateur), les mots supprimés sont signalés par une petite marque rouge à leur place. Le panneau
 // « Modifications » liste chaque paragraphe changé : Accepter (la référence prend le texte actuel) ou
@@ -20,6 +20,9 @@
 
   const UNITS = 'p, h1, h2, h3, h4, h5, h6, li, td, th, blockquote, div, .ft-caption';
   const SKIP = '.ft-pg-gap, .ft-toc, .ft-lof, .ft-index, #track-layer, .ft-math';
+  // Numéros tenus à jour par le logiciel (appels de note, renvois, citations, dates) : une note ajoutée change ceux
+  // qui suivent, ce n'est pas une modification du texte.
+  const AUTO = 'sup.ft-fn-ref, sup.ft-en-ref, span.ft-xref, span.ft-cite, span.ft-date';
   const insHighlight = window.Highlight ? new Highlight() : null;
   if (insHighlight) CSS.highlights.set('ft-track-ins', insHighlight);
 
@@ -31,7 +34,8 @@
 
   // ----- Paragraphes et leur texte -----
 
-  // Les paragraphes d'un élément, avec leurs nœuds de texte (pour retrouver la place d'un mot).
+  // Les paragraphes d'un élément, avec leurs nœuds de texte (pour retrouver la place d'un mot). auto : endroits du
+  // texte écrits par le logiciel ([début, fin]).
   function unitsOf(root) {
     const units = [];
     const byEl = new Map();
@@ -48,16 +52,32 @@
         units.push(u);
       }
       u.nodes.push({ node: n, start: u.text.length });
+      if (n.parentElement.closest(AUTO)) (u.auto = u.auto || []).push([u.text.length, u.text.length + n.data.length]);
       u.text += n.data;
     }
     return units.filter((u) => u.text.trim());
   }
+  // Paragraphe gardé dans la référence.
+  const entry = (u) => (u.auto ? { tag: u.tag, text: u.text, auto: u.auto } : { tag: u.tag, text: u.text });
+  // Texte de a à b, ses numéros tenus à jour remplacés par un signe.
+  function masked(u, a = 0, b = u.text.length) {
+    let out = '';
+    let pos = a;
+    for (const [s, e] of u.auto || []) {
+      if (e <= pos || s >= b) continue;
+      out += u.text.slice(pos, Math.max(pos, s)) + u.text.slice(Math.max(pos, s), Math.min(b, e)).replace(/\d+|\b[ivxlc]+\b/g, '#');
+      pos = Math.min(b, e);
+    }
+    return out + u.text.slice(pos, b);
+  }
+  // (Référence faite avant la 2.6.9 : sans ces endroits, le texte entier est comparé.)
+  const sameText = (x, y) => (x.auto && y.auto ? norm(masked(x)) === norm(masked(y)) : norm(x.text) === norm(y.text));
 
-  const tokenize = (s) => {
+  const tokenize = (u, mask) => {
     const out = [];
     // Chaque mot avec les espaces qui le suivent : les espaces seuls ne servent pas d'appui à la comparaison
     // (« dort profondément » → « noir dort » : « noir » ajouté, « profondément » retiré).
-    for (const m of s.matchAll(/[\p{L}\p{N}'’-]+\s*|[^\s\p{L}\p{N}]\s*|\s+/gu)) out.push({ t: m[0], i: m.index });
+    for (const m of u.text.matchAll(/[\p{L}\p{N}'’-]+\s*|[^\s\p{L}\p{N}]\s*|\s+/gu)) out.push({ t: m[0], i: m.index, key: (mask ? masked(u, m.index, m.index + m[0].length) : m[0]).trimEnd() });
     return out;
   };
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
@@ -114,10 +134,12 @@
   }
 
   // Mot à mot dans un paragraphe changé : [{ type: 'ins', start, end } | { type: 'del', at, text }].
-  function wordOps(oldText, newText) {
-    const a = tokenize(oldText);
-    const b = tokenize(newText);
-    const parts = diff(a, b, (x, y) => x.t.trimEnd() === y.t.trimEnd(), 4e6);
+  function wordOps(old, now) {
+    const newText = now.text;
+    const mask = !!(old.auto && now.auto);
+    const a = tokenize(old, mask);
+    const b = tokenize(now, mask);
+    const parts = diff(a, b, (x, y) => x.key === y.key, 4e6);
     const ops = [];
     let pos = 0; // place dans le texte actuel
     for (const p of parts) {
@@ -147,7 +169,7 @@
   }
 
   function rowsOf(base, units) {
-    const parts = diff(base, units, (x, y) => norm(x.text) === norm(y.text), 9e6);
+    const parts = diff(base, units, sameText, 9e6);
     const out = [];
     let lastUnit = -1;
     for (let k = 0; k < parts.length;) {
@@ -160,7 +182,7 @@
         const pair = inss.find((s) => !used.has(s) && similar(base[d.ai].text, units[s.bj].text));
         if (pair) {
           used.add(pair);
-          const ops = wordOps(base[d.ai].text, units[pair.bj].text);
+          const ops = wordOps(base[d.ai], units[pair.bj]);
           out.push({ kind: ops.length ? 'change' : 'same', ai: d.ai, bj: pair.bj, unit: units[pair.bj], ops });
         } else {
           out.push({ kind: 'removed', ai: d.ai, after: lastUnit >= 0 ? units[lastUnit] : null, before: inss.length ? units[inss[0].bj] : units[lastUnit + 1] || null });
@@ -201,7 +223,7 @@
     m.style.left = ((rect.left - pr.left) / z - 3) + 'px';
     m.style.top = ((rect.top - pr.top) / z) + 'px';
     m.style.height = Math.max(12, rect.height / z) + 'px';
-    m.title = (title || 'Supprimé') + ' : « ' + text.trim().slice(0, 300) + ' »';
+    m.title = (title || 'Supprimé') + ' : « ' + text.trim().slice(0, 300) + ' »';
     m.addEventListener('mousedown', (e) => e.preventDefault());
     m.addEventListener('click', () => { openPanel(); focusRow(row); });
     layer.appendChild(m);
@@ -339,7 +361,7 @@
     const units = rows.units;
     const set = new Set(list);
     // Nouvelle référence : la comparaison refaite, avec le côté actuel pour les lignes acceptées.
-    const parts = diff(track.base, units, (x, y) => norm(x.text) === norm(y.text), 9e6);
+    const parts = diff(track.base, units, sameText, 9e6);
     const byAi = new Map();
     const byBj = new Map();
     for (const r of rows) {
@@ -353,13 +375,13 @@
         const r = byAi.get(p.ai);
         if (r && r.kind === 'removed') { if (!set.has(r)) next.push(track.base[p.ai]); continue; }
         if (r && r.kind === 'change') {
-          if (set.has(r)) next.push({ tag: r.unit.tag, text: r.unit.text }); else next.push(track.base[p.ai]);
+          if (set.has(r)) next.push(entry(r.unit)); else next.push(track.base[p.ai]);
           continue;
         }
         next.push(track.base[p.ai]);
       } else {
         const r = byBj.get(p.bj);
-        if (r && r.kind === 'added' && set.has(r)) next.push({ tag: r.unit.tag, text: r.unit.text });
+        if (r && r.kind === 'added' && set.has(r)) next.push(entry(r.unit));
       }
     }
     track.base = next;
@@ -421,7 +443,7 @@
   // ----- Marche / arrêt -----
 
   function snapshot() {
-    return unitsOf(editor).map((u) => ({ tag: u.tag, text: u.text }));
+    return unitsOf(editor).map(entry);
   }
 
   function start() {
@@ -511,7 +533,7 @@
     baseOf(html) {
       const box = document.createElement('div');
       box.innerHTML = html;
-      return unitsOf(box).map((u) => ({ tag: u.tag, text: u.text }));
+      return unitsOf(box).map(entry);
     },
     // Nombre de paragraphes changés entre une référence et un texte.
     countOf(base, html) {

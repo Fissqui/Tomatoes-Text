@@ -75,7 +75,8 @@
 
   // items : { t: 'box' | 'glue' | 'pen', w, y (étirement), z (resserrement), p (pénalité), f (trait d'union) }
   // width(n) : largeur de la ligne n (0 = première). Renvoie les indices des coupures (la dernière = fin).
-  function knuthPlass(items, width, tolerance) {
+  // (count : nombre de lignes voulu, facultatif. Les solutions sont alors suivies nombre par nombre.)
+  function knuthPlass(items, width, tolerance, count = 0) {
     const n = items.length;
     let sumW = 0;
     let sumY = 0;
@@ -101,8 +102,9 @@
       if (it.t === 'glue') feasible = b > 0 && items[b - 1].t === 'box';
       else feasible = it.p < INF;
       if (feasible) {
-        const best = [null, null, null, null];
+        const best = new Map(); // nombre de lignes (0 : sans distinction) → meilleure solution de chaque allure
         const keep = [];
+        const forced = it.t === 'pen' && it.p === -INF && b === n - 1;
         for (const a of active) {
           const natural = sumW - a.w + (it.t === 'pen' ? it.w : 0);
           const L = width(a.line);
@@ -119,18 +121,24 @@
             if (hy >= 2) d += P.doubleHyphen;
             if (hy >= 3) d += P.tripleHyphen;
             if (it.t === 'pen' && it.p === -INF && a.hy) d += P.finalHyphen;
+            if (count && (forced ? a.line + 1 !== count : a.line + 1 >= count)) continue;
             const fit = r < -0.5 ? 0 : r <= 0.5 ? 1 : r <= 1 ? 2 : 3;
             if (Math.abs(fit - a.fit) > 1) d += P.adjacent;
             d += a.d;
-            if (!best[fit] || d < best[fit].d) best[fit] = { a, d, hy, r };
+            const key = count ? a.line : 0;
+            if (!best.has(key)) best.set(key, [null, null, null, null]);
+            const list = best.get(key);
+            if (!list[fit] || d < list[fit].d) list[fit] = { a, d, hy, r };
           }
         }
         active = keep;
-        if (best.some(Boolean)) {
+        if (best.size) {
           const t = after(b);
-          for (let fit = 0; fit < 4; fit++) {
-            const c = best[fit];
-            if (c) active.push({ i: b, line: c.a.line + 1, fit, w: t.w, y: t.y, z: t.z, d: c.d, hy: c.hy, r: c.r, prev: c.a });
+          for (const list of best.values()) {
+            for (let fit = 0; fit < 4; fit++) {
+              const c = list[fit];
+              if (c) active.push({ i: b, line: c.a.line + 1, fit, w: t.w, y: t.y, z: t.z, d: c.d, hy: c.hy, r: c.r, prev: c.a });
+            }
           }
         }
         if (!active.length) return null;
@@ -313,6 +321,7 @@
       if (c && c !== 'none' && c !== 'normal') return false;
     }
     if (cs.float !== 'none' || cs.position === 'absolute' || cs.position === 'fixed') return false;
+    if (block.matches('.np-cut, .np-split')) return false; // (coupé autour d'un objet : notes-pied.js)
     if (block.hasAttribute('data-lettrine') || block.closest('td, th, .ft-toc, .ft-lof, .ft-index, .ft-cover')) return false;
     if (block.querySelector(INNER_BLOCK + ', ' + ATOMIC)) return false;
     for (const el of block.querySelectorAll('*')) {
@@ -337,9 +346,23 @@
   }
   const overlaps = (r, list) => list.some((f) => f.top < r.bottom - 0.5 && f.bottom > r.top + 0.5);
 
+  // Largeur du texte d'un bloc (au centième de pixel : clientWidth est arrondi).
+  const inner = (b, cs) => b.getBoundingClientRect().width - ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((w, k) => w + (parseFloat(cs[k]) || 0), 0);
+  // Appel de note : rang de sa ligne dans le paragraphe.
+  const REFS = '.ft-fn-ref, .ft-en-ref';
+  const lineOf = (x, lines) => {
+    const r = x.getBoundingClientRect();
+    const y = (r.top + r.bottom) / 2;
+    let k = 0;
+    while (k + 1 < lines.length && lines[k + 1].top <= y) k++;
+    return k;
+  };
+
   // ----- Composition -----
 
-  // opts : { hyphenate, justify, lang (langue du document), keepLines (ne pas allonger les paragraphes) }
+  // opts : { hyphenate, justify, lang (langue du document), keepLines (ne pas allonger les paragraphes),
+  // sameLines (pages coupées comme à l'écran : chaque paragraphe garde son nombre de lignes, sa hauteur, et ses
+  // appels de note sur la même ligne ; celui qui ne le peut pas garde la mise en ligne du navigateur) }
   const CSS = `
 .ft-kp-mesure { white-space: nowrap !important; }
 .ft-kp { display: block; white-space: nowrap; text-indent: 0; text-align: justify; text-align-last: justify; }
@@ -356,9 +379,21 @@
     if (!document.getElementById('ft-kp-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'ft-kp-css', textContent: CSS }));
     const blocks = [...root.querySelectorAll(BLOCKS)].filter((b) => !b.querySelector(INNER_BLOCK));
     const docLang = opts.lang || document.documentElement.lang || 'fr';
+    const same = opts.sameLines && window.FTDecoupage ? new Map() : null; // paragraphe → son état d'avant
+    if (same) {
+      const floats = floatRects(root);
+      for (const b of blocks) {
+        const r = b.getBoundingClientRect();
+        if (r.height && eligible(b) && !overlaps(r, floats)) same.set(b, { h: r.height, lines: window.FTDecoupage.linesOf(b), refs: null, copy: null });
+      }
+      for (const [b, was] of same) {
+        was.refs = [...b.querySelectorAll(REFS)].map((x) => lineOf(x, was.lines));
+        was.copy = b.cloneNode(true);
+      }
+    }
     if (opts.hyphenate !== false && window.FTCesure) {
       for (const b of blocks) {
-        if (b.closest(NO_HYPHEN)) continue;
+        if (b.closest(NO_HYPHEN) || (same && !same.has(b))) continue;
         const tagged = b.closest('[lang]');
         const lang = tagged && tagged !== document.documentElement ? tagged.getAttribute('lang') : docLang;
         if (!window.FTCesure.has(lang)) continue;
@@ -369,12 +404,10 @@
       // Lectures d'abord (une seule mise en page), écritures ensuite.
       const floats = floatRects(root);
       const todo = [];
-      for (const b of blocks) {
-        if (!eligible(b)) continue;
-        const r = b.getBoundingClientRect();
-        if (overlaps(r, floats)) continue;
+      for (const b of same ? same.keys() : blocks) {
+        if (!same && (!eligible(b) || overlaps(b.getBoundingClientRect(), floats))) continue;
         const cs = getComputedStyle(b);
-        const width = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const width = inner(b, cs);
         // (Retrait de première ligne : en pixels, au besoin depuis un pourcentage.)
         const indent = cs.textIndent.endsWith('%') ? width * parseFloat(cs.textIndent) / 100 : parseFloat(cs.textIndent) || 0;
         todo.push({ b, width, indent });
@@ -385,11 +418,14 @@
       for (const x of todo) {
         // (Largeur changée par la mesure : bloc qui s'ajuste à son contenu.)
         const cs = getComputedStyle(x.b);
-        if (Math.abs(x.b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - x.width) > 0.5) continue;
+        if (Math.abs(inner(x.b, cs) - x.width) > 0.5) continue;
         const { items, where, pos } = itemsOf(x.b, range);
         const width = (line) => x.width - (line === 0 ? x.indent : 0);
-        let breaks = knuthPlass(items, width, P.tolerance) || knuthPlass(items, width, 8);
-        if (opts.keepLines) {
+        const count = same ? same.get(x.b).lines.length : 0;
+        let breaks = knuthPlass(items, width, P.tolerance, count) || knuthPlass(items, width, 8, count);
+        if (same) {
+          if (!breaks) { stats.kept++; continue; }
+        } else if (opts.keepLines) {
           // Pages déjà faites : pas une ligne de plus que le navigateur sans coupure de mots.
           const max = firstFit(items, width, { hyphens: false, shrink: false }).length;
           if (!breaks || breaks.length > max) breaks = firstFit(items, width);
@@ -426,6 +462,21 @@
         write(plan);
         stats.composed++;
         stats.lines += plan.lines.length;
+      }
+    }
+    if (same) {
+      // Paragraphe qui a changé de hauteur, ou un appel de note de ligne : remis comme il était.
+      const back = [];
+      for (const [b, was] of same) {
+        const composed = b.classList.contains('ft-kp-par');
+        const rows = composed ? [...b.children] : null;
+        if (composed && Math.abs(b.getBoundingClientRect().height - was.h) < 0.6 && [...b.querySelectorAll(REFS)].every((x, k) => rows.indexOf(x.closest('.ft-kp')) === was.refs[k])) continue;
+        back.push([b, was.copy, composed]);
+      }
+      for (const [b, copy, composed] of back) {
+        b.replaceChildren(...copy.childNodes);
+        b.classList.remove('ft-kp-par');
+        if (composed) { stats.composed--; stats.kept++; }
       }
     }
     stats.ms = Math.round(performance.now() - t0);

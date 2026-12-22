@@ -53,7 +53,7 @@
 
   function scaledHeading(h, text, k) {
     const d = el('div', { className: 'ds-h', textContent: text });
-    S().inlineHeading(d, h);
+    S().sampleHeading(d, h);
     d.style.fontSize = Math.max(8, Math.min(Number(h.size) || 12, 30) * k) + 'pt';
     if (h.font && window.FTEditor) window.FTEditor.loadFont(h.font);
     return d;

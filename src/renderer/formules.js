@@ -427,7 +427,7 @@
         ['Systèmes et alignements', [
           { size: (r) => matrix('cases', r, 1, `Système de ${r} équations`) },
           { size: (r) => [`\\begin{cases}\\square & \\text{si } \\square\\\\\\square & \\text{sinon}\\end{cases}`, `\\begin{cases}#? & \\text{si } #?\\\\#? & \\text{sinon}\\end{cases}`, 'Fonction définie par morceaux'] },
-          { size: (r) => [`\\begin{aligned}a&=b\\\\&=c\\end{aligned}`, `\\begin{aligned}${Array.from({ length: r }, (_, k) => (k ? '&=#?' : '#?&=#?')).join('\\\\')}\\end{aligned}`, `Calcul aligné sur « = » (${r} lignes)`] }
+          { size: (r) => [`\\begin{aligned}a&=b\\\\&=c\\end{aligned}`, `\\begin{aligned}${Array.from({ length: r }, (_, k) => (k ? '&=#?' : '#?&=#?')).join('\\\\')}\\end{aligned}`, `Calcul aligné sur « = » (${r} lignes)`] }
         ]],
         ['Points', [P('\\cdots', '\\cdots', 'Points médians'), P('\\vdots', '\\vdots', 'Points verticaux'), P('\\ddots', '\\ddots', 'Points diagonaux'), P('\\ldots', '\\ldots', 'Points de suspension')]]
       ]

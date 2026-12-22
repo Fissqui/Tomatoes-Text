@@ -94,7 +94,7 @@
     running = 0;
     if (res.cancelled) { showState({ info: 'Résumé arrêté.' }); return; }
     if (res.error) {
-      showState({ error: res.needsSetup ? 'Le modèle de l’Aide au texte n’est pas encore installé. Ouvrez l’Aide au texte, puis « Réglages de l’Aide au texte » pour le télécharger ou choisir son dossier.' : res.error, setup: !!res.needsSetup });
+      showState({ error: res.needsSetup ? 'Le modèle de l’Aide au texte n’est pas encore installé. Ouvrez l’Aide au texte, puis « Réglages de l’Aide au texte » pour le télécharger ou choisir son dossier.' : res.error, setup: !!res.needsSetup });
       return;
     }
     const entry = { hash: hashOf(doc.text), length, text: res.text, date: new Date().toISOString(), words };

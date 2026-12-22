@@ -26,6 +26,7 @@
   let paused = false;  // mode lecture : la double page s'efface le temps de la lecture
   let geo = null;      // double page : { pw, ph, stride, mL, ct, colW, colH, gap, pages }
   let spread = 0;
+  let cameFrom = null; // page d'où la double page a été ouverte
   let topPage = null;  // nouveau moteur : page en haut de la vue ordinaire, juste avant le zoom
   // Mode lecture du mode avancé (reading.js) : la double page du moteur, en plein écran, aux pages
   // exactes du document. { zoom, lead (page de garde : couverture seule à droite), view, shift, verso }.
@@ -301,13 +302,17 @@
     page.prepend(sheets);
     app.classList.add('zoom-double');
     spread = Math.floor(top / 2);
+    cameFrom = top;
     layoutEngine();
     V.spread(spread * 2);
     $('zoom-pages').hidden = false;
   }
 
   function leaveEngine() {
-    const first = V.spreadPage() || 0;
+    // (Pages pas tournées depuis : retour à celle d'où l'on venait, à gauche ou à droite.)
+    let first = V.spreadPage() || 0;
+    if (cameFrom !== null && Math.floor(cameFrom / 2) === Math.floor(first / 2)) first = cameFrom;
+    cameFrom = null;
     double = false;
     app.classList.remove('zoom-double');
     style.remove();

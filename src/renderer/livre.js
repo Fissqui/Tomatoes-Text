@@ -132,8 +132,9 @@
     if (o.cesure) await P.markLanguages(box);
     indexAnchors(box);
     // Chapitres : chaque titre 1 (et le titre du document) ouvre une page ; les notes de fin aussi. Les
-    // notes de bas de page vont au pied de leur page (notes-pied.js).
-    const notes = P.hasFootnotes(box);
+    // notes de bas de page vont au pied de leur page, et un objet qui ne tient pas au bas de sa page passe
+    // seul à la suivante (notes-pied.js).
+    const notes = P.hasFootnotes(box) || P.hasSide(box);
     const book = short((box.querySelector('.ft-cover .ft-cover-field[data-field="titre"]') || {}).textContent || ((n) => (n && n !== 'Sans titre' ? n : ''))(window.FTApp && window.FTApp.docName()) || (box.querySelector('h1') || {}).textContent || '');
     const chapters = [];
     let k = 0;

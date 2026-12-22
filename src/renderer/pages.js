@@ -242,7 +242,7 @@
     while (regions.length <= r) {
       const k = regionPage++;
       const g = pageAt(k);
-      regions.push({ page: k, ct: g.ct, cb: g.cb, turned: g.turned, full: true });
+      regions.push({ page: k, ct: g.ct, cb: g.cb, top: g.top, bottom: g.top + g.h, turned: g.turned, full: true });
     }
     return regions[r];
   }
@@ -773,6 +773,7 @@
       page.style.paddingLeft = cfg.margins.left * MM + 'px';
       page.style.paddingRight = cfg.margins.right * MM + 'px';
       marginVars(cfg.margins);
+      zoneVars();
       // Page de titre : le reste de la zone de texte de la première page (sous les tags du document).
       coverSize(first);
       // Les pages tournées sont plus larges ou plus étroites que les autres.
@@ -829,6 +830,7 @@
     page.style.paddingLeft = cfg.margins.left * MM + 'px';
     page.style.paddingRight = cfg.margins.right * MM + 'px';
     marginVars(cfg.margins);
+    zoneVars();
     coverSize(first);
     const [tw] = dims(cfg.orient === 'paysage' ? 'portrait' : 'paysage');
     page.style.setProperty('--pg-shift', (w - tw * MM) / 2 + 'px');
@@ -1483,9 +1485,17 @@
       page.style.setProperty('--pg-ml', m.left * MM + 'px');
       page.style.setProperty('--pg-mr', m.right * MM + 'px');
     } else {
-      page.style.removeProperty('--pg-ml');
-      page.style.removeProperty('--pg-mr');
+      for (const k of ['--pg-ml', '--pg-mr', '--pg-zone', '--pg-zone-t']) page.style.removeProperty(k);
     }
+  }
+  // Marges du haut et du bas (mm) d'une page courante : agrandies par un en-tête ou un pied de page haut.
+  const zoneOf = () => { const g = pageAt(1); return { top: (g.ct - g.top - tagShift) / MM, bottom: (g.top + g.h - g.cb) / MM }; };
+  // Hauteur du texte d'une page, et d'une page tournée : une image plus haute est réduite (styles.css).
+  function zoneVars() {
+    const z = zoneOf();
+    const [w, h] = dims(cfg.orient);
+    page.style.setProperty('--pg-zone', ((h - z.top - z.bottom) * MM).toFixed(1) + 'px');
+    page.style.setProperty('--pg-zone-t', ((w - z.top - z.bottom) * MM).toFixed(1) + 'px');
   }
 
   // Mode note : la page garde sa largeur habituelle, sauf si un format et des marges ont été choisis.
@@ -1823,6 +1833,7 @@
         footer: sample('footer'),
         number: numEl,
         size: (orient) => dims(orient),
+        zone: zoneOf,
         hfDistance: HF_DIST,
         cleanup: () => probes.forEach((e) => e.remove())
       };

@@ -92,7 +92,7 @@
       },
       {
         id: 'rapport', name: 'Rapport',
-        note: 'Page de titre, sommaire, titres numérotés 1. et 1.1, numéros « Page 1 sur 12 », en-tête au nom du rapport.',
+        note: 'Page de titre, sommaire, titres numérotés 1. et 1.1, numéros « Page 1 sur 12 », en-tête au nom du rapport.',
         theme: theme('rapport', (t) => {
           t.margins = null;
           t.toc = tocCfg('rapport', { number: 'titres' });
@@ -440,10 +440,10 @@
     const rows = [
       ['Thème du document', m.theme ? m.theme.name + ' · ' + m.theme.text.font : 'Celui du document'],
       ['Pages', `${size ? size.id : mmText(m.page.w) + ' × ' + mmText(m.page.h) + ' mm'}, ${m.page.orient}, marges ${['top', 'bottom', 'left', 'right'].map((s) => mmText(mg[s])).join(' / ')} mm`],
-      ['Numéros', nb.on ? `${pos}, forme « ${fmt} », dès la page ${nb.from}` : 'Aucun'],
+      ['Numéros', nb.on ? `${pos}, forme « ${fmt} », dès la page ${nb.from}` : 'Aucun'],
       ['En-tête, pied de page', [m.page.header && 'en-tête', m.page.footer && 'pied de page'].filter(Boolean).join(', ') || 'Aucun'],
       ['Nouvelle page avant', ['Aucun titre', 'Chaque titre 1', 'Chaque titre 1 et 2'][m.page.chapters]],
-      ['Page de titre', coverName ? coverName + (m.cover.mention ? ` (« ${m.cover.mention} »)` : '') : 'Aucune'],
+      ['Page de titre', coverName ? coverName + (m.cover.mention ? ` (« ${m.cover.mention} »)` : '') : 'Aucune'],
       ['Sommaire', m.toc.place ? (m.toc.place === 'debut' ? 'Au début' : 'À la fin') + (m.toc.page ? ', sur une page à part' : '') : 'Aucun'],
       ['Structure type', m.structure.length ? [heads && `${heads} titre${heads > 1 ? 's' : ''}`, paras && `${paras} paragraphe${paras > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'Lignes vides' : 'Aucune']
     ];
@@ -497,7 +497,7 @@
       el('div', { className: 'toc-dlg-label', textContent: 'Mes modèles' }),
       mine.length
         ? el('div', { className: 'theme-grid md-grid' }, mine.map((m) => card(m, { own: true })))
-        : el('p', { className: 'custom-help', textContent: 'Aucun modèle enregistré. Réglez un modèle, puis « Enregistrer dans Mes modèles… », ou importez un fichier de modèle.' })
+        : el('p', { className: 'custom-help', textContent: 'Aucun modèle enregistré. Réglez un modèle, puis « Enregistrer dans Mes modèles… », ou importez un fichier de modèle.' })
     ];
     out.push(el('div', { className: 'md-chosen' }, [
       el('div', { className: 'toc-dlg-label' }, ['Modèle choisi : ', el('b', { textContent: current.name + (current.modified ? ' (modifié)' : '') })]),
@@ -707,7 +707,7 @@
   }
 
   async function removeMine(m) {
-    const ok = await ask(`Supprimer le modèle « ${m.name} » de Mes modèles ?`, '', { okLabel: 'Supprimer', input: false });
+    const ok = await ask(`Supprimer le modèle « ${m.name} » de Mes modèles ?`, '', { okLabel: 'Supprimer', input: false });
     if (!ok) return;
     mine = mine.filter((x) => x !== m);
     if (current && current.id === m.id) current = normalize(builtin()[0]);

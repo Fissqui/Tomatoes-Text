@@ -27,6 +27,23 @@
     return `<div style="width:100%;font-size:${c && c.size ? c.size : 9}pt;font-family:Georgia,serif;color:#444;padding:0 ${m.right}mm 0 ${m.left}mm;box-sizing:border-box;">${top ? text + num : num + text}</div>`;
   }
 
+  // Espaces en tête d'un paragraphe ou à la suite : gardées comme à l'écran (une page HTML ordinaire les réduit
+  // à une seule, ou les ôte).
+  function keepSpaces(box) {
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    let block = null;
+    let space = true; // le texte d'avant finit par une espace, ou rien avant
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const p = n.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, td, th');
+      if (!p || !n.data || n.parentElement.closest('.ft-math, pre, svg') || (!n.data.trim() && !/^[PH]/.test(p.tagName))) continue;
+      if (p !== block) { block = p; space = true; }
+      let s = n.data.replace(/ {2,}/g, (m) => '\u00a0'.repeat(m.length - 1) + ' ');
+      if (space && s[0] === ' ') s = '\u00a0' + s.slice(1);
+      space = s.endsWith(' ');
+      if (s !== n.data) n.data = s;
+    }
+  }
+
   // Contenu du document pour l'impression : sans les numéros de page du plan (Chromium refait les pages
   // à sa façon ; keepPages : l'export livre les récrit), sans marques du moteur. cls : classes du
   // document, sans celles de l'affichage.
@@ -35,6 +52,14 @@
     box.innerHTML = window.FTEditor.getHtml();
     if (!keepPages) box.querySelectorAll('.ft-toc-page, .ft-lof-page').forEach((e) => e.remove());
     box.querySelectorAll('[contenteditable]').forEach((e) => e.removeAttribute('contenteditable'));
+    keepSpaces(box);
+    // Équation enregistrée sans son dessin (import, texte repris d'un autre logiciel) : dessinée comme à l'écran.
+    if (window.FTFormules) box.querySelectorAll('.ft-math[data-latex]').forEach((el) => { if (!el.querySelector('.ML__latex')) window.FTFormules.drawInto(el); });
+    // Paragraphe qui ne contient qu'un objet hors de ses lignes : il garde sa ligne vide, comme à l'écran.
+    const off = '[data-wrap="gauche"], [data-wrap="droite"], [data-wrap="devant"], [data-wrap="derriere"]';
+    box.querySelectorAll('p, h1, h2, h3, h4, h5, h6').forEach((p) => {
+      if (p.firstElementChild && [...p.childNodes].every((c) => (c.nodeType === Node.ELEMENT_NODE ? c.matches(off) : !c.data.trim()))) p.append(document.createElement('br'));
+    });
     // Blocs de code : leurs couleurs (refaites à l'affichage, jamais enregistrées).
     if (window.FTCode) window.FTCode.colorize(box);
     // En-tête répété : la première ligne passe dans un <thead>, que Chromium répète sur chaque page. Une
@@ -76,18 +101,22 @@
     return CESURE.filter((c) => langs.includes(c)).map((c) => `<script src="vendor/cesure/cesure-${c}.js"></script>`).join('') +
       '<script src="cesure.js"></script><script src="composition.js"></script>';
   }
-  // Scripts des notes au pied des pages (notes-pied.js), posées après la composition.
+  // Scripts des pages et de leurs notes (notes-pied.js), posées après la composition.
   const NOTES_SCRIPTS = '<script src="moteur/decoupage.js"></script><script src="notes-pied.js"></script>';
   const hasFootnotes = (box) => !!box.querySelector(':scope > .ft-footnotes li[data-fn]');
+  // Un objet a du texte à côté de lui.
+  const hasSide = (box) => !!box.querySelector('[data-wrap="gauche"], [data-wrap="droite"]');
   const docLang = () => (window.FTLang ? window.FTLang.TAG[window.FTLang.principal()] || 'fr' : 'fr');
 
   // Page HTML complète : styles du logiciel et du document, puis css propre à l'export.
   function pageHtml({ box, cls, css, head = '', scripts = '' }) {
+    // (Équations : leur dessin, fractions et exposants, tient aux styles et aux polices de MathLive.)
+    const maths = box.querySelector('.ft-math') ? '<link rel="stylesheet" href="vendor/mathlive/mathlive-fonts.css"><link rel="stylesheet" href="vendor/mathlive/mathlive-static.css">' : '';
     const page = `<!doctype html><html lang="${docLang()}" data-theme="light"><head><meta charset="utf-8">
 <base href="${location.href.replace(/[^/]*$/, '')}">
-<link rel="stylesheet" href="fonts/fonts-impression.css"><link rel="stylesheet" href="fonts/maths-impression.css"><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="fonts/fonts-impression.css"><link rel="stylesheet" href="fonts/maths-impression.css">${maths}<link rel="stylesheet" href="styles.css">
 <style>${liveStyles()}</style>
-<style>${css}</style>${head}${scripts}</head>
+<style>${css}</style>${head}<script src="moteur/cote.js"></script>${scripts}</head>
 <body><div class="ft-print"><div id="editor" class="${cls}"></div></div></body></html>`;
     // Le contenu entre par le DOM (pas de texte collé dans le HTML).
     const doc = new DOMParser().parseFromString(page, 'text/html');
@@ -114,25 +143,33 @@
   #editor .ft-cover .ft-cover-field { outline: none !important; }
 `;
 
+  // Place (mm, 2 px) que notes-pied.js laisse au bas de chaque page pour les arrondis de Chromium : prise sur la
+  // marge du bas, la zone de texte garde la hauteur de l'écran.
+  const SAFE = 2 * 25.4 / 96;
+
   // opts.typo : coupure des mots et justification par paragraphe entier (composition.js).
   async function build(opts = {}) {
     const info = window.FTPages.exportInfo();
     info.cleanup();
     const c = info.cfg;
     const custom = info.mode === 'avance' || c.custom;
-    const [w, h] = custom ? info.size('portrait') : [210, 297];
-    const m = custom ? c.margins : { top: 25, bottom: 25, left: 25, right: 25 };
+    const [w, h] = custom ? info.size(info.mode === 'avance' ? c.orient : 'portrait') : [210, 297];
+    const m = custom ? { ...c.margins, ...(info.mode === 'avance' ? info.zone() : null) } : { top: 25, bottom: 25, left: 25, right: 25 };
+    // Pages tournées (paysage dans un document en portrait, ou l'inverse).
+    const turned = info.pages.flatMap((p, i) => (p.orient !== c.orient ? [i] : []));
     const { box, cls } = content();
     if (window.FTDiagram) await window.FTDiagram.fontifyAll(box);
-    const typo = opts.typo !== false;
+    // (Pages tournées : coupures de l'écran gardées telles quelles, sinon un tableau large quitterait la sienne.)
+    const typo = opts.typo !== false && !turned.length;
     if (typo) await markLanguages(box);
-    // Mode avancé : chaque note de bas de page au pied de sa page (notes-pied.js).
-    const notes = info.mode === 'avance' && hasFootnotes(box);
+    // Interface avancée : pages coupées comme à l'écran, chaque note de bas de page au pied de la sienne
+    // (notes-pied.js). Interface note : quand un objet a du texte à côté de lui.
+    const laid = info.mode === 'avance' || hasSide(box);
     const css = PRINT_CSS + `
-  .ft-print { --pg-ml: ${m.left}mm; --pg-mr: ${m.right}mm; }
-  #editor .ft-cover { aspect-ratio: auto !important; height: ${(h - m.top - m.bottom - 1).toFixed(1)}mm !important; margin: 0 !important; break-after: page; }
+  .ft-print { --pg-ml: ${m.left}mm; --pg-mr: ${m.right}mm; --pg-shift: ${((w - h) / 2 * 96 / 25.4).toFixed(3)}px;${info.mode === 'avance' ? ` --pg-zone: ${(h - m.top - m.bottom).toFixed(3)}mm; --pg-zone-t: ${(w - m.top - m.bottom).toFixed(3)}mm;` : ''} }
+${turned.length ? `  @page { size: ${w}mm ${h}mm; }\n  @page ft-tournee { size: ${h}mm ${w}mm; }\n` : ''}  #editor .ft-cover { aspect-ratio: auto !important; height: ${(h - m.top - m.bottom - 1).toFixed(1)}mm !important; margin: 0 !important; break-after: page; }
   html.ft-cover-bleed #editor .ft-cover { height: ${(h - 0.5).toFixed(1)}mm !important; }
-${info.mode === 'avance' ? '' : '  #editor .ft-cover { display: none !important; }\n'}${info.mode === 'avance' && c.keep ? '  #editor > [data-pg-start] { break-before: page; }\n' : ''}${info.mode === 'avance' && c.chapters ? `  #editor > :is(h1${c.chapters > 1 ? ', h2' : ''}):not(.ft-title) { break-before: page; }\n` : ''}${typo || notes ? `  .ft-print { width: ${(w - m.left - m.right).toFixed(2)}mm; }\n  html.ft-cover-bleed .ft-print { width: auto; }\n` : ''}`;
+${info.mode === 'avance' ? '' : '  #editor .ft-cover { display: none !important; }\n'}${info.mode === 'avance' && c.keep ? '  #editor > [data-pg-start] { break-before: page; }\n' : ''}${info.mode === 'avance' && c.chapters ? `  #editor > :is(h1${c.chapters > 1 ? ', h2' : ''}):not(.ft-title) { break-before: page; }\n` : ''}${typo || laid ? `  .ft-print { width: ${(w - m.left - m.right).toFixed(2)}mm; }\n  html.ft-cover-bleed .ft-print { width: auto; }\n` : ''}`;
     // Tableau qui déborde sur les marges : Chromium n'imprime rien hors de la zone de texte ; les marges de
     // gauche et de droite de l'impression passent à 5 mm et le texte reprend sa place par un retrait.
     // (Même chose pour une zone de texte posée dans une marge, moteur/zones-texte.js.)
@@ -142,21 +179,21 @@ ${info.mode === 'avance' ? '' : '  #editor .ft-cover { display: none !important;
     const wide = (boxOut || !!box.querySelector(':scope > table.ft-table[data-deborde]:not([data-wrap="devant"]):not([data-wrap="derriere"])')) && !editor.hasAttribute('data-cols');
     const pm = wide ? { ...m, left: Math.min(m.left, 5), right: Math.min(m.right, 5) } : m;
     const wideCss = wide ? `  .ft-print { box-sizing: content-box; padding: 0 ${m.right - pm.right}mm 0 ${m.left - pm.left}mm; }\n  html.ft-cover-bleed .ft-print { padding: 0; }\n` : '';
-    const html = pageHtml({ box, cls, css: css + wideCss, scripts: (typo ? composeScripts() : '') + (notes ? NOTES_SCRIPTS : '') });
+    const html = pageHtml({ box, cls, css: css + wideCss, scripts: (typo ? composeScripts() : '') + (laid ? NOTES_SCRIPTS : '') });
     const header = c.header.on && c.header.html ? c.header.html : '';
     const footer = c.footer.on && c.footer.html ? c.footer.html : '';
     return {
       html,
-      page: { width: w, height: h, margins: pm },
+      page: { width: w, height: h, margins: laid ? { ...pm, bottom: pm.bottom - SAFE } : pm, turned: turned.length > 0 },
       header: band(header, c.numbers, true, m),
       footer: band(footer, c.numbers, false, m),
       firstDifferent: !!c.firstDifferent,
       // Page de titre en tête (mode avancé) : la première page est imprimée sans marges, à fond perdu.
       cover: info.mode === 'avance' && !!box.firstElementChild && box.firstElementChild.classList.contains('ft-cover'),
-      // Composition dans la page cachée, avant l'impression (pages déjà faites : pas de ligne en plus).
-      compose: typo ? { lang: docLang(), keepLines: info.mode === 'avance' && !!c.keep } : null,
-      // Notes au pied des pages : hauteur de la zone de texte (mm) et règles des pages.
-      notes: notes ? { height: h - m.top - m.bottom, keep: !!c.keep, chapters: c.chapters || 0 } : null
+      // Composition dans la page cachée, avant l'impression (pages coupées comme à l'écran : mêmes nombres de lignes).
+      compose: typo ? { lang: docLang(), sameLines: info.mode === 'avance' } : null,
+      // Pages : hauteur de la zone de texte (mm), règles des pages, notes au pied des pages ou à la fin.
+      notes: laid ? { height: h - m.top - m.bottom + SAFE, turned, turnedHeight: w - m.top - m.bottom + SAFE, keep: info.mode === 'avance' && !!c.keep, chapters: info.mode === 'avance' ? c.chapters || 0 : 0, foot: info.mode === 'avance' } : null
     };
   }
 
@@ -168,6 +205,7 @@ ${info.mode === 'avance' ? '' : '  #editor .ft-cover { display: none !important;
     composeScripts,
     NOTES_SCRIPTS,
     hasFootnotes,
+    hasSide,
     pageHtml,
     docLang,
     PRINT_CSS,

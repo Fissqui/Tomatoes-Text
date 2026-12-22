@@ -6,6 +6,7 @@
   const statusSave = $('status-save');
   const statusCount = $('status-count');
   const AUTOSAVE_DELAY = 1200;
+  const RETRY_DELAY = 8000; // nouvel essai après un enregistrement impossible
 
   let lib = { projects: [], project: null, sections: [], placement: {}, docs: [] };
   let settings = {};
@@ -259,7 +260,7 @@
 
   async function addSection(parentId) {
     const parent = parentId ? findSection(parentId) : null;
-    const name = await ask(parent ? `Nom de la sous-section de « ${parent.section.name} » :` : 'Nom de la nouvelle section :', '');
+    const name = await ask(parent ? `Nom de la sous-section de « ${parent.section.name} » :` : 'Nom de la nouvelle section :', '');
     if (!name) return;
     const section = { id: newId(), name, collapsed: false, children: [] };
     if (parent) {
@@ -277,7 +278,7 @@
 
   async function switchProject(name) {
     if (name === lib.project) return;
-    await flushSave();
+    if (!(await leave())) return;
     if (current) closeDoc();
     await reloadLibrary(name);
     if (lib.docs.length === 0) await newDoc(null, { quiet: true });
@@ -288,7 +289,7 @@
     if (!name) return;
     const res = await api.createProject(name);
     if (res.error) return flash(res.error);
-    await flushSave();
+    if (!(await leave())) return;
     if (current) closeDoc();
     await reloadLibrary(res.project);
     await newDoc(null);
@@ -297,7 +298,7 @@
   async function renameProject() {
     const name = await ask('Nouveau nom du projet (son dossier sera renommé) :', lib.project);
     if (!name) return;
-    await flushSave();
+    if (!(await leave())) return;
     const reopen = current && current.fileName;
     if (current) closeDoc();
     const before = lib.project;
@@ -314,9 +315,9 @@
   async function deleteProject() {
     const count = lib.docs.length;
     const what = count === 1 ? ' et son document' : count > 1 ? ` et ses ${count} documents` : '';
-    const ok = await confirmAction(`Supprimer le projet « ${lib.project} »${what} ? Son dossier sera mis à la corbeille de Windows : vous pourrez encore le récupérer.`, 'Supprimer le projet');
+    const ok = await confirmAction(`Supprimer le projet « ${lib.project} »${what} ? Son dossier sera mis à la corbeille de Windows : vous pourrez encore le récupérer.`, 'Supprimer le projet');
     if (!ok) return;
-    await flushSave();
+    if (!(await leave())) return;
     if (current) {
       clearTimeout(saveTimer);
       dirty = false;
@@ -334,7 +335,7 @@
   }
 
   async function chooseStorage() {
-    await flushSave();
+    if (!(await leave())) return;
     const dir = await api.chooseStorage();
     if (!dir) return;
     if (current) closeDoc();
@@ -364,7 +365,7 @@
 
   async function startPresentation() {
     if (presenting) return;
-    await flushSave();
+    if (!(await leave())) return;
     presenting = { lastFile: settings.lastFile };
     if (current) closeDoc();
     const res = await api.presentationStart();
@@ -376,7 +377,7 @@
 
   async function stopPresentation() {
     if (!presenting) return;
-    await flushSave();
+    if (!(await leave())) return;
     if (current) {
       clearTimeout(saveTimer);
       dirty = false;
@@ -407,7 +408,7 @@
     const res = await api.tutorialOpen();
     if (res.error) return flash(res.error);
     window.FTWelcome.hide();
-    await flushSave();
+    if (!(await leave())) return;
     if (current) closeDoc();
     await reloadLibrary(res.project);
     const first = lib.docs.find((d) => d.title === TUTORIAL_FIRST) || lib.docs[0];
@@ -532,9 +533,9 @@
     async deleteSection(id) {
       const { section, siblings, parents } = findSection(id);
       const parent = parents[parents.length - 1];
-      const where = parent ? `dans « ${parent.name} »` : 'dans « Non classés »';
+      const where = parent ? `dans « ${parent.name} »` : 'dans « Non classés »';
       const subs = (section.children || []).length ? ' et ses sous-sections' : '';
-      const ok = await confirmAction(`Supprimer la section « ${section.name} »${subs} ? Les documents ne sont pas effacés : ils seront rangés ${where}.`, 'Supprimer');
+      const ok = await confirmAction(`Supprimer la section « ${section.name} »${subs} ? Les documents ne sont pas effacés : ils seront rangés ${where}.`, 'Supprimer');
       if (!ok) return;
       const removed = new Set(allIds(section));
       siblings.splice(siblings.indexOf(section), 1);
@@ -602,7 +603,7 @@
       if (!entry) return;
       let fileName = entry.fileName;
       if (current && current.doc && current.doc.id === docId) {
-        await flushSave();
+        if (!(await leave())) return;
         fileName = current.fileName;
         clearTimeout(saveTimer);
         dirty = false;
@@ -613,11 +614,11 @@
       for (const r of recents()) if (r.project === lib.project && r.id === docId) r.project = project;
       api.saveSettings(settings);
       await reloadLibrary();
-      flash(`« ${entry.title} » déplacé dans le projet « ${project} ».`);
+      flash(`« ${entry.title} » déplacé dans le projet « ${project} ».`);
     },
     async deleteDoc(fileName) {
       const entry = lib.docs.find((d) => d.fileName === fileName);
-      const ok = await confirmAction(`Mettre « ${entry ? entry.title : fileName} » à la corbeille ?`, 'Supprimer');
+      const ok = await confirmAction(`Mettre « ${entry ? entry.title : fileName} » à la corbeille ?`, 'Supprimer');
       if (!ok) return;
       if (current && current.fileName === fileName) {
         clearTimeout(saveTimer);
@@ -668,6 +669,7 @@
     renderSidebar();
   }
 
+  let opening = 0;
   async function openDoc(fileName) {
     if (window.FTMindmap) window.FTMindmap.show(false);
     if (window.FTTimeline) window.FTTimeline.show(false);
@@ -675,10 +677,11 @@
     leaveReading();
     const known = lib.docs.find((d) => d.fileName === fileName);
     if (known && known.missing) {
-      flash(`Fichier introuvable : ${fileName}. Clic droit sur le document > « Localiser le fichier… ».`);
+      flash(`Fichier introuvable : ${fileName}. Clic droit sur le document > « Localiser le fichier… ».`);
       return;
     }
-    await flushSave();
+    const turn = ++opening;
+    if (!(await leave()) || turn !== opening) return;
     keepPlace();
     const kept = await takeKept(fileName);
     keepOpen();
@@ -693,13 +696,25 @@
       await reloadLibrary();
       return;
     }
+    // (Un autre document choisi pendant la lecture : c'est lui qui s'ouvre. Texte tapé pendant la lecture dans le
+    // document qu'on quitte : il est enregistré.)
+    if (turn !== opening || (dirty && !(await leave())) || turn !== opening) return;
     marksReady = false;
     current = { fileName, doc: upgradeTitle(doc) };
     dirty = false;
+    saveError = '';
     showName();
     window.FTTheme.load(doc.settings);
     window.FTLang.load(doc.settings);
-    window.FTEditor.load(doc, kept && kept.pmDoc, shown);
+    try {
+      window.FTEditor.load(doc, kept && kept.pmDoc, shown);
+    } catch (err) {
+      // Texte illisible : rien n'est affiché, et le fichier n'est pas touché.
+      console.error(err);
+      closeDoc();
+      flash("Ce document ne peut pas être affiché. Son fichier n'a pas été modifié.");
+      return;
+    }
     showPage(true);
     window.FTTags.load(doc.tags);
     window.FTToc.refresh();
@@ -823,7 +838,7 @@
       if (name === null) return;
       name = name || 'Sans titre';
     }
-    await flushSave();
+    if (!(await leave())) return;
     const created = await api.createDoc(name);
     const doc = created.doc;
     doc.settings = { ...doc.settings, theme: window.FTTheme.forNewDoc(), languages: window.FTLang.forNewDoc() };
@@ -869,7 +884,7 @@
     showName();
     markDirty();
     save();
-    flash(`Le document s'appelle maintenant « ${name} ».`);
+    flash(`Le document s'appelle maintenant « ${name} ».`);
   }
   async function renameCurrent() {
     if (!current) return;
@@ -1068,6 +1083,9 @@
         dirty = true;
         saveError = reason(err);
         statusSave.textContent = "⚠ Échec de l'enregistrement : " + saveError;
+        // (Fichier pris un instant par un autre logiciel, disque réseau absent… : nouvel essai tout seul.)
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, RETRY_DELAY);
       }
     });
     return saving;
@@ -1082,6 +1100,18 @@
     if (window.FTObjets && window.FTObjets.finishCaption) window.FTObjets.finishCaption();
     if (dirty) return save();
     return saving;
+  }
+
+  // Avant de quitter le document ouvert : il est enregistré ; si c'est impossible (disque plein, fichier
+  // verrouillé…), on demande s'il faut abandonner les dernières modifications. Faux : on y reste.
+  async function leave() {
+    await flushSave();
+    if (!current || !dirty || !saveError) return true;
+    const ok = await confirmAction(`L’enregistrement de « ${docName()} » a échoué (${saveError}). Quitter ce document sans enregistrer les dernières modifications ?`, 'Quitter sans enregistrer');
+    if (!ok) return false;
+    clearTimeout(saveTimer);
+    dirty = false;
+    return true;
   }
 
   async function exportCurrent() {
@@ -1198,7 +1228,7 @@
         continue;
       }
       // Document Word : converti ici, puis rangé comme un nouveau document dans la section du document ouvert.
-      flash(`Import de « ${f.word} »…`);
+      flash(`Import de « ${f.word} »…`);
       try {
         const { title, html, before, comments, warnings } = await window.FTWordImport.convert(f.data, f.word);
         warnings.forEach((w) => lost.add(w));
@@ -1221,7 +1251,7 @@
         if (section) lib.placement[doc.id] = section;
         opened.push(res.fileName);
       } catch (err) {
-        problems.push(`« ${f.word} » : ${reason(err)}`);
+        problems.push(`« ${f.word} » : ${reason(err)}`);
       }
     }
     await saveIndex();
@@ -1313,7 +1343,7 @@
       window.FTWelcome.hide();
       return;
     }
-    await flushSave();
+    if (!(await leave())) return;
     if (r.project !== lib.project) {
       if (!lib.projects.includes(r.project)) return lostRecent(r);
       if (current) closeDoc();
@@ -1329,7 +1359,7 @@
   function lostRecent(r) {
     forget(r);
     window.FTWelcome.refresh();
-    window.FTWelcome.message(`« ${r.title} » est introuvable. Il a été retiré de la liste.`);
+    window.FTWelcome.message(`« ${r.title} » est introuvable. Il a été retiré de la liste.`);
   }
 
   async function showWelcome() {
@@ -1586,12 +1616,24 @@
       const v = upgradeTitle(JSON.parse(JSON.stringify(version)));
       marksReady = false;
       const doc = current.doc;
+      const now = { content: doc.content, settings: doc.settings };
       doc.content = { ...doc.content, html: v.content.html };
       doc.settings = { ...v.settings };
-      doc.tags = Array.isArray(v.tags) ? v.tags : [];
       window.FTTheme.load(doc.settings);
       window.FTLang.load(doc.settings);
-      window.FTEditor.load(doc);
+      try {
+        window.FTEditor.load(doc);
+      } catch (err) {
+        // Version illisible : le document reste comme il était.
+        console.error(err);
+        Object.assign(doc, now);
+        window.FTTheme.load(doc.settings);
+        window.FTLang.load(doc.settings);
+        marksReady = true;
+        flash('Cette version ne peut pas être affichée. Le document n’a pas été modifié.');
+        return;
+      }
+      doc.tags = Array.isArray(v.tags) ? v.tags : [];
       window.FTTags.load(doc.tags);
       window.FTToc.refresh();
       window.FTPages.refresh();

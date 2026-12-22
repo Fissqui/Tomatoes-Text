@@ -161,7 +161,7 @@
     try { list = await api.synonyms(few.word, ctx, langOfRange(range)); } catch { /* aucune proposition */ }
     if (id !== synRequest) return;
     if (!list.length) {
-      showSynonymHint(`Pas de synonyme trouvé pour « ${few.word} ».`);
+      showSynonymHint(`Pas de synonyme trouvé pour « ${few.word} ».`);
       synKey = key;
       return;
     }
@@ -171,7 +171,7 @@
       b.type = 'button';
       b.className = 'synonym';
       b.textContent = s;
-      b.title = `Remplacer « ${few.word} » par « ${s} »`;
+      b.title = `Remplacer « ${few.word} » par « ${s} »`;
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => useSynonym(s));
       synonymsBox.append(b);
@@ -182,7 +182,7 @@
     if (!synTarget) return;
     const { range, few } = synTarget;
     if (window.FTEditor.replaceRange(range, few.lead + s + few.tail)) {
-      setStatus(`« ${few.word} » remplacé par « ${s} ». Ctrl+Z pour annuler.`);
+      setStatus(`« ${few.word} » remplacé par « ${s} ». Ctrl+Z pour annuler.`);
       synTarget = null;
       synonymsBox.querySelectorAll('.synonym').forEach((b) => { b.disabled = true; });
     } else {
@@ -220,7 +220,7 @@
     if (!force && key === lastKey) return;
     if (!modelReady()) await refreshSettings(); // le téléchargement a pu se terminer entre-temps
     if (!modelReady()) {
-      setStatus('Le modèle n’est pas encore installé : voir « Réglages de l’Aide au texte » en bas.', true);
+      setStatus('Le modèle n’est pas encore installé : voir « Réglages de l’Aide au texte » en bas.', true);
       $('assist-settings').open = true;
       return;
     }

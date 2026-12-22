@@ -30,9 +30,9 @@
     {
       id: 'Q587273', bnf: '11916622g', nom: 'Antoine de Montchrestien', g: 'precurseurs', courant: 'Mercantilisme',
       n: '1575', ln: 'Falaise', d: '1621-10-07', ld: 'Les Tourailles', nat: 'français',
-      role: "Dramaturge et économiste français, auteur du premier traité intitulé « économie politique ».",
+      role: "Dramaturge et économiste français, auteur du premier traité intitulé « économie politique ».",
       parcours: "Poète tragique, puis exilé en Angleterre et aux Pays-Bas, il fonde à son retour une manufacture de quincaillerie. Engagé dans le soulèvement protestant, il est tué en 1621.",
-      pensee: "Il dédie à Louis XIII un traité qui étend la gestion de la maison (« œconomie ») à l'État tout entier. Il plaide pour le développement des manufactures nationales et la protection du marché intérieur.",
+      pensee: "Il dédie à Louis XIII un traité qui étend la gestion de la maison (« œconomie ») à l'État tout entier. Il plaide pour le développement des manufactures nationales et la protection du marché intérieur.",
       idees: ['Économie politique', 'Manufactures nationales', 'Protection du travail national'],
       oeuvres: [["Traicté de l'œconomie politique", '1615']]
     },
@@ -50,7 +50,7 @@
       n: '1623-05-26', ln: 'Romsey', d: '1687-12-16', ld: 'Londres', nat: 'anglais',
       role: "Médecin, statisticien et économiste anglais, fondateur de l'arithmétique politique.",
       parcours: "Professeur d'anatomie à Oxford, il dirige le grand relevé cadastral de l'Irlande (Down Survey) dans les années 1650. Il est l'un des membres fondateurs de la Royal Society.",
-      pensee: "Il veut raisonner « en nombre, poids et mesure » sur la population, le revenu et l'impôt. Il esquisse une théorie de la valeur fondée sur le travail et la terre, et une première estimation du revenu national.",
+      pensee: "Il veut raisonner « en nombre, poids et mesure » sur la population, le revenu et l'impôt. Il esquisse une théorie de la valeur fondée sur le travail et la terre, et une première estimation du revenu national.",
       idees: ['Arithmétique politique', 'Revenu national', 'Le travail, père de la richesse ; la terre, sa mère'],
       oeuvres: [['A Treatise of Taxes and Contributions', '1662'], ['Political Arithmetick', '1690, posthume']]
     },
@@ -76,8 +76,8 @@
       id: 'Q13575', bnf: '121577604', photo: "Quesnay Portrait.jpg", nom: 'François Quesnay', g: 'precurseurs', courant: 'Physiocratie',
       n: '1694-06-04', ln: 'Méré', d: '1774-12-16', ld: 'Versailles', nat: 'français',
       role: 'Médecin et économiste français, chef de file des physiocrates.',
-      parcours: "Chirurgien puis médecin de Madame de Pompadour et de Louis XV, il loge à Versailles. Il se tourne vers l'économie vers soixante ans et réunit autour de lui l'école des « économistes ».",
-      pensee: "Seule la terre produit un surplus, le « produit net ». Son Tableau économique représente pour la première fois la circulation des richesses entre classes sociales, et il défend la liberté du commerce des grains.",
+      parcours: "Chirurgien puis médecin de Madame de Pompadour et de Louis XV, il loge à Versailles. Il se tourne vers l'économie vers soixante ans et réunit autour de lui l'école des « économistes ».",
+      pensee: "Seule la terre produit un surplus, le « produit net ». Son Tableau économique représente pour la première fois la circulation des richesses entre classes sociales, et il défend la liberté du commerce des grains.",
       idees: ['Produit net', 'Tableau économique', 'Classe productive, classe stérile, propriétaires', 'Laissez faire, laissez passer'],
       oeuvres: [['Tableau économique', '1758'], ['Maximes générales du gouvernement économique d’un royaume agricole', '1767']]
     },
@@ -106,7 +106,7 @@
       n: '1723-06', ln: 'Kirkcaldy (Écosse)', d: '1790-07-17', ld: 'Édimbourg', nat: 'écossais',
       role: "Philosophe et économiste écossais, considéré comme le fondateur de l'économie politique classique.",
       parcours: "Professeur de philosophie morale à Glasgow, il voyage en France comme précepteur et y rencontre Quesnay et Turgot. Il termine sa vie commissaire des douanes à Édimbourg.",
-      pensee: "La division du travail est la source de la richesse des nations. Guidés par leur intérêt, les individus servent sans le vouloir l'intérêt général, comme conduits par une « main invisible » ; l'État garde des fonctions de défense, de justice et d'ouvrages publics.",
+      pensee: "La division du travail est la source de la richesse des nations. Guidés par leur intérêt, les individus servent sans le vouloir l'intérêt général, comme conduits par une « main invisible » ; l'État garde des fonctions de défense, de justice et d'ouvrages publics.",
       idees: ['Division du travail', 'Main invisible', 'Valeur d’usage et valeur d’échange', 'Fonctions régaliennes'],
       oeuvres: [['Théorie des sentiments moraux', '1759'], ['Recherches sur la nature et les causes de la richesse des nations', '1776']]
     },
@@ -151,7 +151,7 @@
       n: '1790-09-26', ln: 'Compton (Angleterre)', d: '1864-06-04', ld: 'Kensington (Londres)', nat: 'anglais',
       role: "Juriste et économiste anglais, premier titulaire de la chaire d'économie politique d'Oxford.",
       parcours: "Avocat, il occupe à partir de 1825 la nouvelle chaire Drummond d'économie politique à Oxford. Il participe à la réforme de la loi sur les pauvres de 1834.",
-      pensee: "Il veut faire de l'économie une science déductive fondée sur quelques propositions générales. Il explique l'intérêt comme la rémunération de l'« abstinence », c'est-à-dire du renoncement à consommer.",
+      pensee: "Il veut faire de l'économie une science déductive fondée sur quelques propositions générales. Il explique l'intérêt comme la rémunération de l'« abstinence », c'est-à-dire du renoncement à consommer.",
       idees: ["Théorie de l'abstinence", "Économie comme science déductive"],
       oeuvres: [['An Outline of the Science of Political Economy', '1836']]
     },
@@ -160,7 +160,7 @@
       n: '1783-06-24', ln: 'Waddewarden (Frise orientale)', d: '1850-09-22', ld: 'Warnkenhagen (Mecklembourg)', nat: 'allemand',
       role: "Agronome et économiste allemand, fondateur de l'économie spatiale.",
       parcours: "Propriétaire du domaine de Tellow, dans le Mecklembourg, il y tient pendant des décennies une comptabilité minutieuse. Il en tire ses analyses théoriques.",
-      pensee: "Dans un « État isolé » autour d'une ville-marché, les cultures se disposent en cercles concentriques selon le coût du transport. Il formule aussi un raisonnement à la marge sur la productivité des facteurs.",
+      pensee: "Dans un « État isolé » autour d'une ville-marché, les cultures se disposent en cercles concentriques selon le coût du transport. Il formule aussi un raisonnement à la marge sur la productivité des facteurs.",
       idees: ['Cercles de Thünen', 'Rente de situation', 'Raisonnement à la marge'],
       oeuvres: [["L'État isolé", '1826']]
     },
@@ -187,7 +187,7 @@
       n: '1801-06-30', ln: 'Bayonne', d: '1850-12-24', ld: 'Rome', nat: 'français',
       role: 'Économiste et pamphlétaire français, défenseur du libre-échange.',
       parcours: "Propriétaire terrien dans les Landes, il se fait connaître en 1844 par un article contre le protectionnisme. Il anime l'Association pour la liberté des échanges et est élu député en 1848.",
-      pensee: "Par l'ironie, il dénonce les privilèges accordés par l'État et la protection douanière. Il distingue « ce qu'on voit » de « ce qu'on ne voit pas » : les effets cachés d'une mesure comptent autant que ses effets visibles.",
+      pensee: "Par l'ironie, il dénonce les privilèges accordés par l'État et la protection douanière. Il distingue « ce qu'on voit » de « ce qu'on ne voit pas » : les effets cachés d'une mesure comptent autant que ses effets visibles.",
       idees: ["Ce qu'on voit et ce qu'on ne voit pas", 'Sophisme de la vitre cassée', 'Pétition des fabricants de chandelles'],
       oeuvres: [['Sophismes économiques', '1845-1848'], ['La Loi', '1850'], ['Harmonies économiques', '1850']]
     },
@@ -196,7 +196,7 @@
       n: '1806-05-20', ln: 'Londres', d: '1873-05-08', ld: 'Avignon', nat: 'britannique',
       role: 'Philosophe et économiste britannique, dernier grand représentant de l’école classique.',
       parcours: "Fils de l'économiste James Mill, il reçoit une éducation précoce et intensive. Employé de la Compagnie des Indes orientales pendant trente-cinq ans, il siège ensuite aux Communes, où il défend le vote des femmes.",
-      pensee: "Il distingue les lois de la production, qui s'imposent comme des lois naturelles, et celles de la répartition, qui relèvent des choix de la société. Il envisage sereinement un « état stationnaire » où la croissance cesse.",
+      pensee: "Il distingue les lois de la production, qui s'imposent comme des lois naturelles, et celles de la répartition, qui relèvent des choix de la société. Il envisage sereinement un « état stationnaire » où la croissance cesse.",
       idees: ['Production et répartition', 'État stationnaire', 'Utilitarisme', 'Liberté individuelle'],
       oeuvres: [["Principes d'économie politique", '1848'], ['De la liberté', '1859'], ["L'Asservissement des femmes", '1869']]
     },
@@ -207,7 +207,7 @@
       n: '1760-10-17', ln: 'Paris', d: '1825-05-19', ld: 'Paris', nat: 'français',
       role: "Philosophe et économiste français, penseur de la société industrielle.",
       parcours: "Aristocrate, il combat pendant la guerre d'indépendance américaine, puis spécule sur les biens nationaux sous la Révolution. Ruiné, il consacre ses dernières années à l'écriture, entouré de disciples dont Auguste Comte.",
-      pensee: "La société doit être gouvernée par les « industriels » (producteurs, savants, banquiers) plutôt que par les oisifs. Ses disciples, les saint-simoniens, joueront un grand rôle dans les banques et les chemins de fer du Second Empire.",
+      pensee: "La société doit être gouvernée par les « industriels » (producteurs, savants, banquiers) plutôt que par les oisifs. Ses disciples, les saint-simoniens, joueront un grand rôle dans les banques et les chemins de fer du Second Empire.",
       idees: ['Société industrielle', 'Gouvernement des producteurs', 'Saint-simonisme'],
       oeuvres: [["L'Industrie", '1816-1818'], ['Nouveau Christianisme', '1825']]
     },
@@ -216,7 +216,7 @@
       n: '1772-04-07', ln: 'Besançon', d: '1837-10-10', ld: 'Paris', nat: 'français',
       role: "Philosophe français, théoricien de l'association et du phalanstère.",
       parcours: "Fils de marchand, il exerce comme commis et courtier à Lyon et à Paris. Il publie une œuvre abondante qui rencontre peu d'écho de son vivant, malgré quelques disciples comme Victor Considerant.",
-      pensee: "Il critique le commerce et la « civilisation » qui gaspillent les passions humaines. Il imagine des communautés, les phalanstères, où le travail serait varié et attrayant, et le produit partagé entre travail, capital et talent.",
+      pensee: "Il critique le commerce et la « civilisation » qui gaspillent les passions humaines. Il imagine des communautés, les phalanstères, où le travail serait varié et attrayant, et le produit partagé entre travail, capital et talent.",
       idees: ['Phalanstère', 'Travail attrayant', 'Association'],
       oeuvres: [['Théorie des quatre mouvements', '1808'], ['Le Nouveau Monde industriel et sociétaire', '1829']]
     },
@@ -233,7 +233,7 @@
       id: 'Q5749', bnf: '11920705x', photo: "Portrait Pierre-Joseph Proudhon (cropped).jpg", nom: 'Pierre-Joseph Proudhon', g: 'socialismes', courant: 'Socialisme libertaire, mutuellisme',
       n: '1809-01-15', ln: 'Besançon', d: '1865-01-19', ld: 'Passy (Paris)', nat: 'français',
       role: 'Penseur socialiste français, théoricien du mutuellisme et du fédéralisme.',
-      parcours: "Ouvrier typographe autodidacte, il devient célèbre en 1840 par sa formule « la propriété, c'est le vol ». Député en 1848, il est emprisonné pour ses articles contre Louis-Napoléon Bonaparte, puis s'exile en Belgique.",
+      parcours: "Ouvrier typographe autodidacte, il devient célèbre en 1840 par sa formule « la propriété, c'est le vol ». Député en 1848, il est emprisonné pour ses articles contre Louis-Napoléon Bonaparte, puis s'exile en Belgique.",
       pensee: "Il condamne la propriété qui permet de percevoir un revenu sans travailler, mais défend la possession. Il propose le crédit gratuit, l'échange mutuel entre producteurs et le fédéralisme contre l'État centralisé.",
       idees: ['Mutuellisme', 'Fédéralisme', 'Crédit gratuit', 'Anarchie'],
       oeuvres: [["Qu'est-ce que la propriété ?", '1840'], ['Système des contradictions économiques ou Philosophie de la misère', '1846']]
@@ -252,7 +252,7 @@
       n: '1820-11-28', ln: 'Barmen (Prusse)', d: '1895-08-05', ld: 'Londres', nat: 'allemand',
       role: 'Philosophe et industriel allemand, collaborateur de Karl Marx.',
       parcours: "Fils d'un industriel du textile, il travaille dans la filature familiale de Manchester, dont il observe les conditions ouvrières. Il cosigne le Manifeste avec Marx, le soutient financièrement et publie après sa mort les livres II et III du Capital.",
-      pensee: "Il décrit la condition ouvrière de la première révolution industrielle et contribue à la conception matérialiste de l'histoire. Il popularise la distinction entre socialisme « utopique » et socialisme « scientifique ».",
+      pensee: "Il décrit la condition ouvrière de la première révolution industrielle et contribue à la conception matérialiste de l'histoire. Il popularise la distinction entre socialisme « utopique » et socialisme « scientifique ».",
       idees: ['Condition ouvrière', 'Matérialisme historique', 'Socialisme scientifique'],
       oeuvres: [['La Situation de la classe laborieuse en Angleterre', '1845'], ["L'Origine de la famille, de la propriété privée et de l'État", '1884']]
     },
@@ -270,7 +270,7 @@
       n: '1877-08-10', ln: 'Vienne', d: '1941-02-11', ld: 'Paris', nat: 'autrichien puis allemand',
       role: 'Médecin, économiste et homme politique social-démocrate, théoricien du capital financier.',
       parcours: "Médecin de formation, il devient l'un des principaux théoriciens du Parti social-démocrate allemand. Ministre des Finances en 1923 puis de 1928 à 1929, il s'exile après 1933 et meurt aux mains de la Gestapo à Paris.",
-      pensee: "Les banques et l'industrie fusionnent en un « capital financier » qui favorise les cartels, les monopoles et l'expansion impérialiste. L'ouvrage influence durablement les analyses de l'impérialisme.",
+      pensee: "Les banques et l'industrie fusionnent en un « capital financier » qui favorise les cartels, les monopoles et l'expansion impérialiste. L'ouvrage influence durablement les analyses de l'impérialisme.",
       idees: ['Capital financier', 'Cartels et monopoles', 'Impérialisme'],
       oeuvres: [['Le Capital financier', '1910']]
     },
@@ -290,7 +290,7 @@
       n: '1834-12-16', ln: 'Évreux', d: '1910-01-05', ld: 'Clarens (Suisse)', nat: 'français',
       role: "Économiste français, fondateur de la théorie de l'équilibre général.",
       parcours: "Fils de l'économiste Auguste Walras, il échoue à Polytechnique et tente le journalisme et la banque coopérative. Écarté de l'université française, il obtient en 1870 la chaire d'économie politique de Lausanne.",
-      pensee: "Il représente l'économie comme un système de marchés interdépendants dont les prix s'ajustent ensemble jusqu'à l'équilibre général. Avec Jevons et Menger, il fonde la valeur sur l'utilité marginale (la « rareté »).",
+      pensee: "Il représente l'économie comme un système de marchés interdépendants dont les prix s'ajustent ensemble jusqu'à l'équilibre général. Avec Jevons et Menger, il fonde la valeur sur l'utilité marginale (la « rareté »).",
       idees: ['Équilibre général', 'Utilité marginale (rareté)', 'Tâtonnement', 'Commissaire-priseur'],
       oeuvres: [["Éléments d'économie politique pure", '1874-1877']]
     },
@@ -307,7 +307,7 @@
       id: 'Q84177', bnf: '12279135b', photo: "Carl Menger Portrait ONB cropped.png", nom: 'Carl Menger', g: 'neoclassiques', courant: 'Marginalisme, école autrichienne',
       n: '1840-02-23', ln: 'Neu Sandez (Galicie)', d: '1921-02-26', ld: 'Vienne', nat: 'autrichien',
       role: "Économiste autrichien, fondateur de l'école autrichienne d'économie.",
-      parcours: "Journaliste économique puis fonctionnaire, il devient professeur à l'université de Vienne et précepteur du prince héritier Rodolphe. Il s'oppose à l'école historique allemande dans la « querelle des méthodes ».",
+      parcours: "Journaliste économique puis fonctionnaire, il devient professeur à l'université de Vienne et précepteur du prince héritier Rodolphe. Il s'oppose à l'école historique allemande dans la « querelle des méthodes ».",
       pensee: "La valeur des biens est subjective : elle dépend de leur capacité à satisfaire des besoins classés par ordre d'importance. Les institutions comme la monnaie naissent spontanément des actions individuelles.",
       idees: ['Valeur subjective', 'Querelle des méthodes', 'Origine spontanée de la monnaie'],
       oeuvres: [["Principes d'économie politique", '1871']]
@@ -326,7 +326,7 @@
       n: '1845-02-08', ln: 'Edgeworthstown (Irlande)', d: '1926-02-13', ld: 'Oxford', nat: 'irlandais',
       role: "Économiste et statisticien irlandais, pionnier de l'économie mathématique.",
       parcours: "Formé aux lettres classiques, puis au droit, il devient professeur d'économie politique à Oxford en 1891. Il est pendant plus de trente ans rédacteur de l'Economic Journal.",
-      pensee: "Il introduit les courbes d'indifférence et la « boîte » qui porte son nom pour représenter l'échange entre deux agents. Il montre que la négociation converge vers l'équilibre concurrentiel quand le nombre d'échangistes augmente.",
+      pensee: "Il introduit les courbes d'indifférence et la « boîte » qui porte son nom pour représenter l'échange entre deux agents. Il montre que la négociation converge vers l'équilibre concurrentiel quand le nombre d'échangistes augmente.",
       idees: ['Courbes d’indifférence', "Boîte d'Edgeworth", 'Courbe des contrats'],
       oeuvres: [['Mathematical Psychics', '1881']]
     },
@@ -353,7 +353,7 @@
       n: '1851-12-20', ln: 'Stockholm', d: '1926-05-03', ld: 'Danderyd (Suède)', nat: 'suédois',
       role: "Économiste suédois, précurseur de la macroéconomie monétaire.",
       parcours: "Conférencier néomalthusien et libre penseur, il obtient tardivement un poste de professeur à Lund. Il est emprisonné deux mois en 1908 pour blasphème.",
-      pensee: "Il distingue le taux d'intérêt monétaire du taux « naturel » : quand le premier est inférieur au second, l'investissement s'emballe et les prix montent de manière cumulative. Il inspire l'école de Stockholm et Keynes.",
+      pensee: "Il distingue le taux d'intérêt monétaire du taux « naturel » : quand le premier est inférieur au second, l'investissement s'emballe et les prix montent de manière cumulative. Il inspire l'école de Stockholm et Keynes.",
       idees: ['Taux d’intérêt naturel', 'Processus cumulatif', 'Règle de l’unanimité'],
       oeuvres: [['Intérêt et prix', '1898'], ["Leçons d'économie politique", '1901-1906']]
     },
@@ -418,7 +418,7 @@
       n: '1863-01-19', ln: 'Ermsleben (Prusse)', d: '1941-05-18', ld: 'Berlin', nat: 'allemand',
       role: 'Économiste et sociologue allemand, historien du capitalisme.',
       parcours: "Professeur à Breslau puis à Berlin, d'abord proche du marxisme, il s'en éloigne progressivement. Il se rallie au nationalisme dans l'entre-deux-guerres et compromet sa réputation sous le nazisme.",
-      pensee: "Il popularise le terme « capitalisme » et en propose une histoire par époques (précoce, plein, tardif), fondée sur l'esprit d'entreprise et le calcul rationnel. Il emploie l'expression « destruction créatrice ».",
+      pensee: "Il popularise le terme « capitalisme » et en propose une histoire par époques (précoce, plein, tardif), fondée sur l'esprit d'entreprise et le calcul rationnel. Il emploie l'expression « destruction créatrice ».",
       idees: ['Capitalisme moderne', "Esprit d'entreprise", 'Périodisation du capitalisme'],
       oeuvres: [['Le Capitalisme moderne', '1902'], ['Le Bourgeois', '1913']]
     },
@@ -427,7 +427,7 @@
       n: '1886-10-25', ln: 'Vienne', d: '1964-04-23', ld: 'Pickering (Canada)', nat: 'hongrois',
       role: 'Économiste et anthropologue hongrois, critique du libéralisme de marché.',
       parcours: "Juriste à Budapest, journaliste économique à Vienne, il émigre en Angleterre en 1933 puis aux États-Unis, où il enseigne à Columbia. Il étudie les économies anciennes et non occidentales.",
-      pensee: "Dans la plupart des sociétés, l'économie est « encastrée » dans les relations sociales. Le XIXᵉ siècle a tenté de créer un marché autorégulateur de la terre, du travail et de la monnaie, ce qui a provoqué un contre-mouvement de protection sociale.",
+      pensee: "Dans la plupart des sociétés, l'économie est « encastrée » dans les relations sociales. Le XIXᵉ siècle a tenté de créer un marché autorégulateur de la terre, du travail et de la monnaie, ce qui a provoqué un contre-mouvement de protection sociale.",
       idees: ['Encastrement', 'Marchandises fictives', 'Double mouvement'],
       oeuvres: [['La Grande Transformation', '1944']]
     },
@@ -492,7 +492,7 @@
       n: '1883-02-08', ln: 'Triesch (Moravie)', d: '1950-01-08', ld: 'Salisbury (Connecticut)', nat: 'autrichien puis américain',
       role: "Économiste autrichien naturalisé américain, théoricien de l'innovation.",
       parcours: "Élève de Böhm-Bawerk, ministre des Finances de l'Autriche en 1919, puis banquier ruiné, il enseigne à Bonn et rejoint Harvard en 1932.",
-      pensee: "L'entrepreneur innovateur est le moteur du capitalisme : ses innovations détruisent les anciennes structures pour en créer de nouvelles. Ce processus de « destruction créatrice » explique les cycles économiques.",
+      pensee: "L'entrepreneur innovateur est le moteur du capitalisme : ses innovations détruisent les anciennes structures pour en créer de nouvelles. Ce processus de « destruction créatrice » explique les cycles économiques.",
       idees: ['Destruction créatrice', "L'entrepreneur innovateur", 'Grappes d’innovations', 'Cycles économiques'],
       oeuvres: [["Théorie de l'évolution économique", '1911'], ['Capitalisme, socialisme et démocratie', '1942'], ["Histoire de l'analyse économique", '1954, posthume']]
     },
@@ -510,7 +510,7 @@
       n: '1899-05-08', ln: 'Vienne', d: '1992-03-23', ld: 'Fribourg-en-Brisgau', nat: 'autrichien puis britannique',
       role: "Économiste et philosophe autrichien naturalisé britannique, prix Nobel d'économie en 1974.",
       parcours: "Élève de Mises, il est appelé à la London School of Economics en 1931, où il s'oppose à Keynes. Il enseigne ensuite à Chicago puis à Fribourg-en-Brisgau, et fonde en 1947 la Société du Mont-Pèlerin.",
-      pensee: "Les prix transmettent une information dispersée qu'aucun planificateur ne peut rassembler. L'ordre social est un « ordre spontané » ; la planification mène à la perte des libertés.",
+      pensee: "Les prix transmettent une information dispersée qu'aucun planificateur ne peut rassembler. L'ordre social est un « ordre spontané » ; la planification mène à la perte des libertés.",
       idees: ['Ordre spontané', 'Les prix comme information', 'Critique de la planification'],
       oeuvres: [['Prix et production', '1931'], ['La Route de la servitude', '1944'], ['Droit, législation et liberté', '1973-1979']]
     },
@@ -536,7 +536,7 @@
       id: 'Q234793', bnf: '122790201', photo: "Joan Robinson (1973).jpg", nom: 'Joan Robinson', sexe: 'f', g: 'xxe', courant: 'Post-keynésianisme',
       n: '1903-10-31', ln: 'Camberley (Angleterre)', d: '1983-08-05', ld: 'Cambridge', nat: 'britannique',
       role: "Économiste britannique, figure de l'école de Cambridge et du post-keynésianisme.",
-      parcours: "Membre du « Circus » de jeunes économistes qui discutent les travaux de Keynes, elle enseigne à Cambridge toute sa carrière. Elle mène la controverse des deux Cambridge contre Samuelson et Solow.",
+      parcours: "Membre du « Circus » de jeunes économistes qui discutent les travaux de Keynes, elle enseigne à Cambridge toute sa carrière. Elle mène la controverse des deux Cambridge contre Samuelson et Solow.",
       pensee: "Elle analyse la concurrence imparfaite et le monopsone sur le marché du travail. Elle prolonge Keynes dans une théorie de la croissance et de l'accumulation, et critique la notion néoclassique de capital.",
       idees: ['Concurrence imparfaite', 'Monopsone', 'Controverse sur le capital'],
       oeuvres: [['The Economics of Imperfect Competition', '1933'], ["L'Accumulation du capital", '1956']]
@@ -548,7 +548,7 @@
       parcours: "Il enseigne à la London School of Economics, à Cambridge, à Manchester puis à Oxford. Il partage le prix Nobel 1972 avec Kenneth Arrow.",
       pensee: "Son modèle IS-LM traduit la Théorie générale de Keynes en deux courbes, et devient la base de l'enseignement de la macroéconomie. Il renouvelle aussi la théorie de la valeur et de l'équilibre général.",
       idees: ['Modèle IS-LM', 'Effet de substitution et effet de revenu', 'Équilibre général'],
-      oeuvres: [['Mr. Keynes and the « Classics »', '1937'], ['Valeur et capital', '1939']]
+      oeuvres: [['Mr. Keynes and the « Classics »', '1937'], ['Valeur et capital', '1939']]
     },
     {
       id: 'Q152452', bnf: '119173206', photo: "Gunnar Myrdal 1964 002 (cropped).jpg", nom: 'Gunnar Myrdal', g: 'xxe', courant: 'École de Stockholm, économie du développement',
@@ -573,7 +573,7 @@
       n: '1901-04-17', ln: 'San Miguel de Tucumán (Argentine)', d: '1986-04-29', ld: 'Santiago du Chili', nat: 'argentin',
       role: "Économiste argentin, théoricien du structuralisme latino-américain.",
       parcours: "Premier directeur de la Banque centrale d'Argentine, il dirige ensuite la Commission économique des Nations unies pour l'Amérique latine (CEPAL) à Santiago, puis devient le premier secrétaire général de la CNUCED en 1964.",
-      pensee: "Les termes de l'échange se détériorent pour les pays de la « périphérie », exportateurs de produits primaires, face au « centre » industrialisé. Il prône l'industrialisation par substitution aux importations.",
+      pensee: "Les termes de l'échange se détériorent pour les pays de la « périphérie », exportateurs de produits primaires, face au « centre » industrialisé. Il prône l'industrialisation par substitution aux importations.",
       idees: ['Centre et périphérie', 'Détérioration des termes de l’échange', 'Substitution aux importations'],
       oeuvres: [["Le Développement économique de l'Amérique latine et ses principaux problèmes", '1949']]
     },
@@ -600,7 +600,7 @@
       n: '1908-10-15', ln: 'Iona Station (Canada)', d: '2006-04-29', ld: 'Cambridge (Massachusetts)', nat: 'américain d’origine canadienne',
       role: "Économiste américain d'origine canadienne, critique de la société d'abondance.",
       parcours: "Responsable du contrôle des prix pendant la Seconde Guerre mondiale, il enseigne à Harvard et conseille les présidents démocrates. Il est ambassadeur des États-Unis en Inde de 1961 à 1963.",
-      pensee: "La société d'abondance produit des biens privés en excès et des services publics en quantité insuffisante. Les grandes firmes, dirigées par la « technostructure », façonnent la demande au lieu de la suivre.",
+      pensee: "La société d'abondance produit des biens privés en excès et des services publics en quantité insuffisante. Les grandes firmes, dirigées par la « technostructure », façonnent la demande au lieu de la suivre.",
       idees: ['Technostructure', 'Filière inversée', "Société d'abondance"],
       oeuvres: [['La Crise économique de 1929', '1955'], ["L'Ère de l'opulence", '1958'], ['Le Nouvel État industriel', '1967']]
     },
@@ -620,7 +620,7 @@
       n: '1915-05-15', ln: 'Gary (Indiana)', d: '2009-12-13', ld: 'Belmont (Massachusetts)', nat: 'américain',
       role: "Économiste américain, premier Américain lauréat du prix Nobel d'économie, en 1970.",
       parcours: "Professeur au MIT de 1940 à sa mort, il y bâtit l'un des principaux départements d'économie du monde. Son manuel Economics est le plus vendu de l'histoire de la discipline.",
-      pensee: "Il donne à l'économie une formulation mathématique unifiée et réunit l'analyse néoclassique des marchés et la macroéconomie keynésienne dans une « synthèse néoclassique ».",
+      pensee: "Il donne à l'économie une formulation mathématique unifiée et réunit l'analyse néoclassique des marchés et la macroéconomie keynésienne dans une « synthèse néoclassique ».",
       idees: ['Synthèse néoclassique', 'Préférences révélées', 'Théorème Stolper-Samuelson'],
       oeuvres: [['Foundations of Economic Analysis', '1947'], ['Economics', '1948']]
     },
@@ -656,7 +656,7 @@
       n: '1911-05-31', ln: 'Paris', d: '2010-10-09', ld: 'Saint-Cloud', nat: 'français',
       role: "Économiste et physicien français, prix Nobel d'économie en 1988.",
       parcours: "Polytechnicien, ingénieur des mines, il enseigne à l'École des mines de Paris. Il est le premier Français à recevoir le prix Nobel d'économie.",
-      pensee: "Il contribue à la théorie de l'équilibre et de l'efficacité des marchés. Son « paradoxe » montre que les choix réels face au risque contredisent la théorie de l'utilité espérée.",
+      pensee: "Il contribue à la théorie de l'équilibre et de l'efficacité des marchés. Son « paradoxe » montre que les choix réels face au risque contredisent la théorie de l'utilité espérée.",
       idees: ["Paradoxe d'Allais", 'Rendement social', 'Théorie des marchés'],
       oeuvres: [["À la recherche d'une discipline économique", '1943']]
     },
@@ -665,7 +665,7 @@
       n: '1924-08-23', ln: 'Brooklyn (New York)', d: '2023-12-21', ld: 'Lexington (Massachusetts)', nat: 'américain',
       role: "Économiste américain, prix Nobel d'économie en 1987 pour sa théorie de la croissance.",
       parcours: "Professeur au MIT pendant toute sa carrière, il est membre du Conseil des conseillers économiques du président Kennedy. Il forme plusieurs futurs lauréats du prix Nobel.",
-      pensee: "À long terme, l'accumulation du capital ne suffit pas à soutenir la croissance : l'essentiel vient du progrès technique, mesuré comme un « résidu ». Il remarque qu'on voit les ordinateurs partout, sauf dans les statistiques de productivité.",
+      pensee: "À long terme, l'accumulation du capital ne suffit pas à soutenir la croissance : l'essentiel vient du progrès technique, mesuré comme un « résidu ». Il remarque qu'on voit les ordinateurs partout, sauf dans les statistiques de productivité.",
       idees: ['Modèle de Solow', 'Résidu de Solow', 'Paradoxe de la productivité'],
       oeuvres: [['A Contribution to the Theory of Economic Growth', '1956']]
     },
@@ -701,7 +701,7 @@
       n: '1930-12-02', ln: 'Pottsville (Pennsylvanie)', d: '2014-05-03', ld: 'Chicago', nat: 'américain',
       role: "Économiste américain, prix Nobel d'économie en 1992.",
       parcours: "Élève de Milton Friedman, il enseigne à Columbia puis à l'université de Chicago à partir de 1970.",
-      pensee: "Il étend le raisonnement économique à des domaines jusque-là réservés à la sociologie : discrimination, famille, éducation, criminalité. L'éducation est un investissement en « capital humain ».",
+      pensee: "Il étend le raisonnement économique à des domaines jusque-là réservés à la sociologie : discrimination, famille, éducation, criminalité. L'éducation est un investissement en « capital humain ».",
       idees: ['Capital humain', 'Économie de la discrimination', 'Économie de la famille'],
       oeuvres: [['The Economics of Discrimination', '1957'], ['Human Capital', '1964']]
     },
@@ -746,7 +746,7 @@
       n: '1933-11-03', ln: 'Santiniketan (Inde)', vivant: true, nat: 'indien',
       role: "Économiste et philosophe indien, prix Nobel d'économie en 1998.",
       parcours: "Témoin enfant de la famine du Bengale de 1943, il enseigne à Delhi, à la London School of Economics, à Oxford, à Harvard et dirige le Trinity College de Cambridge.",
-      pensee: "Les famines s'expliquent moins par le manque de nourriture que par la perte des droits d'accès à celle-ci. Le développement se mesure aux « capabilités », c'est-à-dire aux libertés réelles des personnes.",
+      pensee: "Les famines s'expliquent moins par le manque de nourriture que par la perte des droits d'accès à celle-ci. Le développement se mesure aux « capabilités », c'est-à-dire aux libertés réelles des personnes.",
       idees: ['Capabilités', 'Droits d’accès (entitlements)', 'Indice de développement humain'],
       oeuvres: [['Collective Choice and Social Welfare', '1970'], ['Poverty and Famines', '1981'], ['Un nouveau modèle économique', '1999']]
     },

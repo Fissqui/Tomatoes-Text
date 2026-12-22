@@ -2,6 +2,9 @@
 
 /* Ligatures et espaces comme avant (le moteur les désactive par défaut). */
 #editor.ProseMirror { font-variant-ligatures: normal; font-feature-settings: normal; }
+/* L'espace qui finit une ligne ne prend pas de place dans la marge (Word, export PDF) : le texte justifié
+   s'arrête au bord de la zone de texte, et une ligne ne passe pas à la suivante à cause de son espace. */
+#editor.ProseMirror { white-space: pre-wrap; }
 
 /* Objet sélectionné (image, ligne de séparation, bloc fermé). */
 #editor .ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -27,7 +30,9 @@
 #editor.ProseMirror { display: flow-root; }
 #editor > [data-pm-far] { display: none !important; }
 /* Bloc mesuré sur place sans ses coupures de page (le temps de la mesure). */
-#editor > [data-pm-mesure] .ft-pg-gap { display: none !important; }
+#editor > [data-pm-mesure] .ft-pg-gap:not(.ft-pg-fl), #editor > :is([data-pm-mesure="tout"], [data-pm-mesure="seul"]) .ft-pg-gap { display: none !important; }
+/* (Et sans les objets d'à côté.) */
+#editor > [data-pm-mesure="seul"] { clear: both !important; }
 #editor > [data-pm-sp] { margin-top: calc(attr(data-pm-sp type(<length>), 0px) + attr(data-pm-spf type(<length>), 0px)) !important; }
 #editor > [data-pm-sb] { margin-bottom: calc(attr(data-pm-sb type(<length>), 0px) + attr(data-pm-sbf type(<length>), 0px)) !important; }
 
@@ -36,7 +41,7 @@
 #app.zoom-double #editor.pm-spread > [data-pm-sp] { margin-top: 0 !important; }
 #app.zoom-double #editor.pm-spread > [data-pm-sb] { margin-bottom: 0 !important; }
 #app.zoom-double #editor.pm-spread > [data-pm-brk] { break-before: column; }
-#app.zoom-double #editor.pm-spread .ft-pg-gap:not(tr) { display: block; height: 0 !important; break-before: column; }
+#app.zoom-double #editor.pm-spread .ft-pg-gap:not(tr, .ft-pg-fl) { display: block; height: 0 !important; break-before: column; }
 #app.zoom-double #editor.pm-spread tr.ft-pg-gap:not(.ft-pg-rhead) { break-before: column; }
 #app.zoom-double #editor.pm-spread tr.ft-pg-gap:not(.ft-pg-rhead) > td { height: 0 !important; }
 #app.zoom-double #editor.pm-spread :is(table, .ft-image, .ft-math, .ft-callout, figure, tr) { break-inside: auto; }
@@ -66,3 +71,31 @@
 #editor.pm-fn-pages > .ft-footnotes .pm-fn-clip { height: 100%; overflow: hidden; }
 #editor.pm-fn-pages > .ft-footnotes .pm-fn-cont { cursor: text; }
 #editor.pm-fn-pages > .ft-footnotes .pm-fn-top::after { content: ''; position: absolute; left: -1.8em; top: -0.8em; width: calc((100% + 1.8em) * 0.3); border-top: 1px solid var(--text-muted); pointer-events: none; }
+
+/* Objet devant ou derrière le texte, avant un bloc qui ouvre une page : à la page suivante avec lui. */
+#editor > :is([data-wrap="devant"], [data-wrap="derriere"])[data-pm-sp] { margin-top: calc(var(--y, 0px) + attr(data-pm-cale type(<length>), 0px) + attr(data-pm-sp type(<length>), 0px) + attr(data-pm-spf type(<length>), 0px)) !important; }
+/* Objet devant ou derrière le texte qui serait à cheval sur deux feuilles : ramené sur la sienne. */
+#editor [data-pm-cale][data-wrap] { margin-top: calc(var(--y, 0px) + attr(data-pm-cale type(<length>), 0px)); }
+
+/* Objet à côté du texte qui ne tient pas au bas de sa page (mode avancé, moteur/visibles.js) : une place de sa
+   taille est gardée en haut de la page suivante (.ft-pg-fl, l'élément flottant que le texte contourne), et
+   l'objet s'y pose. Dans le texte enregistré, il reste accroché à sa ligne. */
+#editor span.ft-pg-fl { display: block; box-sizing: border-box; }
+#editor div.ft-pg-band { display: flex; flex-direction: column; float: left; width: 100%; height: auto; }
+#editor > [data-pm-sous] { clear: both; }
+#editor > [data-pm-sous][data-pm-sp] { margin-top: 0 !important; }
+#editor .ft-pg-band > i { display: block; }
+#editor .ft-pg-band > i.ft-pg-at-right { margin-left: auto !important; }
+#editor [data-pm-out] { float: none !important; position: absolute !important; margin: 0 !important; top: anchor(top, -99999px); left: anchor(left, 0px); max-width: none; }
+#editor [data-pm-outw] { width: attr(data-pm-outw type(<length>)) !important; }
+#editor > :is(.ft-callout, pre.ft-code)[data-pm-out] { box-sizing: border-box; }
+/* Encadré, bloc de code agrandi à la souris et coupé entre deux pages : sa hauteur ne compte pas les coupures. */
+#editor > [data-pm-minh]:not([data-pm-mesure]) { min-height: attr(data-pm-minh type(<length>)) !important; }
+/* Objet à côté du texte plus haut qu'une page : dans le fil du texte, coupé entre ses lignes. */
+#editor > [data-pm-plat] { float: none !important; }
+#editor > [data-pm-plat][data-wrap="gauche"] { margin-right: auto !important; }
+#editor > [data-pm-plat][data-wrap="droite"] { margin-left: auto !important; }
+/* Double page : une bande d'objets ouvre la page (nouvelle colonne). */
+#app.zoom-double #editor.pm-spread div.ft-pg-band { display: block; float: none; height: auto !important; margin-top: 0 !important; break-before: auto; }
+#app.zoom-double #editor.pm-spread .ft-pg-band > i.ft-pg-opens { break-before: column; margin-top: 5px !important; }
+#app.zoom-double #editor.pm-spread span.ft-pg-fl { break-before: auto; }

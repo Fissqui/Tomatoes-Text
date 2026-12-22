@@ -904,7 +904,7 @@
     const show = (items) => window.FTSidebar.showMenu(x, y, items);
     if (spot.kind === 'double') {
       show([
-        { text: `Supprimer le doublon « ${spot.word} »`, strong: true, action: () => removeDouble(spot) },
+        { text: `Supprimer le doublon « ${spot.word} »`, strong: true, action: () => removeDouble(spot) },
         { text: 'Ignorer', action: () => { ignored.add(spot.ignoreKey); paint(); } }
       ]);
       return;
@@ -914,7 +914,7 @@
       const choices = [spot.correction, ...(spot.autres || [])].filter((c) => typeof c === 'string');
       show([
         ...choices.map((c, i) => ({
-          text: c ? `Remplacer par « ${c} »` : `Supprimer « ${spot.range.toString()} »`,
+          text: c ? `Remplacer par « ${c} »` : `Supprimer « ${spot.range.toString()} »`,
           strong: i === 0,
           action: () => {
             const done = replace(spot, c);
@@ -925,7 +925,7 @@
           ? [{
               text: 'Corriger partout dans le document',
               submenu: () => choices.map((c) => ({
-                text: c ? `Remplacer par « ${c} »` : `Supprimer « ${spot.range.toString()} »`,
+                text: c ? `Remplacer par « ${c} »` : `Supprimer « ${spot.range.toString()} »`,
                 action: () => correctGrammarEverywhere(spot, c)
               }))
             }]
@@ -967,9 +967,9 @@
     const core = coreOf(spot.word);
     const proper = /^\p{Lu}/u.test(core) && core !== core.toLocaleUpperCase();
     const items = [
-      { kind: 'noms', text: `Ajouter « ${core} » aux noms propres` },
-      { kind: 'mots', text: `Ajouter « ${core} » aux mots nouveaux` },
-      { kind: 'abbr', text: `Ajouter « ${core} » aux abréviations du projet` }
+      { kind: 'noms', text: `Ajouter « ${core} » aux noms propres` },
+      { kind: 'mots', text: `Ajouter « ${core} » aux mots nouveaux` },
+      { kind: 'abbr', text: `Ajouter « ${core} » aux abréviations du projet` }
     ];
     // Un nom propre vient en premier quand le mot commence par une majuscule.
     if (!proper) items.push(items.shift());

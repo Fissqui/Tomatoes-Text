@@ -463,8 +463,8 @@
       + (off && !opts.excluded ? ` · ${off} exclue${off > 1 ? 's' : ''}` : '') : '';
     $('tl-empty').hidden = !!list.length;
     $('tl-empty').textContent = events.length ? 'Aucune date ne correspond au filtre.' : (scope === 'document'
-      ? 'Aucune date trouvée dans ce document. Écrivez par exemple « le 14 juillet 1789 » ou « en 1914 ».'
-      : 'Aucune date trouvée dans les documents du projet. Écrivez par exemple « le 14 juillet 1789 » ou « en 1914 ».');
+      ? 'Aucune date trouvée dans ce document. Écrivez par exemple « le 14 juillet 1789 » ou « en 1914 ».'
+      : 'Aucune date trouvée dans les documents du projet. Écrivez par exemple « le 14 juillet 1789 » ou « en 1914 ».');
     scroller.hidden = viewMode !== 'frise' || !list.length;
     listBox.hidden = viewMode !== 'liste' || !list.length;
     $('tl-zoom').hidden = viewMode !== 'frise';

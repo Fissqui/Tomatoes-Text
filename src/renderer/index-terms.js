@@ -142,7 +142,7 @@
     if (!tops.length) {
       const empty = document.createElement('div');
       empty.className = 'ft-index-empty';
-      empty.textContent = 'Aucun mot marqué. Clic droit sur un mot > « Marquer pour l’index ».';
+      empty.textContent = 'Aucun mot marqué. Clic droit sur un mot > « Marquer pour l’index ».';
       out.push(empty);
     }
     return out;
@@ -324,7 +324,7 @@
         parent.className = 'ix-parent';
         parent.title = 'Ranger sous une autre entrée';
         parent.append(new Option('Entrée principale', ''));
-        for (const t of tops) if (t !== e) parent.append(new Option('Sous « ' + t.term + ' »', t.term));
+        for (const t of tops) if (t !== e) parent.append(new Option('Sous « ' + t.term + ' »', t.term));
         parent.value = e.parent;
         parent.disabled = entries.some((x) => x.parent && norm(x.parent) === norm(e.term));
         parent.addEventListener('change', () => { setEntries(entries.map((x) => (x === e ? { ...x, parent: parent.value } : x))); paint(); });
@@ -374,7 +374,7 @@
     const word = sel.rangeCount && editor.contains(sel.anchorNode) ? wordAt(sel.getRangeAt(0)) : '';
     const r = btn.getBoundingClientRect();
     window.FTSidebar.showMenu(r.left, r.bottom + 2, [
-      ...(word ? [has(word) ? { text: `Retirer « ${word} » de l’index`, action: () => unmark(word) } : { text: `Marquer « ${word} » pour l’index`, action: () => mark(word) }, '-'] : []),
+      ...(word ? [has(word) ? { text: `Retirer « ${word} » de l’index`, action: () => unmark(word) } : { text: `Marquer « ${word} » pour l’index`, action: () => mark(word) }, '-'] : []),
       { text: 'Mots de l’index…', action: open },
       { text: 'Insérer l’index', action: insert }
     ]);

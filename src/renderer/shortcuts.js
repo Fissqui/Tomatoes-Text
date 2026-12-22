@@ -343,12 +343,12 @@
       no.type = 'button';
       no.textContent = 'Annuler';
       no.addEventListener('click', () => { pending = null; say(''); render(); });
-      say(`${display(combo)} sert déjà à « ${other.label} ». Le donner à « ${c.label} » ? « ${other.label} » n'aura plus de raccourci. `, [yes, ' ', no]);
+      say(`${display(combo)} sert déjà à « ${other.label} ». Le donner à « ${c.label} » ? « ${other.label} » n'aura plus de raccourci. `, [yes, ' ', no]);
       render();
       return;
     }
     setBinding(c, combo);
-    say(`« ${c.label} » : ${display(combo)}.`);
+    say(`« ${c.label} » : ${display(combo)}.`);
     render();
   }, true);
 

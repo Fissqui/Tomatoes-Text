@@ -87,7 +87,7 @@
       flag.type = 'button';
       flag.className = 'bm-flag';
       flag.innerHTML = FLAG;
-      flag.title = 'Signet « ' + nameOf(el) + ' » (clic : renommer ou supprimer)';
+      flag.title = 'Signet « ' + nameOf(el) + ' » (clic : renommer ou supprimer)';
       flag.style.left = ((er.left - pr.left) / z - 26) + 'px';
       flag.style.top = ((r.top - pr.top) / z + parseFloat(cs.paddingTop || 0) + Math.max(0, (lh - 16) / 2)) + 'px';
       flag.addEventListener('mousedown', (e) => e.preventDefault());
@@ -244,7 +244,7 @@
     if (!list.length) {
       const empty = document.createElement('p');
       empty.className = 'bm-empty';
-      empty.textContent = 'Aucun signet dans ce document. Placez le curseur sur une ligne, puis « Ajouter un signet ici ».';
+      empty.textContent = 'Aucun signet dans ce document. Placez le curseur sur une ligne, puis « Ajouter un signet ici ».';
       listBox.appendChild(empty);
       return;
     }

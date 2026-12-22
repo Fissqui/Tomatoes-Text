@@ -65,7 +65,7 @@
 
   function tagMenu(tag, x, y) {
     window.FTSidebar.showMenu(x, y, [
-      { label: `Tag « ${tag.name} »` },
+      { label: `Tag « ${tag.name} »` },
       { icons: COLORS.map(([value, label, hex]) => ({
         html: `<span class="tag-swatch" style="--tag:${hex}"></span>`,
         title: label,

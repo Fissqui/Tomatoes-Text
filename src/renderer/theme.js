@@ -435,7 +435,7 @@
     out.push(el('div', { className: 'toc-dlg-label', textContent: 'Mes thèmes' }));
     out.push(mine.length
       ? el('div', { className: 'theme-grid th-grid' }, mine.map((t) => card(t, { own: true })))
-      : el('p', { className: 'custom-help', textContent: 'Aucun thème enregistré. Réglez le thème de ce document, puis « Enregistrer dans Mes thèmes… », ou importez un fichier de thème.' }));
+      : el('p', { className: 'custom-help', textContent: 'Aucun thème enregistré. Réglez le thème de ce document, puis « Enregistrer dans Mes thèmes… », ou importez un fichier de thème.' }));
     return out;
   }
 
@@ -498,7 +498,7 @@
     const right = el('div', { className: 'th-side' }, [
       el('div', { className: 'toc-dlg-label', textContent: 'Aperçu' }),
       preview(t, true),
-      el('p', { className: 'custom-help', textContent: 'Les réglages s’appliquent immédiatement au document. Clic droit sur un élément, puis « Style… », pour lui donner un style particulier.' })
+      el('p', { className: 'custom-help', textContent: 'Les réglages s’appliquent immédiatement au document. Clic droit sur un élément, puis « Style… », pour lui donner un style particulier.' })
     ]);
     return [el('div', { className: 'th-settings' }, [left, right])];
   }
@@ -543,7 +543,7 @@
   }
 
   async function removeMine(t) {
-    const ok = await ask(`Supprimer le thème « ${t.name} » de Mes thèmes ? Les documents qui l'utilisent le gardent.`, '', { okLabel: 'Supprimer', input: false });
+    const ok = await ask(`Supprimer le thème « ${t.name} » de Mes thèmes ? Les documents qui l'utilisent le gardent.`, '', { okLabel: 'Supprimer', input: false });
     if (!ok) return;
     mine = mine.filter((x) => x !== t);
     persist();
@@ -567,7 +567,7 @@
     persist();
     tab = 'choisir';
     render();
-    ask(`Le thème « ${t.name} » est dans Mes thèmes. Cliquez dessus pour l'appliquer à ce document.`, '', { okLabel: 'OK', input: false });
+    ask(`Le thème « ${t.name} » est dans Mes thèmes. Cliquez dessus pour l'appliquer à ce document.`, '', { okLabel: 'OK', input: false });
   }
 
   function useForNew() {

@@ -166,7 +166,7 @@
       o.selected = name === state.project;
       return o;
     }));
-    select.title = `Projet : dossier « ${state.folder} »`;
+    select.title = `Projet : dossier « ${state.folder} »`;
     select.onchange = () => h.switchProject(select.value);
   }
 
@@ -318,7 +318,7 @@
     li.className = 'doc-item' + (doc.fileName === active ? ' active' : '') + (doc.missing ? ' missing' : '');
     li.draggable = true;
     li.title = doc.missing
-      ? `${doc.title}\nFichier introuvable : ${doc.fileName}\nClic droit : « Localiser le fichier… »`
+      ? `${doc.title}\nFichier introuvable : ${doc.fileName}\nClic droit : « Localiser le fichier… »`
       : `${doc.title}\nModifié le ${new Date(doc.modified).toLocaleString('fr-FR')}`;
     const name = document.createElement('span');
     name.className = 'name';

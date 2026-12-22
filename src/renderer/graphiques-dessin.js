@@ -694,7 +694,8 @@
       out.push('</g>');
     }
 
-    out.push(`<clipPath id="${clip}"><rect x="${r1(left)}" y="${r1(top - 1)}" width="${r1(pw)}" height="${r1(ph + 2)}"/></clipPath>`);
+    // (Quelques pixels autour : les points posés sur un axe ne sont pas coupés.)
+    out.push(`<clipPath id="${clip}"><rect x="${r1(left - 6)}" y="${r1(top - 6)}" width="${r1(pw + 12)}" height="${r1(ph + 12)}"/></clipPath>`);
     const after = [];
     const baseOf = (axis) => { const sc = scales[axis]; return sc.log ? sc.min : clamp(0, sc.min, sc.max); };
     // Aires, puis barres, puis courbes et points.
@@ -704,7 +705,7 @@
     const unit = numericX ? Math.max(2, (xDomain.delta / (xScale.max - xScale.min)) * pw) : band;
     const group = unit * (1 - c.options.gap / 100);
     const bw = Math.max(1, group / Math.max(1, slots.length));
-    out.push('<g clip-path="url(#${clip})">');
+    out.push(`<g clip-path="url(#${clip})">`);
     for (const it of list.filter((x) => x.kind === 'aire')) {
       const s = it.s;
       const zero = Y(it.axis, baseOf(it.axis));

@@ -198,7 +198,7 @@ module.exports = async ({ page }) => {
   assert.ok(await v(() => document.querySelector('#chart-dialog .gr-origin').textContent === 'Données reprises du tableau.'));
   // Conseil : seconde échelle.
   const hint = await v(() => [...document.querySelectorAll('#chart-dialog .gr-hint div span')].map((x) => x.textContent));
-  assert.ok(hint.some((t) => /Ordres de grandeur différents : « Taux d’investissement \(%\) » sur l'échelle de droite\./.test(t)), hint.join(' / '));
+  assert.ok(hint.some((t) => /Ordres de grandeur différents : « Taux d’investissement \(%\) » sur l'échelle de droite\./.test(t)), hint.join(' / '));
   await v(() => [...document.querySelectorAll('#chart-dialog .gr-hint button')].pop().click());
   st = await cur();
   assert.ok(st.series[1].axis === 'droite' && st.series[1].kind === 'courbe');

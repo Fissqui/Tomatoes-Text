@@ -104,7 +104,7 @@ module.exports = async ({ page, electron }) => {
   assert.deepStrictEqual(await marks('ft-double'), ['le le']);
   ok('fautes soulignées dans un paragraphe, une liste et un tableau (maisson, fautte, erreurr) ; doublon « le le »');
   let items = await menuAt(await pointIn('maisson', 3));
-  assert.ok(items[0] === 'maison' && items.includes('Ajouter « maisson » aux mots nouveaux') && items.includes('Synonymes…'), JSON.stringify(items));
+  assert.ok(items[0] === 'maison' && items.includes('Ajouter « maisson » aux mots nouveaux') && items.includes('Synonymes…'), JSON.stringify(items));
   let d0 = await depth();
   await choose('maison');
   await checked();
@@ -114,7 +114,7 @@ module.exports = async ({ page, electron }) => {
   assert.ok(await changes() > 0);
   ok('clic droit : « ' + items.slice(0, 3).join(' / ') + ' »… ; mot remplacé, une étape d’annulation, document modifié');
   items = await menuAt(await pointIn('le chien', 1));
-  assert.deepStrictEqual(items, ['Supprimer le doublon « le »', 'Ignorer']);
+  assert.deepStrictEqual(items, ['Supprimer le doublon « le »', 'Ignorer']);
   await choose('Supprimer le doublon');
   await checked();
   assert.ok((await text()).includes('avec le chien.'));

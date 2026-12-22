@@ -186,7 +186,7 @@ module.exports = async ({ page }) => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }, [k, val]);
-  assert.strictEqual(await v(() => document.querySelector('#md-perso .md-perso-title').textContent), 'Personnaliser « Standard »');
+  assert.strictEqual(await v(() => document.querySelector('#md-perso .md-perso-title').textContent), 'Personnaliser « Standard »');
   assert.strictEqual(await v(() => document.querySelector('#md-perso .md-reset').disabled), true);
   await setField('band', '#203040');
   await setField('accent', '#008060');

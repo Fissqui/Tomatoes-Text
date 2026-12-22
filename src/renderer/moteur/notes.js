@@ -189,8 +189,10 @@
     for (const e of run) {
       const id = e.attrs.a['data-src'];
       if (id && wanted.has(id) && !byId.has(id)) { byId.set(id, e); anchor = id; continue; }
-      // Gardés : paragraphes ajoutés à la main ; références retouchées dont la source n'est plus citée.
-      if (full ? !!id : id && !edited(e)) continue;
+      // Gardés : paragraphes ajoutés à la main ; références retouchées dont la source n'est plus citée ; références
+      // citées dont la source n'est pas dans ce projet (document déplacé, sources illisibles).
+      const lost = id && !byId.has(id) && order.includes(id) && !C().findSource(id);
+      if (!lost && (full ? !!id : id && !edited(e))) continue;
       if (!extras.has(anchor)) extras.set(anchor, []);
       extras.get(anchor).push(e);
     }
@@ -379,6 +381,8 @@
         const li = old.get(id);
         if (!cite) return li && !li.attrs.a['data-cite'] ? withEmpty(li) : blankNote({ 'data-en': id });
         const el = now(r);
+        // (Source absente de ce projet : la référence déjà écrite reste.)
+        if (li && el.classList.contains('missing')) return li;
         const html = C() ? C().noteHtml(el.getAttribute('data-src').split(','), (el.getAttribute('data-page') || '').trim()) : '';
         const content = window.FTSchema.parse('<p>' + html + '</p>').firstChild.content;
         const fresh = N.list_item.create({ a: { 'data-en': id, 'data-cite': 'oui', contenteditable: 'false' } }, N.paragraph.create(null, content));

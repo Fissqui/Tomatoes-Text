@@ -22,6 +22,9 @@
     const family = (f) => clean(f).replace(/;/g, '');
     const rules = [];
     const lh = parseFloat(cs.lineHeight);
+    // (Couleur choisie pour le titre, ou celle du texte de la liseuse : jamais celle de l'écran, claire en mode lune.)
+    const looks = window.FTStructure.getStyles();
+    const ink = (h) => (h && /^#[0-9a-f]{6}$/i.test(h.color || '') ? h.color : 'inherit');
     rules.push(`body { font-family: ${family(cs.fontFamily)}, serif; line-height: ${Number.isFinite(lh) ? (lh / base).toFixed(2) : 1.45}; }`);
     rules.push(`p { margin: 0 0 ${em(cs.marginBottom)}; text-indent: ${parseFloat(cs.textIndent) ? em(cs.textIndent) : '0'}; text-align: ${cs.textAlign === 'justify' ? 'justify' : 'left'}; hyphens: auto; -webkit-hyphens: auto; }`);
     for (const tag of ['h1', 'h2', 'h3', 'h4', 'h5']) {
@@ -31,12 +34,12 @@
         continue;
       }
       const s = getComputedStyle(h);
-      rules.push(`${tag} { font-family: ${family(s.fontFamily)}, serif; font-size: ${em(s.fontSize)}; font-weight: ${s.fontWeight}; font-style: ${s.fontStyle}; color: ${s.color}; text-align: ${/^(center|right)$/.test(s.textAlign) ? s.textAlign : 'left'}; text-transform: ${s.textTransform}; margin: 1.2em 0 0.5em; line-height: 1.25; page-break-after: avoid; break-after: avoid; }`);
+      rules.push(`${tag} { font-family: ${family(s.fontFamily)}, serif; font-size: ${em(s.fontSize)}; font-weight: ${s.fontWeight}; font-style: ${s.fontStyle}; color: ${ink(looks.headings[Number(tag[1]) - 1])}; text-align: ${/^(center|right)$/.test(s.textAlign) ? s.textAlign : 'left'}; text-transform: ${s.textTransform}; margin: 1.2em 0 0.5em; line-height: 1.25; page-break-after: avoid; break-after: avoid; }`);
     }
     const t = ed.querySelector('h1.ft-title');
     if (t) {
       const s = getComputedStyle(t);
-      rules.push(`h1.ft-title { font-family: ${family(s.fontFamily)}, serif; font-size: ${em(s.fontSize)}; color: ${s.color}; text-align: ${/^(center|right)$/.test(s.textAlign) ? s.textAlign : 'left'}; }`);
+      rules.push(`h1.ft-title { font-family: ${family(s.fontFamily)}, serif; font-size: ${em(s.fontSize)}; color: ${ink(looks.title)}; text-align: ${/^(center|right)$/.test(s.textAlign) ? s.textAlign : 'left'}; }`);
     }
     rules.push(
       'h1 { page-break-before: always; break-before: page; margin-top: 2em; }',

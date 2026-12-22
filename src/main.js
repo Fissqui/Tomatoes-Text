@@ -420,27 +420,56 @@ async function giveNewId(file) {
 // emplacement de chaque document (files : { id: { path, title } }). Le classement est propre au logiciel :
 // un document garde sa section où que soit son fichier sur l'ordinateur.
 async function readIndex(dir = libraryDir()) {
-  const index = await readJson(path.join(dir, LIBRARY_INDEX), { sections: [], placement: {} });
+  const file = path.join(dir, LIBRARY_INDEX);
+  const usable = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  let index = await readJson(file, null);
+  if (!usable(index)) {
+    // Index présent mais illisible (coupure, synchronisation) : mis de côté, et le dernier classement
+    // connu est repris, au lieu de laisser tous les documents sans section.
+    if (fsSync.existsSync(file)) {
+      journal.write('bibliothèque', 'Index du projet illisible : mis de côté, dernière copie reprise.');
+      await fs.copyFile(file, file.replace(/\.json$/, `.illisible-${Date.now()}.json`)).catch(() => {});
+      index = await readJson(indexCopy(dir), null);
+    }
+    if (!usable(index)) index = {};
+  }
   index.sections = Array.isArray(index.sections) ? index.sections : [];
   index.placement = index.placement && typeof index.placement === 'object' ? index.placement : {};
   index.files = index.files && typeof index.files === 'object' ? index.files : {};
   return index;
 }
 
+// Copie du dernier index de chaque projet, dans le dossier des réglages.
+function indexCopy(dir) {
+  const key = crypto.createHash('sha1').update(path.resolve(dir).toLowerCase()).digest('hex').slice(0, 16);
+  return path.join(app.getPath('userData'), 'index-projets', key + '.json');
+}
+async function keepIndexCopy(index, dir) {
+  if (presentation) return;
+  const copy = indexCopy(dir);
+  try {
+    await fs.mkdir(path.dirname(copy), { recursive: true });
+    await writeJson(copy, index);
+  } catch { /* sans conséquence : l'index lui-même est écrit */ }
+}
+
 async function writeIndex(index, dir = libraryDir()) {
   await fs.mkdir(dir, { recursive: true });
-  await writeJson(path.join(dir, LIBRARY_INDEX), {
+  const data = {
     sections: index.sections,
     placement: index.placement,
     files: index.files || {},
     unsortedCollapsed: !!index.unsortedCollapsed
-  });
+  };
+  await writeJson(path.join(dir, LIBRARY_INDEX), data);
+  await keepIndexCopy(data, dir);
 }
 
 async function loadLibrary(wantedProject) {
   const projects = await selectProject(wantedProject);
   const index = await readIndex();
   const before = JSON.stringify(index.files);
+  if (index.sections.length) keepIndexCopy(index, libraryDir());
 
   const entries = await renameOldDocs(libraryDir());
   const found = (await Promise.all(entries.filter(isDocFile).map((name) => docEntry(path.join(libraryDir(), name), name)))).filter(Boolean);
@@ -528,7 +557,7 @@ ipcMain.handle('library:openFolder', () => shell.openPath(libraryDir()));
 ipcMain.handle('project:create', async (_e, name) => {
   const clean = projectName(name);
   if (!clean) return { error: 'Ce nom de projet n’est pas utilisable.' };
-  if (fsSync.existsSync(path.join(projectsDir(), clean))) return { error: `Un projet « ${clean} » existe déjà.` };
+  if (fsSync.existsSync(path.join(projectsDir(), clean))) return { error: `Un projet « ${clean} » existe déjà.` };
   await createProjectFolder(clean);
   storage.project = clean;
   await saveStorage();
@@ -542,7 +571,7 @@ ipcMain.handle('project:rename', async (_e, name) => {
   if (clean === storage.project) return { project: clean };
   const dir = path.join(projectsDir(), clean);
   // (Sous Windows, changer seulement des majuscules garde le même dossier : ce n'est pas un doublon.)
-  if (fsSync.existsSync(dir) && !samePath(dir, libraryDir())) return { error: `Un projet « ${clean} » existe déjà.` };
+  if (fsSync.existsSync(dir) && !samePath(dir, libraryDir())) return { error: `Un projet « ${clean} » existe déjà.` };
   try {
     await fs.rename(libraryDir(), dir);
   } catch (err) {
@@ -847,6 +876,10 @@ ipcMain.handle('doc:exportPdf', async (_e, title, job) => {
   try {
     await win.loadFile(tmp);
     await win.webContents.executeJavaScript('document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => null)))).then(() => true)');
+    // Objets presque aussi larges que le texte : rien à côté d'eux (moteur/cote.js).
+    await win.webContents.executeJavaScript("window.FTCote ? window.FTCote.fill(document.getElementById('editor')) : false");
+    // Objets à côté du texte qui passent à la page suivante (notes-pied.js), avant la composition.
+    if (job.notes) await win.webContents.executeJavaScript(`window.FTNotesPied ? window.FTNotesPied.objects(${JSON.stringify(job.notes)}) : null`);
     // Composition des paragraphes (coupure des mots, justification) : composition.js, dans la page.
     if (job.compose) await win.webContents.executeJavaScript(`window.FTComposition ? window.FTComposition.run(${JSON.stringify(job.compose)}) : null`);
     // Notes de bas de page au pied de leur page (notes-pied.js), une fois les paragraphes composés.
@@ -860,7 +893,8 @@ ipcMain.handle('doc:exportPdf', async (_e, title, job) => {
       displayHeaderFooter: true,
       headerTemplate: job.header || '<span></span>',
       footerTemplate: job.footer || '<span></span>',
-      preferCSSPageSize: false
+      // (Pages tournées : chaque page a son format, donné par la page préparée.)
+      preferCSSPageSize: !!job.page.turned
     };
     let pdf;
     if (job.firstDifferent) {
@@ -970,7 +1004,7 @@ async function importFiles(filePaths) {
       await writeJson(file, doc);
     }
     if (!isFrameTextDoc(doc)) {
-      dialog.showErrorBox('Fichier illisible', `« ${path.basename(file)} » n'est pas un document Tomatoes Text valide.`);
+      dialog.showErrorBox('Fichier illisible', `« ${path.basename(file)} » n'est pas un document Tomatoes Text valide.`);
       continue;
     }
     // Jamais de copie : le document est ouvert là où il est. Déjà connu d'un projet (même identifiant) :

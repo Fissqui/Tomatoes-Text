@@ -105,7 +105,7 @@ module.exports = async ({ page }) => {
         sheets.forEach((s, j) => { if (cx >= s.left && cx <= s.right) out[j].push({ y: Math.round((rc.top - s.top) / k), t: t.data.trim().slice(0, 20) }); });
       }
     }
-    return out.map((l) => { l.sort((a, b) => a.y - b.y); return l.length ? [l[0].t, l[l.length - 1].t, l.length] : []; });
+    return out.map((l) => { l.sort((a, b) => a.y - b.y); return l.length ? [l[0].t, l[l.length - 1].t, new Set(l.map((x) => Math.round(x.y / 4) + x.t)).size] : []; });
   });
   // Même chose pour une page du mode avancé ordinaire.
   const pageText = (i) => v((i) => {
@@ -126,7 +126,7 @@ module.exports = async ({ page }) => {
       }
     }
     out.sort((a, b) => a.y - b.y);
-    return out.length ? [out[0].t, out[out.length - 1].t, out.length] : [];
+    return out.length ? [out[0].t, out[out.length - 1].t, new Set(out.map((x) => Math.round(x.y / 4) + x.t)).size] : [];
   }, i);
   const turn = async (p, wait = 300) => {
     await v((p) => {

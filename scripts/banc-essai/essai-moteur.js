@@ -54,8 +54,14 @@ module.exports = async ({ page, electron }) => {
     const res = await page.evaluate((d) => {
       window.FTEditor.load(d);
       const out = window.FTEditor.getHtml();
-      const a = window.FTSchema.canonical(d.content.html);
-      const b = window.FTSchema.canonical(out);
+      // (Équations : seule leur formule compte, leur dessin est refait à l'ouverture depuis la 2.5.25.)
+      const plain = (html) => {
+        const body = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html').body;
+        for (const m of body.querySelectorAll('.ft-math')) m.replaceChildren(m.dataset.latex || '');
+        return window.FTSchema.canonical(body.innerHTML);
+      };
+      const a = plain(d.content.html);
+      const b = plain(out);
       if (a === b) return { same: true };
       let i = 0;
       while (a[i] === b[i]) i++;

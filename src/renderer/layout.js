@@ -363,6 +363,7 @@
   // Il garde sa place près de son paragraphe, ou, fixé, au même endroit de la page.
   // left et top : écarts mesurés à l'écran (le zoom de la page est retiré ici).
   function placeAt(obj, left, top) {
+    if (window.FTVisibles) window.FTVisibles.unwedge(obj);
     const k = Z();
     left /= k;
     top /= k;
@@ -385,9 +386,9 @@
     obj.style.setProperty('--y', Math.round(top - (r.top - e.top) / k) + 'px');
   }
 
-  // Feuille où se trouve la hauteur y (px depuis le haut de la zone d'écriture, sans zoom), moins 0,5 cm de
-  // chaque côté, dans les mêmes unités. Interface note : la page.
-  function sheetBounds(y) {
+  // Feuille où se trouve la hauteur y (px depuis le haut de la zone d'écriture, sans zoom), moins m (0,5 cm)
+  // de chaque côté, dans les mêmes unités. Interface note : la page.
+  function sheetBounds(y, m = 0.5 * CM) {
     const k = Z();
     const e = editor.getBoundingClientRect();
     const sheets = page.classList.contains('paged') ? [...page.querySelectorAll('#pg-sheets > .pg-sheet')] : [];
@@ -401,7 +402,6 @@
       if (!best || d < best.d) best = { d, r, top, bottom };
     }
     if (!best) return null;
-    const m = 0.5 * CM;
     return {
       left: (best.r.left - e.left) / k + m,
       right: (best.r.right - e.left) / k - m,
@@ -1271,6 +1271,7 @@
       if (!frame) frame = requestAnimationFrame(step);
     }
     function onUp() {
+      off();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       if (frame) { cancelAnimationFrame(frame); step(); }
@@ -1282,6 +1283,8 @@
       }
       S().selectObject(obj);
     }
+    const doc0 = window.FTMoteur.view.state.doc;
+    const off = S().onEscape(() => { onUp(); if (moved) S().giveUp(doc0); });
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }
@@ -1499,7 +1502,8 @@
     return quiet(() => measureFull(obj));
   }
   function measureFull(obj) {
-    if (isFree(obj)) {
+    // (Objet affiché en haut de la page suivante, moteur/visibles.js : il est posé sur la zone d'écriture.)
+    if (isFree(obj) || obj.hasAttribute('data-pm-out')) {
       const e = editor.getBoundingClientRect();
       return { left: e.left, width: editor.clientWidth * Z() };
     }
@@ -1556,6 +1560,7 @@
   function startResize(obj, dir, e) {
     e.preventDefault();
     e.stopPropagation();
+    if (window.FTObjets && window.FTObjets.finishCaption) window.FTObjets.finishCaption();
     const x0 = e.clientX;
     const y0 = e.clientY;
     const zk = Z();
@@ -1565,15 +1570,20 @@
     const ir0 = img && img.getBoundingClientRect();
     // Hauteur : celle de l'image, des lignes du tableau, ou de l'encadré.
     const rows = obj.tagName === 'TABLE' ? [...obj.rows].filter((tr) => !tr.classList.contains('ft-pg-gap')).map((tr) => [tr, tr.getBoundingClientRect().height]) : null;
-    const h0 = img ? ir0.height : r0.height;
+    // (Coupures entre deux pages dans l'objet : elles ne comptent pas dans sa hauteur.)
+    const cuts = img ? 0 : [...obj.querySelectorAll('.ft-pg-gap:not(.ft-pg-fl)')].reduce((h, x) => h + x.getBoundingClientRect().height, 0);
+    const h0 = img ? ir0.height : r0.height - cuts;
     let natural = 0;
     let extra = 0;
     if (obj.matches('blockquote.ft-callout, pre.ft-code')) {
       const min = obj.style.minHeight;
+      const paged = obj.getAttribute('data-pm-minh');
       natural = quiet(() => {
         obj.style.minHeight = '';
-        const h = obj.getBoundingClientRect().height;
+        obj.removeAttribute('data-pm-minh');
+        const h = obj.getBoundingClientRect().height - cuts;
         obj.style.minHeight = min;
+        if (paged) obj.setAttribute('data-pm-minh', paged);
         return h;
       });
       const cs = getComputedStyle(obj);
@@ -1582,7 +1592,11 @@
     const hx = dir.includes('e') ? 1 : dir.includes('w') ? -1 : 0;
     const vy = dir.includes('s') ? 1 : dir.includes('n') ? -1 : 0;
     const corner = hx && vy;
-    const minW = Math.max(16, full.width * (isBox(obj) ? 0.1 : 0.05));
+    // (Encadré : 2,54 cm au moins ; tableau : 1 cm par colonne au moins. Plus étroit, il n'y resterait qu'une syllabe
+    // par ligne, et une ligne du tableau pourrait dépasser la page.)
+    const cols = obj.tagName === 'TABLE' && obj.rows[0] ? [...obj.rows].reduce((n, r) => Math.max(n, [...r.cells].reduce((s, c) => s + c.colSpan, 0)), 1) : 0;
+    const least = (cols ? cols * CM : isBox(obj) ? 96 : 16) * zk;
+    const minW = Math.min(r0.width, Math.max(16, full.width * (isBox(obj) ? 0.1 : 0.05), Math.min(least, full.width)));
     // Le bord opposé ne bouge pas ; l'objet reste dans la largeur du texte. Un tableau peut aller dans les
     // marges, jusqu'à 0,5 cm du bord de la feuille (comme dans Word).
     const over = canOverflow(obj) && !corner;
@@ -1609,10 +1623,9 @@
       } else if (rows) {
         const k = h / h0;
         for (const [tr, rh] of rows) tr.style.height = Math.max(18, Math.round((rh * k) / zk)) + 'px';
-      } else if (h <= natural + 1) {
-        obj.style.minHeight = '';
       } else {
-        obj.style.minHeight = Math.round((h - extra) / zk) + 'px';
+        obj.style.minHeight = h <= natural + 1 ? '' : Math.round((h - extra) / zk) + 'px';
+        if (obj.hasAttribute('data-pm-minh')) quiet(() => obj.setAttribute('data-pm-minh', ((parseFloat(obj.style.minHeight) || 0) + cuts / zk).toFixed(1) + 'px'));
       }
     }
 
@@ -1674,6 +1687,9 @@
       // Image étirée par un côté : sa hauteur ne change pas.
       if (img && hx && !corner) h = ir0.height;
       if (h !== null) setHeight(h);
+      if (side) {
+        window.FTVisibles.sizePlace(obj, { w: w / zk, h: (h === null ? obj.getBoundingClientRect().height : h) / zk, gap: (side === 'gauche' || obj.dataset.wrap === 'gauche' ? -outL : -outR) / zk });
+      }
       // Devant ou derrière le texte : le bord opposé reste en place.
       if (isFree(obj)) {
         const r = obj.getBoundingClientRect();
@@ -1694,6 +1710,7 @@
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; apply(last); placeTools(obj); });
     }
     function onUp() {
+      off();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       if (frame) { cancelAnimationFrame(frame); frame = 0; apply(last); }
@@ -1703,6 +1720,8 @@
       if (isImage(obj) || S().selected() === obj) S().selectObject(obj);
       else refreshTools();
     }
+    const doc0 = window.FTMoteur.view.state.doc;
+    const off = S().onEscape(() => { onUp(); if (moved) S().giveUp(doc0); });
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }
@@ -2186,6 +2205,7 @@
     // Zones de texte (moteur/zones-texte.js) : posée à cet endroit (écarts à l'écran depuis le haut à gauche
     // du texte), puis rattachée au bloc près duquel elle se trouve.
     placeFree(obj, left, top) { placeAt(obj, left, top); reanchor(obj); },
+    sheetBounds,
     // Mouvement fixe : l'objet ne se déplace pas (structure.js : poignée, Alt+flèches).
     isLocked,
     setCapitalize,

@@ -290,7 +290,7 @@
   function renderPerso() {
     if (!perso) return;
     const name = (VARIANTS.find(([v]) => v === variant) || VARIANTS[0])[1];
-    persoTitle.textContent = `Personnaliser « ${name} »`;
+    persoTitle.textContent = `Personnaliser « ${name} »`;
     const values = { ...DEFAULTS, ...specOf(variant), ...(custom[variant] || {}) };
     for (const c of perso.querySelectorAll('[data-k]')) if (document.activeElement !== c) c.value = values[c.dataset.k];
     perso.querySelector('.md-reset').disabled = !custom[variant];

@@ -23,6 +23,10 @@ async function makeBook(job, step = () => {}) {
   try {
     await win.loadFile(tmp);
     await js('document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => null)))).then(() => true)');
+    // Objets presque aussi larges que le texte : rien à côté d'eux (moteur/cote.js).
+    await js("window.FTCote ? window.FTCote.fill(document.getElementById('editor')) : false");
+    // Objets à côté du texte qui passent à la page suivante (notes-pied.js), avant la composition.
+    if (job.notes) await js(`window.FTNotesPied ? window.FTNotesPied.objects(${JSON.stringify(job.notes)}) : null`);
     step('Composition des paragraphes…');
     const stats = job.compose ? await js(`window.FTComposition ? window.FTComposition.run(${JSON.stringify(job.compose)}) : null`) : null;
     const options = {

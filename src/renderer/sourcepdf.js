@@ -106,7 +106,7 @@
     pagesBox.replaceChildren();
     const p = document.createElement('div');
     p.className = 'pdf-empty';
-    p.textContent = 'Aucun PDF ouvert. « Ouvrir un PDF… » le copie dans le projet et l’ajoute aux sources.';
+    p.textContent = 'Aucun PDF ouvert. « Ouvrir un PDF… » le copie dans le projet et l’ajoute aux sources.';
     pagesBox.append(p);
     $('pdf-info').hidden = true;
     $('pdf-pageno').textContent = '';
@@ -214,7 +214,7 @@
       pagesBox.replaceChildren();
       const p = document.createElement('div');
       p.className = 'pdf-empty';
-      p.textContent = `PDF introuvable ou illisible : « ${s.pdf} » (dossier « Sources PDF » du projet).`;
+      p.textContent = `PDF introuvable ou illisible : « ${s.pdf} » (dossier « Sources PDF » du projet).`;
       pagesBox.append(p);
     }
   }

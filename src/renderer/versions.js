@@ -40,7 +40,7 @@
     if (!versions.length) {
       const p = document.createElement('div');
       p.className = 'vs-empty';
-      p.textContent = "Pas encore de version gardée pour ce document. Pendant l'écriture, une copie est faite toutes les 10 minutes ; « Créer une version maintenant… » en fait une tout de suite.";
+      p.textContent = "Pas encore de version gardée pour ce document. Pendant l'écriture, une copie est faite toutes les 10 minutes ; « Créer une version maintenant… » en fait une tout de suite.";
       list.appendChild(p);
       return;
     }
@@ -75,7 +75,7 @@
       if (v.label || v.title !== currentDoc.title) {
         const l = document.createElement('span');
         l.className = 'vs-label';
-        l.textContent = v.label ? '« ' + v.label + ' »' : 'Titre : ' + v.title;
+        l.textContent = v.label ? '« ' + v.label + ' »' : 'Titre : ' + v.title;
         b.appendChild(l);
       }
       b.addEventListener('click', () => select(v));

@@ -499,7 +499,7 @@
       }
       const right = advice.right.filter((i) => spec.series[i] && spec.series[i].axis !== 'droite');
       if (right.length && cartesian() && spec.type !== 'nuage' && !spec.options.stack && !spec.series.some((s) => s.axis === 'droite')) {
-        const names = right.map((i) => `« ${spec.series[i].name || `Série ${i + 1}`} »`).join(', ');
+        const names = right.map((i) => `« ${spec.series[i].name || `Série ${i + 1}`} »`).join(', ');
         lines.push([`Ordres de grandeur différents : ${names} sur l'échelle de droite.`, 'Appliquer', () => { right.forEach((i) => { spec.series[i].axis = 'droite'; if (spec.type === 'colonnes' && !spec.series[i].kind) spec.series[i].kind = 'courbe'; }); refresh({ panel: true }); }]);
       }
     }
@@ -753,7 +753,7 @@
     const left = !right || spec.series.some((s) => s.axis !== 'droite');
     if (left) out.push(...axisFields('y', t === 'barres' ? 'Axe des valeurs' : right ? 'Axe vertical de gauche' : 'Axe vertical'));
     if (right) out.push(...axisFields('y2', 'Axe vertical de droite'));
-    else if (cartesian() && t !== 'nuage' && spec.series.length > 1) out.push(h('p', { className: 'gr-note', textContent: 'Seconde échelle : onglet Séries, réglage « Échelle » d’une série.' }));
+    else if (cartesian() && t !== 'nuage' && spec.series.length > 1) out.push(h('p', { className: 'gr-note', textContent: 'Seconde échelle : onglet Séries, réglage « Échelle » d’une série.' }));
     out.push(section('Traits'),
       field('Couleur des axes', color(L.axisColor, setLook('axisColor'))),
       field('Couleur du quadrillage', color(L.gridColor, setLook('gridColor'))),

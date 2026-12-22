@@ -1482,8 +1482,10 @@
       }
       const size = state.doc.content.size;
       const found = [];
+      // (Lignes entières : la fin d'un bloc de code peut suivre un endroit vide, celui d'une suppression.)
+      const line = (p, end) => { const $p = state.doc.resolve(Math.max(0, Math.min(p, size))); return $p.parent.isTextblock ? (end ? $p.end() : $p.start()) : $p.pos; };
       for (const [a, b] of ranges) {
-        state.doc.nodesBetween(Math.max(0, Math.min(a, size)), Math.max(0, Math.min(b, size)), (n, pos, parent) => {
+        state.doc.nodesBetween(line(a), line(b, true), (n, pos, parent) => {
           if (n.isText && n.text.includes('\n') && !parent.type.spec.code && parent.type.contentMatch.matchType(N.hard_break)) found.push(pos);
           return !n.isText;
         });

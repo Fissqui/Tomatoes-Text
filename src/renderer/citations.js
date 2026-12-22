@@ -141,7 +141,7 @@
 
   function shortAuthors(s) {
     const names = authorsOf(s).map(lastName);
-    if (!names.length) return s.title ? `« ${s.title} »` : 'Anonyme';
+    if (!names.length) return s.title ? `« ${s.title} »` : 'Anonyme';
     if (names.length === 1) return names[0];
     if (names.length === 2) return `${names[0]} et ${names[1]}`;
     return `${names[0]} et al.`;
@@ -256,7 +256,7 @@
     const b = biblioList(all, order);
     const items = b.items.length
       ? b.items.map((it) => `<li>${it.html}</li>`).join('')
-      : '<li class="empty">Aucune source citée pour le moment : utilisez « Sourcer » dans la barre principale.</li>';
+      : '<li class="empty">Aucune source citée pour le moment : utilisez « Sourcer » dans la barre principale.</li>';
     return `<div class="ft-biblio-title">${esc(title || b.title)}</div><${b.numbered ? 'ol' : 'ul'}>${items}</${b.numbered ? 'ol' : 'ul'}>`;
   }
 
@@ -434,7 +434,7 @@
     if (!shown.length) {
       const p = document.createElement('div');
       p.className = 'src-empty';
-      p.textContent = sources.length ? 'Aucune source ne correspond.' : 'Pas encore de source dans ce projet. « + Nouvelle source » pour en ajouter une.';
+      p.textContent = sources.length ? 'Aucune source ne correspond.' : 'Pas encore de source dans ce projet. « + Nouvelle source » pour en ajouter une.';
       box.appendChild(p);
     }
     for (const s of shown) {
@@ -637,7 +637,7 @@
   $('src-delete').addEventListener('click', async () => {
     if (!editing) return;
     const used = [...editor.querySelectorAll('span.ft-cite[data-src]')].filter((c) => c.dataset.src.split(',').includes(editing.id)).length;
-    const ok = await window.FTApp.ask(`Supprimer la source « ${editing.title || shortAuthors(editing)} » du projet ?${used ? ` Elle est citée ${used} fois dans ce document.` : ''}`, '', { okLabel: 'Supprimer', input: false });
+    const ok = await window.FTApp.ask(`Supprimer la source « ${editing.title || shortAuthors(editing)} » du projet ?${used ? ` Elle est citée ${used} fois dans ce document.` : ''}`, '', { okLabel: 'Supprimer', input: false });
     if (!ok) return;
     sources = sources.filter((s) => s !== editing);
     editing = sources[0] || null;
@@ -859,7 +859,7 @@
   $('src-lookup').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookup(); } });
   $('src-found-cancel').addEventListener('click', () => { $('src-found-box').hidden = true; });
 
-  const ZOTERO_HELP = 'Zotero ne répond pas. Ouvrez Zotero, puis cochez « Autoriser les autres applications de cet ordinateur à communiquer avec Zotero » (Réglages > Avancé).';
+  const ZOTERO_HELP = 'Zotero ne répond pas. Ouvrez Zotero, puis cochez « Autoriser les autres applications de cet ordinateur à communiquer avec Zotero » (Réglages > Avancé).';
   $('src-import-zotero').addEventListener('click', async () => {
     $('src-import-pop').hidden = true;
     $('src-paste-box').hidden = true;

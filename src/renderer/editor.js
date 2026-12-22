@@ -131,6 +131,9 @@
 
   // Geste en cours sur un objet (objets.js) : il est appliqué avant cette modification, qui est ajustée.
   let guard = null;
+  // Places d'un collage qui attend ses images ({ from, to }) : elles suivent le texte écrit entre-temps.
+  const waiting = new Set();
+  let loads = 0; // nombre de documents ouverts
 
   function dispatchTransaction(tr) {
     if (guard) tr = guard(tr);
@@ -138,6 +141,7 @@
     for (const fn of beforeHooks) fn(tr, state);
     view.updateState(state);
     if (tr.docChanged) {
+      for (const r of waiting) { r.from = tr.mapping.map(r.from); r.to = tr.mapping.map(r.to); }
       updateEmpty();
       // (Contenu produit par le logiciel, refait tout seul : plan, numéros… — le document n'est pas modifié.)
       if (!loading && !tr.getMeta('ftQuiet')) onChange();
@@ -1099,7 +1103,14 @@
     if (html && /<img\b|<v:imagedata\b/i.test(html) && P.resolveImages) {
       const status = document.getElementById('status-save');
       if (status) status.textContent = 'Lecture des images collées…';
-      P.resolveImages(html).then((h) => pasteSource(P, { html: h, text }, range, plain), () => pasteSource(P, { html, text }, range, plain));
+      const doc = loads;
+      waiting.add(range);
+      const paste = (h) => {
+        waiting.delete(range);
+        // (Autre document ouvert entre-temps : rien n'y est collé.)
+        if (doc === loads) pasteSource(P, { html: h, text }, range, plain);
+      };
+      P.resolveImages(html).then(paste, () => paste(html));
       return true;
     }
     pasteSource(P, { html, text }, range, plain);
@@ -1258,21 +1269,20 @@
   window.FTEditor = {
     // kept : texte du document déjà préparé (document gardé ouvert, app.js keepOpen), repris tel quel ;
     // shown : texte à afficher, images déjà en adresses blob: (layout.js adoptParts).
+    // Texte illisible : erreur, et la zone d'écriture reste comme elle était (rien à enregistrer par-dessus).
     load(doc, kept, shown) {
       if (window.FTObjets && window.FTObjets.abandon) window.FTObjets.abandon();
       const html = shown || (doc.content && doc.content.html) || '';
-      lastHtml = html;
-      loading = true;
       let pmDoc = kept && kept.type && kept.type.schema === schema ? kept : null;
-      if (!pmDoc) try {
+      if (!pmDoc) {
         const box = window.FTSchema.prepare(html);
         adoptImages(box);
         pmDoc = PMParser.fromSchema(schema).parse(box, { preserveWhitespace: true });
-      } catch (err) {
-        console.error(err);
-        pmDoc = emptyDoc();
       }
       if (!pmDoc.childCount) pmDoc = emptyDoc();
+      lastHtml = html;
+      loads++;
+      loading = true;
       view.updateState(newState(pmDoc));
       // (Un module en erreur ne doit pas laisser le document « en ouverture » : il ne serait plus enregistré.)
       for (const fn of loadHooks) {

@@ -192,7 +192,7 @@
     return row;
   }
 
-  const q = (s) => { const b = document.createElement('b'); b.textContent = `« ${s} »`; return b; };
+  const q = (s) => { const b = document.createElement('b'); b.textContent = `« ${s} »`; return b; };
   const times = (n) => `${n} fois`;
 
   function renderLocal() {
@@ -206,8 +206,8 @@
     for (const v of names) {
       let k = 0;
       ns.append(item([q(v.rare), ` (${times(v.rareCount)}) ressemble à `, q(v.main), ` (${times(v.mainCount)}).`], [
-        ['Voir', () => { const p = v.places[k++ % v.places.length]; select(rangeIn(p.b, p.start, p.end)); }, `Montrer « ${v.rare} » dans le texte`],
-        [`Tout écrire « ${v.main} »`, (row) => { replaceAll(v.rare, v.main); row.remove(); }, `Remplacer les ${v.rareCount} « ${v.rare} » par « ${v.main} »`],
+        ['Voir', () => { const p = v.places[k++ % v.places.length]; select(rangeIn(p.b, p.start, p.end)); }, `Montrer « ${v.rare} » dans le texte`],
+        [`Tout écrire « ${v.main} »`, (row) => { replaceAll(v.rare, v.main); row.remove(); }, `Remplacer les ${v.rareCount} « ${v.rare} » par « ${v.main} »`],
         ['Ignorer', (row) => { ignored.add('nom:' + v.rare + '|' + v.main); row.remove(); }]
       ]));
     }
@@ -265,7 +265,7 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'coh-quote';
-        b.textContent = f.citation ? `« ${f.citation} »` : f.fait;
+        b.textContent = f.citation ? `« ${f.citation} »` : f.fait;
         b.title = f.fait + (f.citation ? ' : cliquez pour le montrer dans le texte' : '');
         b.disabled = !f.citation;
         b.addEventListener('click', () => showQuote(f.citation, b));
@@ -311,7 +311,7 @@
     if (me !== running) return;
     running = 0;
     if (res.cancelled) return aiState({ info: 'Vérification arrêtée.' });
-    if (res.error) return aiState({ error: res.needsSetup ? 'Le modèle de l’Aide au texte n’est pas encore installé. Ouvrez l’Aide au texte, puis « Réglages de l’Aide au texte ».' : res.error, setup: !!res.needsSetup });
+    if (res.error) return aiState({ error: res.needsSetup ? 'Le modèle de l’Aide au texte n’est pas encore installé. Ouvrez l’Aide au texte, puis « Réglages de l’Aide au texte ».' : res.error, setup: !!res.needsSetup });
     aiState({ results: res.contradictions, info: `${res.facts} faits relevés, ${res.subjects} noms comparés. Trouvé par le modèle local de l'Aide au texte : vérifiez avant de corriger.` });
   }
 

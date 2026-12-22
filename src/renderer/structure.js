@@ -136,6 +136,14 @@
     return decl;
   }
 
+  // Mode lune (page sombre) et aperçus sur fond sombre : une couleur de titre foncée y est éclaircie. L'affichage seul
+  // change : les exports et la page claire gardent la couleur choisie. (:where : l'ordre des règles décide.)
+  const lighter = (c) => `oklch(from ${c} max(l, 0.72) c h)`;
+  function nightColor(color, el, preview) {
+    const c = validColor(color);
+    return `:where(:root[data-theme="dark"]:not([data-paper])) ${el}, :where(:root[data-theme="dark"]) ${preview} { color: ${c ? lighter(c) : 'inherit'} }`;
+  }
+
   // ----- Numéros des titres -----
 
   const CSS_STYLE = { 1: 'decimal', I: 'upper-roman', A: 'upper-alpha', a: 'lower-alpha' };
@@ -190,11 +198,13 @@
     const rules = [];
     const t = styles.title;
     rules.push(`#editor h1.ft-title, .ft-preview-h0 { ${textDecl(t).join('; ')}; text-align: ${t.align || 'left'} }`);
+    rules.push(nightColor(t.color, '#editor h1.ft-title', '.ft-preview-h0'));
     const names = [1, 2, 3, 4, 5].map((n) => 'fth' + n);
     rules.push(`#editor { counter-reset: ${names.join(' ')} }`);
     styles.headings.forEach((h, i) => {
       const decl = textDecl(h);
       rules.push(`#editor h${i + 1}, .ft-preview-h${i + 1} { ${decl.join('; ')} }`);
+      rules.push(nightColor(h.color, `#editor h${i + 1}`, `.ft-preview-h${i + 1}`));
       const more = [`counter-increment: ${names[i]}`];
       if (i < names.length - 1) more.push(`counter-set: ${names.slice(i + 1).map((n) => n + ' 0').join(' ')}`);
       if (h.align) more.push(`text-align: ${h.align}`);
@@ -1883,7 +1893,7 @@
     const hint = (t) => `<kbd>${t}</kbd>`;
     structurePop.append(
       popButton(`<span>Texte normal</span>`, '', () => setBlock('p')),
-      popButton('<span class="ft-preview-h0">Titre du document</span>', 'Le grand titre en tête du texte (sans numéro). Il peut être déplacé ou effacé ; clic droit dessus : « Nommer le document »', () => setBlock('title')),
+      popButton('<span class="ft-preview-h0">Titre du document</span>', 'Le grand titre en tête du texte (sans numéro). Il peut être déplacé ou effacé ; clic droit dessus : « Nommer le document »', () => setBlock('title')),
       ...Array.from({ length: LEVELS }, (_, i) => popButton(
         `<span class="ft-preview-h${i + 1}">Titre ${i + 1}</span>${hint('#'.repeat(i + 1))}`,
         `Taper ${'#'.repeat(i + 1)} puis espace en début de ligne`,
@@ -2036,6 +2046,13 @@
     node.style.paddingBottom = h.rule ? '0.15em' : '0';
   }
 
+  // Aperçu d'un titre dans une fenêtre : la même mise en forme, lisible aussi dans le logiciel sombre.
+  function sampleHeading(node, h) {
+    inlineHeading(node, h);
+    const c = validColor(h.color);
+    if (c) node.style.color = `light-dark(${c}, ${lighter(c)})`;
+  }
+
   // Un seul titre avec son propre style (data-hs garde ce style).
   function ownHeading(node, h) {
     clearHeading(node);
@@ -2111,7 +2128,7 @@
   // couleur, alignement ; pour les titres # à #####, aussi le filet et la numérotation.
   function styleRow(h, label, keys, onChange) {
     const sample = el('span', { textContent: label });
-    const paint = () => { sample.removeAttribute('style'); inlineHeading(sample, h); sample.style.fontSize = Math.min(Number(h.size) || 12, 22) + 'pt'; sample.style.textAlign = ''; sample.style.borderBottom = ''; };
+    const paint = () => { sample.removeAttribute('style'); sampleHeading(sample, h); sample.style.fontSize = Math.min(Number(h.size) || 12, 22) + 'pt'; sample.style.textAlign = ''; sample.style.borderBottom = ''; };
     const update = (key) => (v) => { h[key] = v; paint(); onChange(); };
     const font = el('select', { title: 'Police' });
     fontOptions(font);
@@ -3019,7 +3036,7 @@
     clearNumbers,
     numbersOf,
     themeNumbers: () => styles.numbers.slice(),
-    inlineHeading,
+    sampleHeading,
     // Numéros automatiques des titres (plan du document, export Word).
     headingNumbers,
     // Étage de titre numéroté (1 à 5) ?
