@@ -127,7 +127,7 @@ module.exports = async ({ page }) => {
   assert.match(String(electron._test.icon), /assets[\\/]icon\.png$/);
   await page.click('#custom-dialog .modal-actions .md-icone [data-icone="moderne"]');
   await page.waitForTimeout(200);
-  assert.match(String(electron._test.icon), /assets[\\/]icon-moderne\.png$/);
+  assert.match(String(electron._test.icon), /assets[\\/]icon-paragraphe\.png$/);
   assert.strictEqual(await v(() => window.frameText.appIcon()), 'moderne');
   await v(() => document.getElementById('custom-dialog').close());
   // raccourcis de Windows (faux shell) : seuls ceux qui lancent le logiciel changent d'icône, une fois
@@ -144,7 +144,7 @@ module.exports = async ({ page }) => {
   const files = icone.iconFiles('C:\\App\\resources\\app\\src\\assets', 'moderne');
   assert.strictEqual(icone.syncShortcuts({ dirs: [tmp, path.join(tmp, 'absent')], exe: 'C:\\App\\Tomatoes Text.exe', ico: files.ico, shell }), 2);
   assert.deepStrictEqual(writes.map((w) => w[0]).sort(), ['Copie.lnk', 'Tomatoes Text.lnk']);
-  assert(writes.every((w) => w[1] === 'update' && /icon-moderne\.ico$/.test(w[2]) && w[3] === 0 && w[4] === 'C:\\App\\Tomatoes Text.exe'));
+  assert(writes.every((w) => w[1] === 'update' && /icon-paragraphe\.ico$/.test(w[2]) && w[3] === 0 && w[4] === 'C:\\App\\Tomatoes Text.exe'));
   assert.strictEqual(icone.syncShortcuts({ dirs: [tmp], exe: 'C:\\App\\Tomatoes Text.exe', ico: files.ico, shell }), 0, 'rien à refaire');
   assert.strictEqual(icone.syncShortcuts({ dirs: [tmp], exe: 'C:\\App\\Tomatoes Text.exe', ico: icone.iconFiles('C:\\A', 'classique').ico, shell }), 2);
   assert.deepStrictEqual(icone.shortcutDirs((k) => '/' + k).map((d) => d.split(path.sep).slice(-2).join('/')), ['/desktop', 'Start Menu/Programs', 'Internet Explorer/Quick Launch', 'User Pinned/TaskBar', 'User Pinned/StartMenu']);
@@ -228,7 +228,25 @@ module.exports = async ({ page }) => {
   const c3 = await custom();
   assert.strictEqual(c3.band, 'rgb(14, 15, 17)'); assert.strictEqual(c3.h, 64); assert.strictEqual(c3.reset, true);
   assert.deepStrictEqual(c3.stored, { on: true, variant: 'standard' });
-  assert(!/--ef-/.test(await v(() => document.documentElement.getAttribute('style') || '')), 'aucune variable --ef- restée');
+  assert(!/--ef-(?!logo-(haut|bas|lisere|opacite|clair|vif):)/.test(await v(() => document.documentElement.getAttribute('style') || '')), 'aucune variable --ef- restée (sauf celles du logo, posées pour tout thème moderne)');
   await v(() => document.getElementById('custom-dialog').close());
   console.log('  OK  personnalisation : bandeau, accent, hauteur, police, par variation, gardée au redémarrage, Rétablir');
+  // logo : signe lisible sur son carré dans toutes les variations, le jour et la nuit
+  const logos = await v(() => {
+    const lum = (h) => { const n = parseInt(h.slice(1), 16); const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const out = [];
+    const variants = [...document.querySelectorAll('#md-grid button[data-variant]')].map((b) => b.dataset.variant);
+    for (const theme of ['light', 'dark']) for (const id of variants) {
+      document.documentElement.dataset.theme = theme;
+      window.FTModerne.set(true, id);
+      const s = document.documentElement.style;
+      const [a, b] = [lum(s.getPropertyValue('--ef-logo-vif')), lum(s.getPropertyValue('--ef-logo-haut'))].sort((p, q) => q - p);
+      out.push([theme + ' ' + id, (a + 0.05) / (b + 0.05)]);
+    }
+    document.documentElement.dataset.theme = 'light';
+    window.FTModerne.set(true, 'standard');
+    return out;
+  });
+  assert(logos.length >= 48 && logos.every(([, c]) => c >= 3), JSON.stringify(logos.filter(([, c]) => !(c >= 3))));
+  console.log('  OK  logo : signe lisible sur son carré dans toutes les variations, le jour et la nuit');
 };

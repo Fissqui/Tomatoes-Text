@@ -178,9 +178,7 @@
 
   // Logos : le T et la barre oblique du logo des thèmes modernes ; doux, aux angles ronds dans une pastille ;
   // compacts, sans fond, la barre à la couleur de l'accent.
-  const DOUX_LOGO = '<rect width="512" height="512" rx="172" fill="#c8102e"/><g class="lg" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"><path d="M126 150h154M192 150v118"/><path d="M382 128 196 392"/></g>';
-  const COMPACT_LOGO = '<path class="lg-t" d="M24 72h268v72H24zM122 144h76v140l-76 114z"/><path class="lg-b" d="M392 40h92L232 480h-92z"/>';
 
-  icones.JEUX.doux = { TOOLS: DOUX, OTHERS: DOUX_AUTRES, MODES: DOUX_MODES, LOGO: DOUX_LOGO };
-  icones.JEUX.compact = { TOOLS: COMPACT, OTHERS: COMPACT_AUTRES, MODES: COMPACT_MODES, LOGO: COMPACT_LOGO };
+  icones.JEUX.doux = { TOOLS: DOUX, OTHERS: DOUX_AUTRES, MODES: DOUX_MODES, LOGO: icones.LOGO };
+  icones.JEUX.compact = { TOOLS: COMPACT, OTHERS: COMPACT_AUTRES, MODES: COMPACT_MODES, LOGO: icones.LOGO };
 })();

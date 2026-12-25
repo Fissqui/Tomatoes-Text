@@ -166,9 +166,6 @@
 }
 :root[data-moderne="marine"][data-theme="dark"] { --ef-band: #0e1a30; --ef-bandk: #16264a; --ef-bandl: #2f426a; --ef-red: #6f9df5; --ef-redbg: #18274a; }
 :root[data-moderne="marine"] { --ef-logo: #1d55c4; }
-/* Logo : carré à la couleur de l'accent (ou du texte du bandeau quand ils se confondent), signe dessus. */
-:root[data-moderne] .brand-logo.ef-ic rect { fill: var(--ef-logo, #c8102e); }
-:root[data-moderne] .brand-logo.ef-ic path { fill: var(--ef-logo-ink, #ffffff); }
 
 /* ---------- Ensemble ---------- */
 :root[data-moderne], :root[data-moderne] body { font-family: var(--ef-fu); }

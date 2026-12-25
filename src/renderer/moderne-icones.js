@@ -85,9 +85,10 @@
     dark: '<path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z"/>'
   };
 
-  // Logo : un carré rouge, un T (pied coupé le long de l'oblique) et une barre oblique. Même dessin que
-  // build/icon-moderne.svg (icône du logiciel, scripts/icone-logiciel.js).
-  const LOGO = '<rect width="512" height="512" rx="80" fill="#c8102e"/><path fill="#fff" d="M68 96h224v56H68zM152 152h56v126l-56 84zM377.33 72h64L196 440h-64z"/>';
+  // Logo (logo.js), aux couleurs posées par moderne.js selon le bandeau et l'accent ; signe plus grand et
+  // blancs plus larges que sur l'icône, pour rester net à 32 px.
+  const v = (nom) => `var(--ef-logo-${nom})`;
+  const LOGO = window.FTLogo.dessin({ haut: v('haut'), bas: v('bas'), lisere: v('lisere'), opacite: v('opacite'), clair: v('clair'), vif: v('vif') }, { id: 'ft-logo-bandeau', ligne: 68, blanc: 32, filet: 9 });
 
   // Jeux d'icônes, par nom.
   const JEUX = { moderne: { TOOLS, OTHERS, MODES, LOGO } };

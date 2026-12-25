@@ -1,4 +1,4 @@
-// Dessin de la fenêtre de chargement : la barre oblique du logo monte dans sa rainure, les étapes se cochent
+// Dessin de la fenêtre de chargement : une barre oblique monte dans sa rainure, les étapes se cochent
 // quand elle les dépasse. Tous les tons sont calculés à partir de cinq couleurs du thème (fond, texte,
 // accent, logo, encre du logo). Le processus principal (src/chargement.js) appelle etape(n) et fin().
 (function () {
@@ -53,15 +53,12 @@
   const poly = (...points) => points.map(([h, d]) => pt(h, d)).join(' ');
   const L = LARGEUR;
   const cran = (x, y) => `M${x + 5} ${y - 8}h16l-10.6 16h-16z`;
-  const LOGO = 'M68 96h224v56H68zM152 152h56v126l-56 84zM377.33 72h64L196 440h-64z';
   const grad = (id, a, b, dir) => `<linearGradient id="${id}" ${dir || 'x1="0" y1="0" x2="0" y2="1"'}><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const texte = (s) => String(s || '').replace(/[&<>]/g, '');
   const logo = c.tomate
     ? '<image href="../assets/icon.png" x="-6" y="-8" width="68" height="68"/>'
-    : `<rect y="3" width="54" height="54" rx="9" fill="#000" opacity="${ton.ombre}" filter="url(#flou2)"/>
-      <rect width="54" height="54" rx="8.5" fill="${c.logo}"/>
-      <rect x=".5" y=".5" width="53" height="53" rx="8" fill="none" stroke="#fff" stroke-opacity=".12"/>
-      <path transform="scale(${54 / 512})" fill="${c.encre}" d="${LOGO}"/>`;
+    : `<rect y="3" width="54" height="54" rx="12.3" fill="#000" opacity="${ton.ombre}" filter="url(#flou2)"/>
+      <g transform="scale(${54 / 512})">${window.FTLogo.dessin(window.FTLogo.tons(c.fond, c.logo, c.encre), { filet: 9 })}</g>`;
   // La barre est dessinée la pointe à la hauteur 0 et glisse le long de sa pente ; son bas reste hors de la fenêtre.
   const bas = -H - 40;
   const box = document.getElementById('chargement');

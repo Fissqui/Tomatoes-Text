@@ -36,7 +36,6 @@
   :root[data-famille="doux"] #main > :is(#toolbar, #toolbar2):not(.tb-vertical) { padding-left: 5px; padding-right: 5px; }
 }
 :root[data-famille="doux"] .brand-logo.ef-ic { width: calc(36px * var(--ui-scale)); height: calc(36px * var(--ui-scale)); }
-:root[data-famille="doux"] .brand-logo.ef-ic .lg path { fill: none; stroke: var(--ef-logo-ink); }
 
 /* ---------- Projets et volet de navigation : panneaux posés sur le fond ---------- */
 :root[data-famille="doux"] #sidebar { margin: var(--dx-gap) 0 var(--dx-gap) var(--dx-gap); border: 0; border-radius: var(--dx-r); background: var(--ef-bg); box-shadow: var(--dx-ombre); }

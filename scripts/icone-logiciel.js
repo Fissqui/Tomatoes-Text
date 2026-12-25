@@ -1,12 +1,16 @@
 // Icônes du logiciel, au choix dans Thème du logiciel (moderne par défaut) :
-// - moderne : build/icon-moderne.svg → build/icon-moderne.ico (fichier .exe et programme d'installation),
-//   src/assets/icon-moderne.ico (raccourcis) et src/assets/icon-moderne.png (fenêtre, 512 px) ;
+// - moderne : dessin de src/renderer/logo.js, composé pour chaque taille (jusqu'à 64 px, lignes et blancs
+//   tombent sur des pixels entiers) → build/icon-paragraphe.ico (fichier .exe et programme d'installation),
+//   src/assets/icon-paragraphe.ico (raccourcis), src/assets/icon-paragraphe.png (fenêtre, 512 px) et
+//   build/icon-paragraphe.svg (pour référence) ;
 // - classique (la tomate) : build/icon.svg → build/icon.ico, src/assets/icon.ico et src/assets/icon.png.
 // Lancer : node scripts/icone-logiciel.js [moderne|classique] (les deux sans argument ; Playwright et
-// Chromium nécessaires).
+// Chromium nécessaires). Après un changement de dessin, changer aussi le nom des fichiers (src/raccourcis.js) :
+// Windows garde sinon l'ancienne image en mémoire pour les raccourcis.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const logo = require('../src/renderer/logo.js');
 
 const SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
 
@@ -36,13 +40,25 @@ function bmpEntry(raw, s) {
 
 const root = path.join(__dirname, '..');
 
-async function build(name) {
+// Petites tailles : [hauteur d'une ligne, blanc entre deux lignes], en pixels.
+const PIXELS = { 16: [2, 1], 20: [3, 1], 24: [3, 2], 32: [4, 2], 40: [5, 2], 48: [7, 2], 64: [9, 3] };
+function paragraphe(s) {
+  const [ligne, blanc] = PIXELS[s] || [s * 64 / 512, s * 24 / 512];
+  const petit = !!PIXELS[s];
+  // (Signe de hauteur impaire dans un côté pair : décalé d'un demi-pixel pour rester net.)
+  const dx = petit && (4 * ligne + 3 * blanc) % 2 ? -0.5 : 0;
+  const o = { s, ligne, blanc, dx, filet: petit ? (s < 48 ? 0.5 : 1) : s * 6 / 512, doux: petit ? 0 : s * 7 / 512 };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${logo.dessin(logo.ICONE, o)}</svg>`;
+}
+
+async function build(name, dessin) {
+  if (dessin) fs.writeFileSync(path.join(root, 'build', name + '.svg'), dessin(512) + '\n');
   const svg = fs.readFileSync(path.join(root, 'build', name + '.svg'), 'utf8');
-  const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const shot = async (s) => {
     await page.setViewportSize({ width: s, height: s });
+    const src = `data:image/svg+xml;base64,${Buffer.from(dessin ? dessin(s) : svg).toString('base64')}`;
     await page.setContent(`<html><body style="margin:0;background:transparent"><img style="display:block" width="${s}" height="${s}" src="${src}"></body></html>`);
     await page.waitForTimeout(50);
     return page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: s, height: s } });
@@ -91,6 +107,6 @@ async function build(name) {
 
 (async () => {
   const which = process.argv[2];
-  if (!which || which === 'moderne') await build('icon-moderne');
+  if (!which || which === 'moderne') await build('icon-paragraphe', paragraphe);
   if (!which || which === 'classique') await build('icon');
 })();

@@ -21,8 +21,6 @@
 @container (max-width: 1460px) { :root[data-famille="compact"]:not([data-ui-taille="grandes"]) :is(#toolbar, #toolbar2, .tb-side) svg.ef-ic { width: 17px; height: 17px; } }
 @container (min-width: 1301px) and (max-width: 1460px) { :root[data-famille="compact"]:not([data-ui-taille="petites"]) :is(#toolbar, #toolbar2, .tb-side) svg.ef-ic { width: 18px; height: 18px; } }
 :root[data-famille="compact"] .brand-logo.ef-ic { width: calc(30px * var(--ui-scale)); height: calc(30px * var(--ui-scale)); }
-:root[data-famille="compact"] .brand-logo.ef-ic .lg-t { fill: var(--ef-ink); }
-:root[data-famille="compact"] .brand-logo.ef-ic .lg-b { fill: var(--ef-red); }
 
 /* ---------- Colonne : les couleurs de la fenêtre y sont celles du bandeau des thèmes modernes ---------- */
 :root[data-famille="compact"] #sidebar {

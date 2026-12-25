@@ -209,6 +209,12 @@
     }
     for (const k of inline) if (!(k in style)) root.style.removeProperty(k);
     for (const [k, v] of Object.entries(style)) root.style.setProperty(k, v);
+    // Couleurs du logo (logo.js), d'après le bandeau et l'accent du thème.
+    if (on && window.FTLogo) {
+      const cs = getComputedStyle(root);
+      const [bandeau, logo, encre] = [['--ef-band', '#0e0f11'], ['--ef-logo', '#c8102e'], ['--ef-logo-ink', '#ffffff']].map(([k, other]) => { const v = cs.getPropertyValue(k).trim(); return HEX.test(v) ? v : other; });
+      for (const [k, v] of Object.entries(window.FTLogo.tons(bandeau, logo, encre))) { style['--ef-logo-' + k] = String(v); root.style.setProperty('--ef-logo-' + k, String(v)); }
+    }
     inline = Object.keys(style);
   }
   // Mode jour / nuit : couleurs recalculées.

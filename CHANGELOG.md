@@ -17,6 +17,8 @@ nom. Le détail de chaque version publiée figure sur la
   logiciel > Icônes des outils.
 - Fenêtre de chargement au lancement, aux couleurs du thème du logiciel : étapes en cours et avancement. La fenêtre
   principale s'affiche une fois prête.
+- Nouveau logo : un paragraphe dont les lignes forment un disque, aux couleurs du thème dans le bandeau et la
+  fenêtre de chargement. Nouvelles icônes du logiciel et des documents .tmtx, dessinées pour chaque taille.
 
 ## 2.6 « Pachino » — décembre 2026
 

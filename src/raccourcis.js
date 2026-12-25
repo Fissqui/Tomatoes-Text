@@ -22,7 +22,7 @@ function writeChoice(userData, choice) {
 
 // Fichiers de l'icône : .png pour la fenêtre, .ico pour les raccourcis.
 function iconFiles(assets, choice) {
-  const base = choice === 'classique' ? 'icon' : 'icon-moderne';
+  const base = choice === 'classique' ? 'icon' : 'icon-paragraphe';
   return { png: path.join(assets, base + '.png'), ico: path.join(assets, base + '.ico') };
 }
 
