@@ -1832,8 +1832,21 @@
   // ----- Démarrage -----
 
   // Fin du lancement : la fenêtre se montre (accueil ou document déjà en place). Au plus tard après 10 s.
-  const started = () => document.body.classList.remove('ft-starting');
-  setTimeout(started, 10000);
+  // Fenêtre principale montrée (à la place de la fenêtre de chargement, src/chargement.js) une fois l'interface
+  // dessinée. (Fenêtre cachée : pas d'image garantie, d'où le délai de secours.)
+  let isStarted = false;
+  const started = () => {
+    if (isStarted) return;
+    isStarted = true;
+    document.body.classList.remove('ft-starting');
+    let told = false;
+    const tell = () => { if (!told) { told = true; api.startReady(); } };
+    requestAnimationFrame(() => requestAnimationFrame(tell));
+    setTimeout(tell, 200);
+  };
+  setTimeout(started, 20000);
+  // Une boîte de dialogue ouverte pendant le démarrage attend une réponse : elle doit être visible.
+  document.addEventListener('toggle', (e) => { if (e.target instanceof HTMLDialogElement && e.target.open) started(); }, true);
 
   (async function start() {
     settings = await api.loadSettings();
@@ -1955,7 +1968,9 @@
     setSidebarWidth(settings.sidebarWidth);
     window.FTNav.init(settings.navpane, (v) => { settings.navpane = v; api.saveSettings(settings); });
     showPage(false);
+    api.startStep(2);
     await reloadLibrary();
+    api.startStep(3);
     // Documents renommés en .tmtx (version 1.2.3).
     if (settings.lastFile && /\.ftxt$/.test(settings.lastFile) && !lib.docs.some((d) => d.fileName === settings.lastFile)) {
       settings.lastFile = settings.lastFile.replace(/\.ftxt$/, '.tmtx');
@@ -1975,6 +1990,7 @@
         await showWelcome();
       }
     }
+    started();
     // (Pas quand le logiciel est lancé par un document.)
     if (!(Array.isArray(pending) && pending.length)) await offerTutorial();
     api.onOpenFiles((files) => { openImported(files); });

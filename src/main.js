@@ -56,6 +56,7 @@ const { registerSummary } = require('./summary');
 const { registerCoherence } = require('./coherence');
 const { registerUpdater, updatesEnabled } = require('./updater');
 const icone = require('./raccourcis');
+const chargement = require('./chargement');
 const { mergePdfs } = require('./pdf-merge');
 const { registerLivre } = require('./livre');
 const { readJson, writeJson, fichiers } = require('./json-files');
@@ -92,6 +93,9 @@ const isDocFile = (name) => name.endsWith('.' + FILE_EXT) || name.endsWith('.' +
 const LIBRARY_INDEX = 'bibliotheque.json';
 
 let mainWindow;
+// Fenêtre de chargement (chargement.js), et ce qui la remplace par la fenêtre principale (une seule fois).
+let splash = null;
+let reveal = () => {};
 
 // Stockage : le dossier choisi par l'utilisateur. Il contient un dossier « Projets », où chaque
 // projet est un sous-dossier qui contient tous ses documents ; les sections n'existent que dans
@@ -1129,7 +1133,8 @@ let pendingFiles = filesIn(process.argv);
 const firstInstance = typeof app.requestSingleInstanceLock === 'function' ? app.requestSingleInstanceLock() : true;
 if (!firstInstance) app.quit();
 app.on('second-instance', async (_e, argv) => {
-  if (mainWindow) {
+  if (splash) splash.focus();
+  else if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
@@ -1693,6 +1698,7 @@ function watchWindow(win) {
     // (Arrêt demandé depuis la question « ne répond pas » : relancé sans autre question.)
     if (relaunching) { relaunching = false; resumed = true; wc.reload(); return; }
     if (!details || details.reason === 'clean-exit' || asking) return;
+    reveal();
     journal.write('fenêtre', `Affichage arrêté (${details.reason}, code ${details.exitCode}).`);
     asking = true;
     try {
@@ -1715,6 +1721,7 @@ function watchWindow(win) {
   let waiting = null;
   win.on('unresponsive', async () => {
     if (waiting || asking || closing || win.isDestroyed()) return;
+    reveal();
     journal.write('fenêtre', 'La fenêtre ne répond plus.');
     waiting = new AbortController();
     try {
@@ -1757,12 +1764,14 @@ function savedBounds() {
   } catch { /* écrans inconnus : position gardée */ }
   return b;
 }
-function keepBounds(win) {
+// normal : taille à garder tant que la fenêtre, agrandie au lancement, n'a pas quitté cet état.
+function keepBounds(win, normal) {
   let timer = null;
+  win.once('unmaximize', () => { normal = null; });
   const save = () => {
     clearTimeout(timer);
     if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
-    const n = win.getNormalBounds();
+    const n = (win.isMaximized() && normal) || win.getNormalBounds();
     try { fsSync.writeFileSync(windowFile(), JSON.stringify({ ...n, maximized: win.isMaximized(), ...(overlay ? { overlay } : {}) })); } catch { /* sans conséquence */ }
   };
   const later = () => { clearTimeout(timer); timer = setTimeout(save, 600); };
@@ -1781,21 +1790,48 @@ function overlayColors(o) {
   return { color: o.color, symbolColor: o.symbolColor, height: Math.max(24, Math.min(64, Math.round(Number(o.height)) || 32)) };
 }
 
+// Zone de travail de l'écran où la fenêtre principale s'ouvrira.
+function workArea(bounds) {
+  try {
+    const { screen } = require('electron');
+    return (bounds && Number.isFinite(bounds.x) ? screen.getDisplayMatching(bounds) : screen.getPrimaryDisplay()).workArea;
+  } catch { return null; }
+}
+const windowIcon = () => icone.iconFiles(path.join(__dirname, 'assets'), icone.readChoice(app.getPath('userData'))).png;
+
+function openSplash() {
+  try {
+    splash = chargement.open({
+      BrowserWindow,
+      userData: app.getPath('userData'),
+      title: APP_NAME,
+      icon: windowIcon(),
+      area: workArea(savedBounds()),
+      onClosed: () => reveal()
+    });
+  } catch (err) { journal.write('chargement', err); splash = null; }
+}
+
 function createWindow() {
   const bounds = savedBounds();
+  // Fenêtre agrandie la dernière fois : préparée à la taille de l'écran, pour que la mise en page soit déjà
+  // la bonne quand elle est montrée.
+  const area = bounds && bounds.maximized ? workArea(bounds) : null;
+  const place = area || bounds;
   const dark = nativeTheme.shouldUseDarkColors;
   overlay = overlayColors(bounds && bounds.overlay) || { color: dark ? '#1e1f22' : '#f4f1ea', symbolColor: dark ? '#e6e6e6' : '#2b2622', height: 32 };
   mainWindow = new BrowserWindow({
     ...(SANS_CADRE ? { titleBarStyle: 'hidden', titleBarOverlay: { ...overlay } } : {}),
-    width: (bounds && bounds.width) || 1200,
-    height: (bounds && bounds.height) || 800,
-    ...(bounds && Number.isFinite(bounds.x) ? { x: bounds.x, y: bounds.y } : {}),
-    show: !(bounds && bounds.maximized),
+    width: (place && place.width) || 1200,
+    height: (place && place.height) || 800,
+    ...(place && Number.isFinite(place.x) ? { x: place.x, y: place.y } : {}),
+    // (Montrée par reveal, une fois l'interface prête.)
+    show: false,
     minWidth: 700,
     minHeight: 450,
     title: APP_NAME,
-    icon: icone.iconFiles(path.join(__dirname, 'assets'), icone.readChoice(app.getPath('userData'))).png,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1f22' : '#f4f1ea',
+    icon: windowIcon(),
+    backgroundColor: chargement.readColors(app.getPath('userData')).page,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1832,13 +1868,32 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.on('leave-full-screen', () => send('fullscreen-left'));
   mainWindow.webContents.once('did-finish-load', () => { windowShown = true; });
-  // (Fenêtre agrandie la dernière fois : agrandie avant d'être montrée, sans passer par la petite taille.)
-  if (bounds && bounds.maximized) {
-    mainWindow.maximize();
-    mainWindow.show();
-  }
-  keepBounds(mainWindow);
-  watchWindow(mainWindow);
+  const win = mainWindow;
+  const show = () => {
+    splash = null;
+    if (win.isDestroyed()) return null;
+    if (bounds && bounds.maximized) {
+      // (Taille retrouvée en quittant l'état agrandi.)
+      win.setBounds(Number.isFinite(bounds.x) ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : { width: bounds.width, height: bounds.height });
+      win.maximize();
+    }
+    win.show();
+    keepBounds(win, bounds && bounds.maximized && Number.isFinite(bounds.x) ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : null);
+    // (Tenue une fois la fenêtre dessinée à sa taille.)
+    return win.webContents.executeJavaScript('new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r(true))); })').catch(() => {});
+  };
+  let revealed = false;
+  reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    clearTimeout(limit);
+    if (splash) splash.finish(show);
+    else show();
+  };
+  // (Interface qui ne se signale pas : la fenêtre est montrée quand même.)
+  const limit = setTimeout(() => reveal(), 25000);
+  win.webContents.once('did-fail-load', () => reveal());
+  watchWindow(win);
 
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
@@ -1855,6 +1910,7 @@ async function lightenInstall() {
 
 app.whenReady().then(async () => {
   if (!firstInstance) return;
+  openSplash();
   await loadStorage();
   await keepCopyBefore2();
   // Reste d'une présentation interrompue (logiciel fermé pendant la présentation).
@@ -1873,6 +1929,14 @@ app.whenReady().then(async () => {
     try { win.setTitleBarOverlay(next); } catch { return false; }
     overlay = next;
     return true;
+  });
+  // Démarrage : étapes et fin du chargement, couleurs de la fenêtre de chargement au lancement suivant.
+  ipcMain.on('app:step', (_e, n) => { if (splash) splash.step(Number(n)); });
+  ipcMain.on('app:ready', () => reveal());
+  ipcMain.handle('splash:colors', (_e, colors) => {
+    const saved = chargement.writeColors(app.getPath('userData'), colors);
+    if (saved && mainWindow) mainWindow.setBackgroundColor(colors.page);
+    return saved;
   });
   // Menu de l'interface (bouton « Menu ») : les entrées du menu du logiciel, et l'exécution de l'une d'elles.
   ipcMain.handle('appmenu:get', () => {
@@ -1917,6 +1981,7 @@ app.whenReady().then(async () => {
   registerThesaurus({ langue: langueCall, readSettings: readAssistSettings });
   registerGrammar({ readSettings: readAssistSettings });
   buildMenu(await readJson(settingsPath(), {}));
+  if (splash) splash.step(1);
   createWindow();
   registerFileType().catch(() => {});
   syncShortcutIcons().catch(() => {});
@@ -1925,6 +1990,10 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}).catch((err) => {
+  // (Démarrage manqué : la fenêtre de chargement ne reste pas seule à l'écran.)
+  if (splash && !mainWindow) splash.finish(() => { splash = null; });
+  throw err;
 });
 
 app.on('will-quit', () => stopGrammar());

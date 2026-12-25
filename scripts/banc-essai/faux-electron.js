@@ -43,7 +43,8 @@ async function printVia(page, o) {
 }
 class BrowserWindow {
   constructor(opts = {}) {
-    BrowserWindow.all.push(this);
+    // (Fenêtre de chargement, sans cadre : à part, « all[0] » reste la fenêtre principale.)
+    if (opts.frame !== false) BrowserWindow.all.push(this);
     this.webContents = {
       session: { setPermissionCheckHandler() {}, setPermissionRequestHandler() {} },
       setWindowOpenHandler() {}, on() {}, once() {}, setIgnoreMenuShortcuts() {},
@@ -64,7 +65,7 @@ class BrowserWindow {
     }
   }
   setTitleBarOverlay(o) { module.exports._test.overlay = o; } setIcon(img) { module.exports._test.icon = img && img.path; }
-  on() {} isMinimized() { return false; } isDestroyed() { return false; } setProgressBar() {} restore() {} focus() {} loadFile() { return Promise.resolve(); } destroy() {} close() {} setFullScreen() {}
+  on() {} once() {} show() { this.shown = true; } maximize() {} setBounds() {} setBackgroundColor() {} isMinimized() { return false; } isDestroyed() { return false; } setProgressBar() {} restore() {} focus() {} loadFile() { return Promise.resolve(); } destroy() {} close() {} setFullScreen() {}
   static getAllWindows() { return BrowserWindow.all; }
   static fromWebContents() { return BrowserWindow.all[0] || null; }
 }

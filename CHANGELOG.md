@@ -15,6 +15,8 @@ nom. Le détail de chaque version publiée figure sur la
 - Thèmes modernes : nouvelle série d'icônes « Biseau » (contours à un angle coupé, barres taillées en oblique,
   touche pleine de la couleur du thème) ; les icônes précédentes, « Filaire », restent au choix dans Thème du
   logiciel > Icônes des outils.
+- Fenêtre de chargement au lancement, aux couleurs du thème du logiciel : étapes en cours et avancement. La fenêtre
+  principale s'affiche une fois prête.
 
 ## 2.6 « Pachino » — décembre 2026
 

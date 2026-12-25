@@ -1,0 +1,11 @@
+/* Fenêtre de chargement (chargement.html). Polices livrées avec le logiciel, seulement celles qui servent ici. */
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: block; src: url(fonts/inter-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: block; src: url(fonts/inter-tight-latin-wght-normal.woff2) format('woff2'); }
+html, body { margin: 0; height: 100%; overflow: hidden; cursor: default; user-select: none; -webkit-app-region: drag; }
+svg { display: block; width: 100vw; height: 100vh; }
+.nom { font: 800 38px 'Inter Tight', 'Segoe UI', sans-serif; letter-spacing: -0.02em; }
+.sous { font: 400 14px Inter, 'Segoe UI', sans-serif; }
+.pct { font: 700 32px 'Inter Tight', 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
+.version { font: 400 12.5px Inter, 'Segoe UI', sans-serif; }
+.etape { font: 500 13.5px Inter, 'Segoe UI', sans-serif; }
+.etape.cours { font-weight: 700; }

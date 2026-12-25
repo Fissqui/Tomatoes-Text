@@ -42,6 +42,10 @@ contextBridge.exposeInMainWorld('frameText', {
   loadSettings: () => ipcRenderer.invoke('settings:load'),
   saveSettings: (s) => ipcRenderer.invoke('settings:save', s),
   userName: () => ipcRenderer.invoke('app:userName'),
+  // Fenêtre de chargement : étape en cours (2 projets, 3 document), interface prête, couleurs du thème.
+  startStep: (n) => ipcRenderer.send('app:step', n),
+  startReady: () => ipcRenderer.send('app:ready'),
+  splashColors: (colors) => ipcRenderer.invoke('splash:colors', colors),
   appVersion: () => ipcRenderer.invoke('app:version'),
   appEdition: () => ipcRenderer.invoke('app:edition'),
   pendingFiles: () => ipcRenderer.invoke('app:pendingFiles'),
